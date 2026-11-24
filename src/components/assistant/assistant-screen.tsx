@@ -1,76 +1,114 @@
 "use client";
 
-import { SparklesIcon } from "@hugeicons/core-free-icons";
+import { ArrowUp02Icon, SparklesIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useShell } from "@/components/dashboard/shell-context";
-import { CO_LEAGUE_ROSTER } from "@/data/members";
-import { SAMPLE_PERIOD, SAMPLE_REPORTS } from "@/data/reports";
-import {
-  type Answer,
-  answerFor,
-  assistantGate,
-  SUGGESTIONS,
-} from "@/lib/assistant";
+import { Button } from "@/components/ui/button";
+import { askStream, assistantGate } from "@/lib/assistant";
+import { reportsApi } from "@/lib/reports";
 import { cn } from "@/lib/utils";
 
 /**
- * The Assistant, docked. Two entry points exist and they never open each other: the rail
- * item opens this panel, and the phone tab opens the page. Answers come from the same
- * module analytics uses, and are rendered as text, never as HTML.
+ * The Assistant is a conversation, not a suggestion wall.
+ *
+ * A question is answered from the caller's own Reports and from the review rows their role
+ * already allows, by a model that runs on the server. The answer streams in, so the person
+ * watches the sentence arrive instead of a spinner.
  */
+
+type Turn = {
+  id: string;
+  role: "you" | "assistant";
+  text: string;
+  /** True while the answer is still arriving. */
+  live?: boolean;
+  failed?: boolean;
+};
+
+const OPENERS = [
+  "Who has not submitted this period?",
+  "What did I report last week?",
+  "Which of my challenges repeat?",
+  "Draft my plans for next week",
+];
+
 export function AssistantScreen() {
   const { membership, workspace } = useShell();
+  const [turns, setTurns] = useState<Turn[]>([]);
   const [question, setQuestion] = useState("");
-  const [asked, setAsked] = useState<Array<{ q: string; answer: Answer }>>([]);
-  const [error, setError] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [periodId, setPeriodId] = useState<string | null>(null);
+  const endRef = useRef<HTMLDivElement>(null);
 
-  const viewer = useMemo(
-    () => ({
-      membershipId: membership.id,
-      role: membership.role,
-      space: membership.space,
-    }),
-    [membership.id, membership.role, membership.space],
+  const gate = useMemo(
+    () =>
+      assistantGate({
+        plan: workspace.plan,
+        aiEnabled: workspace.aiFeatures,
+      }),
+    [workspace.plan, workspace.aiFeatures],
   );
 
-  const [transcriptFor, setTranscriptFor] = useState(membership.id);
+  useEffect(() => {
+    void (async () => {
+      const open = await reportsApi.currentPeriod(workspace.id);
+      if (open.ok) setPeriodId(open.data.id);
+    })();
+  }, [workspace.id]);
 
-  const gate = assistantGate({
-    plan: workspace.plan,
-    aiEnabled: workspace.aiFeatures,
-  });
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ block: "end" });
+  }, []);
 
-  const ask = (text: string) => {
-    // Switching Workspace clears the transcript through the key below.
-    const key = viewer.membershipId;
-    if (key !== transcriptFor) {
-      setTranscriptFor(key);
-      setAsked([]);
-      setQuestion("");
-    }
-
+  const send = async (text: string) => {
     const trimmed = text.trim();
-    if (trimmed === "") return;
-    try {
-      const answer = answerFor({
-        viewer,
-        reports: SAMPLE_REPORTS,
-        roster: CO_LEAGUE_ROSTER,
-        period: SAMPLE_PERIOD,
-        question: trimmed,
-      });
-      setAsked((current) => [{ q: trimmed, answer }, ...current].slice(0, 6));
-      setQuestion("");
-      setError(null);
-    } catch {
-      setError("That could not be answered. Try again.");
-    }
+    if (trimmed === "" || asking) return;
+    if (!gate.allowed) return;
+
+    const id = `${Date.now()}`;
+    setQuestion("");
+    setAsking(true);
+    setTurns((current) => [
+      ...current,
+      { id: `${id}-you`, role: "you", text: trimmed },
+      { id: `${id}-ai`, role: "assistant", text: "", live: true },
+    ]);
+
+    const result = await askStream({
+      workspaceId: workspace.id,
+      question: trimmed,
+      periodId: periodId ?? undefined,
+      onChunk: (chunk) =>
+        setTurns((current) =>
+          current.map((turn) =>
+            turn.id === `${id}-ai`
+              ? { ...turn, text: turn.text + chunk }
+              : turn,
+          ),
+        ),
+    });
+
+    setAsking(false);
+    setTurns((current) =>
+      current.map((turn) => {
+        if (turn.id !== `${id}-ai`) return turn;
+        if (result.ok && turn.text.trim() !== "")
+          return { ...turn, live: false };
+        return {
+          ...turn,
+          live: false,
+          failed: true,
+          text: result.ok
+            ? "The Assistant returned nothing. Try again."
+            : result.message,
+        };
+      }),
+    );
   };
 
   return (
-    <div className="w-full px-4 py-6 sm:px-6">
+    <div className="flex min-h-[calc(100dvh-4rem)] w-full flex-col px-4 py-6 sm:px-6">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="flex items-center gap-2 font-bold text-[24px] text-ink tracking-[-0.03em]">
@@ -78,90 +116,110 @@ export function AssistantScreen() {
             Assistant
           </h1>
           <p className="mt-1 text-[13px] text-ink/60">
-            Answers from {SAMPLE_PERIOD.label}, counted the same way Analytics
-            counts.
+            Answers from your Reports and the work you may review.
           </p>
         </div>
         {gate.allowed ? null : (
           <p className="max-w-[280px] text-right text-[12px] text-ink/55">
-            {gate.reason}{" "}
-            <Link href="/dashboard/settings" className="underline">
-              Open Settings
-            </Link>
+            {gate.reason}
           </p>
         )}
       </header>
 
-      <div className="mt-4 max-w-[720px]">
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            ask(question);
-          }}
-          className="flex flex-wrap gap-2"
-        >
-          <input
-            value={question}
-            onChange={(event) => setQuestion(event.target.value)}
-            disabled={!gate.allowed}
-            placeholder="Ask about on-time, late, missing or decisions"
-            aria-label="Ask the Assistant"
-            className="min-h-11 min-w-0 flex-1 rounded-md border border-hairline bg-surface px-3 text-[13.5px] text-ink outline-none focus-visible:border-ink/30 disabled:opacity-50"
-          />
-          <button
-            type="submit"
-            disabled={!gate.allowed || question.trim() === ""}
-            className="min-h-11 rounded-md bg-ink px-3 text-[12.5px] text-surface disabled:opacity-40"
-          >
-            Ask
-          </button>
-        </form>
-
-        <div className="mt-2 flex flex-wrap gap-1.5">
-          {SUGGESTIONS.map((line) => (
-            <button
-              key={line}
-              type="button"
-              disabled={!gate.allowed}
-              onClick={() => ask(line)}
-              className={cn(
-                "min-h-9 rounded-md border border-hairline px-2.5 text-[12px] text-ink/70 hover:bg-surface-muted",
-                !gate.allowed && "opacity-40",
-              )}
-            >
-              {line}
-            </button>
-          ))}
-        </div>
-
-        {error ? (
-          <p className="mt-3 text-[12.5px] text-destructive">{error}</p>
+      <div className="mt-4 flex w-full max-w-[720px] flex-1 flex-col gap-3">
+        {turns.length === 0 ? (
+          <div className="rounded-xl border border-hairline border-dashed px-4 py-8 text-center">
+            <p className="text-[13.5px] text-ink/70">
+              Ask about what you reported, or about the work waiting on you.
+            </p>
+            <p className="mt-1 text-[12px] text-ink/45">
+              Everything it answers comes from this Workspace and what your role
+              may see.
+            </p>
+          </div>
         ) : null}
 
-        {asked.length === 0 ? (
-          <p className="mt-4 rounded-lg border border-hairline border-dashed px-4 py-6 text-center text-[13px] text-ink/60">
-            Nothing asked yet. A question about a draft is answered by saying
-            drafts are not readable.
-          </p>
-        ) : (
-          <ul className="mt-4 flex list-none flex-col gap-2 p-0">
-            {asked.map((entry, index) => (
-              <li
-                key={`${entry.q}-${index}`}
-                className="rounded-lg border border-hairline p-3.5"
+        <ul className="flex list-none flex-col gap-3 p-0">
+          {turns.map((turn) => (
+            <li
+              key={turn.id}
+              className={cn(
+                "max-w-[86%] rounded-2xl px-3.5 py-2.5 text-[13.5px] leading-[1.65]",
+                turn.role === "you"
+                  ? "self-end bg-ink text-surface"
+                  : "self-start border border-hairline bg-surface",
+                turn.failed && "border-destructive/40 text-destructive",
+              )}
+            >
+              {turn.text === "" && turn.live ? (
+                <output className="inline-flex gap-1" aria-live="polite">
+                  <span className="sr-only">Writing an answer</span>
+                  <span className="size-1.5 animate-bounce rounded-full bg-ink/30" />
+                  <span className="size-1.5 animate-bounce rounded-full bg-ink/30 [animation-delay:120ms]" />
+                  <span className="size-1.5 animate-bounce rounded-full bg-ink/30 [animation-delay:240ms]" />
+                </output>
+              ) : (
+                <p className="whitespace-pre-line">{turn.text}</p>
+              )}
+            </li>
+          ))}
+        </ul>
+
+        {turns.length === 0 ? (
+          <div className="flex flex-wrap gap-1.5">
+            {OPENERS.map((line) => (
+              <button
+                key={line}
+                type="button"
+                disabled={!gate.allowed}
+                onClick={() => void send(line)}
+                className="min-h-9 rounded-full border border-hairline px-3 text-[12px] text-ink/70 hover:bg-surface-muted disabled:opacity-40"
               >
-                <p className="text-[12px] text-ink/50">{entry.q}</p>
-                <p className="mt-1 whitespace-pre-line text-[13.5px] text-ink/85 leading-[1.65]">
-                  {entry.answer.text}
-                </p>
-                <p className="mt-2 text-[11.5px] text-ink/45">
-                  {entry.answer.sources}
-                </p>
-              </li>
+                {line}
+              </button>
             ))}
-          </ul>
-        )}
+          </div>
+        ) : null}
+
+        <div ref={endRef} />
       </div>
+
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          void send(question);
+        }}
+        className="sticky bottom-4 mt-4 flex w-full max-w-[720px] items-end gap-2 rounded-2xl border border-hairline bg-surface p-2"
+      >
+        <textarea
+          value={question}
+          onChange={(event) => setQuestion(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && !event.shiftKey) {
+              event.preventDefault();
+              void send(question);
+            }
+          }}
+          rows={1}
+          disabled={!gate.allowed || asking}
+          placeholder="Ask about your reports, or the work waiting on you"
+          aria-label="Ask the Assistant"
+          className="max-h-40 min-h-10 flex-1 resize-none bg-transparent px-2 py-2 text-[13.5px] text-ink outline-none disabled:opacity-50"
+        />
+        <Button
+          type="submit"
+          disabled={!gate.allowed || asking || question.trim() === ""}
+          aria-label="Send"
+          className="size-10 shrink-0 rounded-xl bg-ink text-surface disabled:opacity-40"
+        >
+          <HugeiconsIcon icon={ArrowUp02Icon} className="size-4" />
+        </Button>
+      </form>
+
+      <p className="mt-2 text-[11.5px] text-ink/40">
+        A drafting aid. Read it before you send it.
+      </p>
+      <input type="hidden" value={membership.id} readOnly />
     </div>
   );
 }

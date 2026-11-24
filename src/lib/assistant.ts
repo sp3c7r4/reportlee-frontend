@@ -1,7 +1,7 @@
 import type { RosterMember } from "../data/members";
-import type { Plan } from "../data/viewer";
 import type { Report, ReportingPeriod } from "../data/reports";
-import { analyticsFor, type AnalyticsViewer } from "./analytics.ts";
+import type { Plan } from "../data/viewer";
+import { type AnalyticsViewer, analyticsFor } from "./analytics.ts";
 import { aiSwitch } from "./settings.ts";
 
 /**
@@ -110,3 +110,105 @@ export function answerFor(input: {
     sources: input.period.label,
   };
 }
+
+/* ---------------------------------------------------------------------------------
+ * The live calls. The rules above (`assistantGate`, `answerFor`) stay until every caller
+ * reads the server; a screen that keeps them would be answering from samples.
+ * -------------------------------------------------------------------------------*/
+
+import { type ApiResult, api } from "./api.ts";
+import { browserStorage, readTokens } from "./tokens.ts";
+
+export type AssistantSection = "accomplishments" | "challenges" | "plans";
+
+export type ServerAnswer = {
+  text: string;
+  model: string;
+  sources: string[];
+};
+
+export type DraftRequest = {
+  workspaceId: string;
+  periodId: string;
+  section: AssistantSection;
+  notes: string;
+  tone?: "plain" | "formal";
+};
+
+export type AskRequest = {
+  workspaceId: string;
+  question: string;
+  periodId?: string;
+};
+
+export const createAssistant = (client: typeof api) => ({
+  /** `POST /assistant/draft`: help writing one section, from the caller's own notes. */
+  draft: (body: DraftRequest) =>
+    client.post<ServerAnswer>("/assistant/draft", body),
+
+  /** `POST /assistant/ask`: a question answered from the caller's own submitted Reports. */
+  ask: (body: AskRequest) => client.post<ServerAnswer>("/assistant/ask", body),
+});
+
+export type AssistantApi = ReturnType<typeof createAssistant>;
+
+export const assistant = createAssistant(api);
+
+/**
+ * `POST /assistant/chat`, read as it arrives.
+ *
+ * The answer is a text stream, not JSON, so the person watches the sentence build instead of a
+ * spinner. A refusal is still JSON with its status, which is why the first read is inspected
+ * rather than assumed.
+ */
+export async function askStream(input: {
+  workspaceId: string;
+  question: string;
+  periodId?: string;
+  onChunk: (text: string) => void;
+  signal?: AbortSignal;
+}): Promise<{ ok: true } | { ok: false; message: string }> {
+  const base =
+    process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api/v1";
+  const token = readTokens(browserStorage())?.accessToken;
+  const response = await fetch(`${base}/assistant/chat`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify({
+      workspaceId: input.workspaceId,
+      question: input.question,
+      ...(input.periodId ? { periodId: input.periodId } : {}),
+    }),
+    signal: input.signal,
+  }).catch(() => null);
+
+  if (!response)
+    return { ok: false, message: "The Assistant did not answer. Try again." };
+  if (!response.ok || response.headers.get("content-type")?.includes("json")) {
+    const body = await response.json().catch(() => null);
+    return {
+      ok: false,
+      message:
+        (body as { error?: { message?: string } } | null)?.error?.message ??
+        "The Assistant did not answer. Try again.",
+    };
+  }
+  if (!response.body)
+    return { ok: false, message: "The Assistant did not answer." };
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    input.onChunk(decoder.decode(value, { stream: true }));
+  }
+  return { ok: true };
+}
+
+/** @info - 429 and 503 are states a person reads, not errors to swallow. */
+export const assistantFailure = (result: ApiResult<unknown>): string | null =>
+  result.ok ? null : result.message;
