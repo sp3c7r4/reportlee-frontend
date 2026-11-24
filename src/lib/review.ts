@@ -1,5 +1,5 @@
-import type { Report } from "../data/reports";
 import type { RosterMember } from "../data/members";
+import type { Report } from "../data/reports";
 import type { Role } from "./nav";
 
 /**
@@ -24,12 +24,21 @@ function spaceOf(roster: RosterMember[], membershipId: string): string | null {
   );
 }
 
+/**
+ * What a queue row needs. The review list answers this without the Report's content or history,
+ * so a reviewer's screen never downloads a colleague's whole Report to draw a row.
+ */
+export type ReviewRow = Pick<
+  Report,
+  "id" | "periodId" | "authorMembershipId" | "submissionStatus" | "reviewStatus"
+>;
+
 export function queueFor(input: {
-  reports: Report[];
+  reports: ReviewRow[];
   roster: RosterMember[];
   viewer: ReviewViewer;
   periodId: string;
-}): Report[] {
+}): ReviewRow[] {
   if (input.viewer.role === "staff") return [];
 
   const known = new Set(input.roster.map((member) => member.membershipId));
@@ -61,7 +70,7 @@ export type MissingRow = {
 };
 
 export function missingFor(input: {
-  reports: Report[];
+  reports: ReviewRow[];
   roster: RosterMember[];
   viewer: ReviewViewer;
   periodId: string;
@@ -105,7 +114,7 @@ export function missingFor(input: {
 export type DecisionGuard = { allowed: boolean; reason: string | null };
 
 export function canDecide(input: {
-  report: Report;
+  report: ReviewRow;
   viewer: ReviewViewer;
   readOnly: boolean;
   now: string;

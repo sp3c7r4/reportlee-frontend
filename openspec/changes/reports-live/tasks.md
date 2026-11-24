@@ -31,7 +31,12 @@
 - [ ] 4.1 FE `submit-report.tsx` loads the current period and the draft, saves, submits, and shows
       saving, field errors, the server message and the submitted state
 - [ ] 4.2 FE `report-view.tsx` reads one Report by id, with loading, missing (404) and failed
-- [ ] 4.3 FE `review-queue.tsx` reads the review list with the three list states
+- [x] 4.3 FE `review-queue.tsx` reads `GET /workspaces/:wsId/reports` with the roster and the open
+      period, and draws loading, failed (the call's words) and ready. `queueFor`, `missingFor` and
+      `canDecide` now take `ReviewRow`, the six fields a queue row needs, so a reviewer's screen no
+      longer downloads a colleague's whole Report to draw a name. **Decisions are not wired:** the
+      buttons answer with a notice that decisions arrive with `review-decisions`, instead of
+      writing to localStorage and telling the author they were notified.
 - [x] 4.4 FE `home-screen.tsx` reads `GET /reporting-periods/current`, the review list and the
       caller's own reports, merges them by id (own rows win, so their decision history survives) and
       feeds `homeFor` with the real roster; `SAMPLE_PERIOD`, `SAMPLE_NOW` and `SAMPLE_REPORTS` are

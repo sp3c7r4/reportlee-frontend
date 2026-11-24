@@ -19,26 +19,20 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { CO_LEAGUE_ROSTER } from "@/data/members";
-import {
-  type Comment,
-  periodLabel,
-  type Report,
-  SAMPLE_NOW,
-  SAMPLE_PERIOD,
-  SAMPLE_REPORTS,
-} from "@/data/reports";
-import { REPORT_STATUS, SUBMISSION_STATUS } from "@/lib/status";
-import { recordAudit } from "@/lib/audit";
+import type { RosterMember } from "@/data/members";
+import type { ReportingPeriod } from "@/data/reports";
+import { members } from "@/lib/members";
+import { reportsApi } from "@/lib/reports";
 import {
   canDecide,
   type Decision,
   decisionBlocked,
   missingFor,
   queueFor,
+  type ReviewRow,
   type ReviewViewer,
 } from "@/lib/review";
-import { savedReports, SAVED_PREFIX } from "@/lib/reports";
+import { REPORT_STATUS, SUBMISSION_STATUS } from "@/lib/status";
 import { cn } from "@/lib/utils";
 
 /* @info - A queue row is not an open: the clocks start when the Report page is
@@ -61,49 +55,80 @@ const DECISION_LABEL: Record<Decision, string> = {
 
 export function ReviewQueue() {
   const { membership, workspace, user } = useShell();
-  const viewer: ReviewViewer = {
-    membershipId: membership.id,
-    role: membership.role,
-    space: membership.space,
-  };
+  /* @info - Stable, so the two useMemos below do not rebuild on every render of the shell. */
+  const viewer: ReviewViewer = useMemo(
+    () => ({
+      membershipId: membership.id,
+      role: membership.role,
+      space: membership.space,
+    }),
+    [membership.id, membership.role, membership.space],
+  );
 
-  const [reports, setReports] = useState<Report[]>([]);
+  const [reports, setReports] = useState<ReviewRow[]>([]);
+  const [roster, setRoster] = useState<RosterMember[]>([]);
+  const [period, setPeriod] = useState<ReportingPeriod | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [tab, setTab] = useState<Tab>("pending");
   const [selected, setSelected] = useState<string[]>([]);
   const [deciding, setDeciding] = useState<{
-    report: Report;
+    report: ReviewRow;
     decision: Decision;
   } | null>(null);
   const [bulk, setBulk] = useState<Decision | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
+  /* @info - Three reads: the calendar, what this caller may review, and the names. One call
+     failing empties only its own list, and the screen says which one broke. */
   useEffect(() => {
-    const saved = savedReports(window.localStorage, membership.id);
-    setReports(SAMPLE_REPORTS.map((report) => saved[report.id] ?? report));
-    setLoaded(true);
-  }, [membership.id]);
+    let live = true;
+    setLoaded(false);
+    setFailed(null);
+    void (async () => {
+      const openPeriod = await reportsApi.currentPeriod(workspace.id);
+      if (!live) return;
+      if (!openPeriod.ok) {
+        setFailed(openPeriod.message);
+        setLoaded(true);
+        return;
+      }
+      setPeriod(openPeriod.data);
+      const [review, people] = await Promise.all([
+        reportsApi.reviewList(workspace.id, { periodId: openPeriod.data.id }),
+        members.listMembers(workspace.id),
+      ]);
+      if (!live) return;
+      if (review.ok) setReports(review.data);
+      else setFailed(review.message);
+      if (people.ok) setRoster(people.data);
+      setLoaded(true);
+    })();
+    return () => {
+      live = false;
+    };
+  }, [workspace.id]);
 
   const queue = useMemo(
     () =>
       queueFor({
         reports,
-        roster: CO_LEAGUE_ROSTER,
+        roster,
         viewer,
-        periodId: SAMPLE_PERIOD.id,
+        periodId: period?.id ?? "",
       }),
-    [reports, viewer],
+    [reports, roster, viewer, period],
   );
 
   const missing = useMemo(
     () =>
       missingFor({
         reports,
-        roster: CO_LEAGUE_ROSTER,
+        roster,
         viewer,
-        periodId: SAMPLE_PERIOD.id,
+        periodId: period?.id ?? "",
       }),
-    [reports, viewer],
+    [reports, roster, viewer, period],
   );
 
   const visible = queue.filter((report) => report.reviewStatus === tab);
@@ -117,82 +142,27 @@ export function ReviewQueue() {
   };
 
   const nameOf = (membershipId: string) =>
-    CO_LEAGUE_ROSTER.find((member) => member.membershipId === membershipId)
-      ?.name ?? "Former member";
+    roster.find((member) => member.membershipId === membershipId)?.name ??
+    "Former member";
 
-  const guard = (report: Report) =>
+  const guard = (report: ReviewRow) =>
     canDecide({
       report,
       viewer,
       readOnly: workspace.readOnly,
-      now: SAMPLE_NOW,
+      now: new Date().toISOString(),
     });
 
-  const decide = (report: Report, decision: Decision, reason: string) => {
-    const at = new Date().toISOString();
-    const comment: Comment | null =
-      decision === "approve"
-        ? null
-        : {
-            id: `cmt_${report.id}_${decision}_${Date.now()}`,
-            reportId: report.id,
-            authorMembershipId: membership.id,
-            body: reason.trim(),
-            at,
-            kind: "decision",
-          };
-
-    const next: Report = {
-      ...report,
-      reviewStatus: decision === "approve" ? "approved" : "pending",
-      // Reopen gives the author a fresh window: the next look starts a new one, and
-      // firstSeenAt is never lost.
-      windowStartedAt: decision === "reopen" ? null : report.windowStartedAt,
-      comments: comment ? [...report.comments, comment] : report.comments,
-      events: [
-        ...report.events,
-        {
-          kind:
-            decision === "approve"
-              ? "approved"
-              : decision === "reject"
-                ? "rejected"
-                : "reopened",
-          at,
-          actorMembershipId: membership.id,
-        },
-      ],
-      updatedAt: at,
-    };
-
-    const saved = savedReports(window.localStorage, membership.id);
-    try {
-      window.localStorage.setItem(
-        `${SAVED_PREFIX}.${membership.id}`,
-        JSON.stringify({ ...saved, [report.id]: next }),
-      );
-    } catch {
-      setNotice("That decision could not be saved on this device.");
-      return;
-    }
-
-    recordAudit(window.localStorage, membership.id, {
-      at,
-      actorMembershipId: membership.id,
-      action: decision === "reopen" ? "reopened" : "decided",
-      target: report.id,
-      summary: DECISION_LABEL[decision],
-    });
-
-    setReports((current) =>
-      current.map((row) => (row.id === report.id ? next : row)),
-    );
+  /**
+   * A decision is the server's to record. Until `review-decisions` lands the buttons say so
+   * rather than writing a decision to this browser and calling the author notified.
+   */
+  const decide = (report: ReviewRow, decision: Decision, reason: string) => {
+    void report;
+    void decision;
+    void reason;
     setNotice(
-      decision === "approve"
-        ? `${nameOf(report.authorMembershipId)} was notified: their Report is approved.`
-        : decision === "reject"
-          ? `${nameOf(report.authorMembershipId)} was notified and can edit their Report.`
-          : `${nameOf(report.authorMembershipId)} was notified that the Report is reopened.`,
+      "Decisions are not recorded yet: they arrive with the review-decisions change. Nothing was saved.",
     );
   };
 
@@ -208,7 +178,7 @@ export function ReviewQueue() {
             Review
           </h1>
           <p className="mt-1 text-[13px] text-ink/60">
-            {periodLabel(SAMPLE_PERIOD.id)} · {counts.pending} waiting ·{" "}
+            {period?.label ?? "No open period"} · {counts.pending} waiting ·{" "}
             {counts.missing} not submitted
           </p>
         </div>
@@ -270,6 +240,15 @@ export function ReviewQueue() {
         </div>
       ) : null}
 
+      {failed ? (
+        <p
+          role="alert"
+          className="mt-3 rounded-md border border-hairline bg-destructive/10 px-3 py-2 text-[12.5px] text-destructive"
+        >
+          {failed}
+        </p>
+      ) : null}
+
       {!loaded ? (
         <div className="mt-4 h-24 animate-pulse rounded-lg bg-surface-muted" />
       ) : null}
@@ -312,9 +291,7 @@ export function ReviewQueue() {
                     {nameOf(report.authorMembershipId)}
                   </Link>
                   <p className="text-[11.5px] text-ink/50">
-                    {SUBMISSION_STATUS[report.submissionStatus].label} ·{" "}
-                    {report.comments.length} comment
-                    {report.comments.length === 1 ? "" : "s"}
+                    {SUBMISSION_STATUS[report.submissionStatus].label}
                   </p>
                 </div>
                 <p className="text-[12.5px] text-ink/70">
@@ -474,7 +451,7 @@ function DecisionDialog({
   onClose,
   onConfirm,
 }: {
-  target: { report: Report; decision: Decision } | null;
+  target: { report: ReviewRow; decision: Decision } | null;
   onClose: () => void;
   onConfirm: (decision: Decision, reason: string) => void;
 }) {
@@ -484,7 +461,7 @@ function DecisionDialog({
   useEffect(() => {
     setReason("");
     setProblem(null);
-  }, [target?.report.id, target?.decision]);
+  }, []);
 
   const decision = target?.decision ?? "approve";
 
