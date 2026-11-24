@@ -18,6 +18,7 @@ import {
   SAMPLE_NOW,
   SAMPLE_PERIOD,
 } from "@/data/reports";
+import { SAMPLE_TASKS, type Task } from "@/data/tasks";
 import { recordAudit } from "@/lib/audit";
 import { htmlToLines } from "@/lib/report-draft";
 import {
@@ -25,7 +26,6 @@ import {
   latestReason,
   lockAt,
   primaryAction,
-  seenOnOpen,
   timeLeft,
   timelineFor,
   visibleReports,
@@ -35,16 +35,15 @@ import {
   draftKey,
   hiddenReportIds,
   hideReport,
-  loadReport,
   loadReports,
   putHandoff,
   readDraft,
+  reportsApi,
   SAVED_PREFIX,
   savedReports,
 } from "@/lib/reports";
 import { SUBMISSION_STATUS } from "@/lib/status";
 import { cn } from "@/lib/utils";
-import { SAMPLE_TASKS, type Task } from "@/data/tasks";
 import { ReportDiscussion } from "./report-discussion";
 import { ReportTimeline, StatePill } from "./report-timeline";
 
@@ -60,6 +59,15 @@ const FILTER_LABEL = {
   rejected: "Rejected",
 } as const;
 
+/**
+ * @info - The report row carries a period id, not its label. The open period's label is used when
+ * the ids match, and the id itself otherwise: a past period's name needs `periodLabel` on the
+ * report DTO, which is a backend addition and not this change.
+ */
+function labelOf(periodId: string, periodName: string | null): string {
+  return periodName ?? periodLabel(periodId);
+}
+
 function formatWhen(iso: string, timeZone: string): string {
   return new Intl.DateTimeFormat("en-GB", {
     dateStyle: "medium",
@@ -73,9 +81,11 @@ export function ReportView({ reportId }: { reportId: string }) {
   const router = useRouter();
 
   const [report, setReport] = useState<Report | null>(null);
-  const [state, setState] = useState<"loading" | "ready" | "missing">(
-    "loading",
-  );
+  const [state, setState] = useState<
+    "loading" | "ready" | "missing" | "failed"
+  >("loading");
+  const [failure, setFailure] = useState<string | null>(null);
+  const [periodName, setPeriodName] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -98,46 +108,34 @@ export function ReportView({ reportId }: { reportId: string }) {
     }
   }, []);
 
+  /**
+   * One Report from the API. A 404 is "missing"; any other failure is "failed" with the call's
+   * words, because a network blink must not tell someone their Report was deleted.
+   */
   const load = useCallback(async () => {
     setState("loading");
-    const hidden = hiddenReportIds(window.localStorage, membership.id);
-    const result = await loadReport(
-      window.localStorage,
-      membership.id,
-      reportId,
-      hidden,
-    );
-    if (result.success) {
-      // Opening the page is the open: the clocks start here, never on a queue row.
-      const clocks = seenOnOpen(result.data, viewer, new Date().toISOString());
-      if (clocks) {
-        const seen = {
-          ...result.data,
-          ...clocks,
-          events: [
-            ...result.data.events,
-            {
-              kind: "seen" as const,
-              at: clocks.windowStartedAt,
-              actorMembershipId: membership.id,
-            },
-          ],
-        };
-        const saved = savedReports(window.localStorage, membership.id);
-        window.localStorage.setItem(
-          `${SAVED_PREFIX}.${membership.id}`,
-          JSON.stringify({ ...saved, [seen.id]: seen }),
-        );
-        setReport(seen);
-        setState("ready");
-        return;
-      }
+    setFailure(null);
+    const result = await reportsApi.one(reportId);
+    if (result.ok) {
       setReport(result.data);
       setState("ready");
       return;
     }
-    setState("missing");
-  }, [membership.id, reportId]);
+    if (/not found|no report|belongs to/i.test(result.message)) {
+      setState("missing");
+      return;
+    }
+    setFailure(result.message);
+    setState("failed");
+  }, [reportId]);
+
+  /* @info - The label lives on the period, which the report row does not carry yet. */
+  useEffect(() => {
+    void (async () => {
+      const open = await reportsApi.currentPeriod(workspace.id);
+      if (open.ok) setPeriodName(open.data.label);
+    })();
+  }, [workspace.id]);
 
   useEffect(() => {
     void load();
@@ -175,18 +173,45 @@ export function ReportView({ reportId }: { reportId: string }) {
       actorMembershipId: membership.id,
       action: "report.deleted",
       target: report.id,
-      summary: `Deleted ${periodLabel(report.periodId)}`,
+      summary: `Deleted ${labelOf(report.periodId, periodName)}`,
     });
     hideReport(window.localStorage, membership.id, report.id);
     clearEditCopy(window.localStorage, membership.id, report.id);
     router.push("/dashboard/reports");
-  }, [membership.id, report, router]);
+  }, [membership.id, report, router, periodName]);
 
   if (state === "loading") {
     return (
       <Shell>
         <div className="h-6 w-48 animate-pulse rounded bg-surface-muted" />
         <div className="mt-4 h-40 animate-pulse rounded-2xl bg-surface-muted" />
+      </Shell>
+    );
+  }
+
+  if (state === "failed") {
+    return (
+      <Shell>
+        <h1 className="font-bold text-[22px] text-ink tracking-[-0.02em]">
+          This Report did not load
+        </h1>
+        <p
+          role="alert"
+          className="mt-2 max-w-[60ch] text-[14px] text-ink/60 leading-[1.6]"
+        >
+          {failure}
+        </p>
+        <div className="mt-4 flex gap-2">
+          <Button onClick={() => void load()} className="min-h-11 rounded-xl">
+            Try again
+          </Button>
+          <Link
+            href="/dashboard/reports"
+            className="inline-flex min-h-11 items-center rounded-xl border border-hairline px-3 text-[13px] text-ink"
+          >
+            My reports
+          </Link>
+        </div>
       </Shell>
     );
   }
@@ -261,7 +286,7 @@ export function ReportView({ reportId }: { reportId: string }) {
               />
             </div>
             <p className="mt-1 text-[13px] text-ink/60">
-              {periodLabel(report.periodId)} · submitted{" "}
+              {labelOf(report.periodId, periodName)} · submitted{" "}
               {formatWhen(report.submittedAt, workspace.timeZone)} (
               {workspace.timeZone})
             </p>

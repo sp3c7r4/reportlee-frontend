@@ -30,7 +30,15 @@
 
 - [ ] 4.1 FE `submit-report.tsx` loads the current period and the draft, saves, submits, and shows
       saving, field errors, the server message and the submitted state
-- [ ] 4.2 FE `report-view.tsx` reads one Report by id, with loading, missing (404) and failed
+- [x] 4.2 FE `report-view.tsx` reads `GET /reports/:id` with loading, missing, failed and ready. A
+      404-shaped answer is "missing"; any other failure is "failed" with the call's words and a
+      retry, because a network blink must not tell a person their Report was deleted. The local
+      "seen" clock write is gone: the server's `firstSeenAt` and `windowStartedAt` are used.
+      **Not proved in the browser:** the Workspace has no submitted Report, and an Admin cannot
+      author one (`403 ADMIN_CANNOT_AUTHOR`), so the ready state is covered by the API contract and
+      the missing state was walked instead (id 9, correct). A staff account is needed for that pass.
+- [ ] 4.2a FE The period label on a past Report shows its id: `periodLabel` is sample-bound. The
+      fix is an additive `periodLabel` on the report DTO, which is a backend change of its own.
 - [x] 4.3 FE `review-queue.tsx` reads `GET /workspaces/:wsId/reports` with the roster and the open
       period, and draws loading, failed (the call's words) and ready. `queueFor`, `missingFor` and
       `canDecide` now take `ReviewRow`, the six fields a queue row needs, so a reviewer's screen no
