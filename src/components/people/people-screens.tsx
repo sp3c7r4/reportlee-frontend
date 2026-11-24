@@ -8,19 +8,11 @@ import {
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { DataPage } from "@/components/dashboard/page-wrappers";
 import { useShell } from "@/components/dashboard/shell-context";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import {
   Dialog,
   DialogContent,
@@ -30,21 +22,25 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
-  CO_LEAGUE_ROSTER,
-  INVITATIONS,
-  type Invitation,
-  type RosterMember,
-  SPACES,
-  type SpaceSummary,
-} from "@/data/members";
-import { SAMPLE_NOW } from "@/data/reports";
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import type { Invitation, RosterMember, SpaceSummary } from "@/data/members";
 import { ROLE_LABEL } from "@/data/viewer";
-import { recordAudit } from "@/lib/audit";
+import {
+  members as membersApi,
+  toInvitation,
+  toRosterMember,
+  toSpaceSummary,
+} from "@/lib/members";
 import type { Role } from "@/lib/nav";
 import {
   archiveGuard,
   deactivateGuard,
-  expireInvitations,
   inviteRules,
   roleChangeGuard,
   seatUsage,
@@ -121,14 +117,66 @@ export function MembersScreen() {
   };
   const rules = inviteRules(viewer);
 
-  const [members, setMembers] = useState<RosterMember[]>(CO_LEAGUE_ROSTER);
-  const [invitations, setInvitations] = useState<Invitation[]>(
-    expireInvitations(INVITATIONS, SAMPLE_NOW),
-  );
+  const [members, setMembers] = useState<RosterMember[]>([]);
+  const [invitations, setInvitations] = useState<Invitation[]>([]);
+  /** The Spaces a person can be moved into, read here so the dialog has them. */
+  const [spaces, setSpaces] = useState<SpaceSummary[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  /** One action at a time; the control that fired it is disabled until it answers. */
+  const [busy, setBusy] = useState(false);
   const [filter, setFilter] = useState<Filter>("all");
   const [inviting, setInviting] = useState(false);
   const [moving, setMoving] = useState<RosterMember | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+
+  /* The two lists are read together: a pending invitation takes a seat, so a roster alone
+   * would report the wrong seat count. */
+  const load = useCallback(async () => {
+    setLoading(true);
+    const [roster, invites] = await Promise.all([
+      membersApi.listMembers(workspace.id),
+      membersApi.listInvitations(workspace.id),
+    ]);
+    setLoading(false);
+    if (!roster.ok) {
+      setLoadError(roster.message);
+      return;
+    }
+    if (!invites.ok) {
+      setLoadError(invites.message);
+      return;
+    }
+    const now = Date.now();
+    setMembers(roster.data.map(toRosterMember));
+    setInvitations(invites.data.map((row) => toInvitation(row, now)));
+    setLoadError(null);
+    /* The Space list is only needed by the move dialog, so a failure there does not
+     * block the roster: the dialog simply has nothing to offer. */
+    const spaceList = await membersApi.listSpaces(workspace.id);
+    if (spaceList.ok) setSpaces(spaceList.data.map(toSpaceSummary));
+  }, [workspace.id]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  /** A write, then the list it changed. The server decides the result. */
+  async function write(
+    call: () => Promise<{ ok: boolean; message?: string }>,
+    done: string,
+  ) {
+    setBusy(true);
+    const result = await call();
+    setBusy(false);
+    if (!result.ok) {
+      setNotice(result.message ?? "That did not work. Try again.");
+      return false;
+    }
+    await load();
+    setNotice(done);
+    return true;
+  }
 
   const activeAdmins = members.filter(
     (member) => member.role === "admin" && member.active,
@@ -152,20 +200,6 @@ export function MembersScreen() {
     return { people, invites };
   }, [filter, invitations, members]);
 
-  const audit = (
-    action: Parameters<typeof recordAudit>[2]["action"],
-    target: string,
-    summary: string,
-  ) => {
-    recordAudit(window.localStorage, membership.id, {
-      at: SAMPLE_NOW,
-      actorMembershipId: membership.id,
-      action,
-      target,
-      summary,
-    });
-  };
-
   return (
     <DataPage>
       <header className="flex flex-wrap items-start justify-between gap-3">
@@ -183,7 +217,7 @@ export function MembersScreen() {
         <div className="flex flex-col items-end gap-1">
           <Button
             onClick={() => setInviting(true)}
-            disabled={rules.roles.length === 0}
+            disabled={rules.roles.length === 0 || busy}
             className="min-h-11 gap-1.5 rounded-md bg-ink px-3 text-[13px] text-surface sm:min-h-9"
           >
             <HugeiconsIcon icon={UserAdd01Icon} className="size-4" />
@@ -196,6 +230,25 @@ export function MembersScreen() {
           ) : null}
         </div>
       </header>
+
+      {loading ? (
+        <output className="mt-3 block text-[12.5px] text-ink/60">
+          Loading members...
+        </output>
+      ) : null}
+
+      {loadError ? (
+        <div role="alert" className="mt-3 flex items-center gap-3">
+          <p className="text-[12.5px] text-ink">{loadError}</p>
+          <Button
+            variant="ghost"
+            onClick={() => void load()}
+            className="min-h-9 rounded-md px-2 text-[12.5px]"
+          >
+            Try again
+          </Button>
+        </div>
+      ) : null}
 
       {seats.atLimit ? (
         <p className="mt-2 text-[12.5px] text-warning">
@@ -320,24 +373,13 @@ export function MembersScreen() {
                         onClick={() => {
                           const nextRole: Role =
                             member.role === "admin" ? "staff" : "admin";
-                          setMembers((current) =>
-                            current.map((row) =>
-                              row.membershipId === member.membershipId
-                                ? {
-                                    ...row,
-                                    role: nextRole,
-                                    space:
-                                      nextRole === "admin" ? null : row.space,
-                                  }
-                                : row,
-                            ),
-                          );
-                          audit(
-                            "role.change",
-                            member.membershipId,
-                            `${ROLE_LABEL[member.role]} to ${ROLE_LABEL[nextRole]}`,
-                          );
-                          setNotice(
+                          void write(
+                            () =>
+                              membersApi.updateMember(
+                                workspace.id,
+                                member.membershipId,
+                                { role: nextRole },
+                              ),
                             nextRole === "admin"
                               ? `${member.name} is now an Admin and belongs to no Space.`
                               : `${member.name} is now Staff.`,
@@ -357,21 +399,13 @@ export function MembersScreen() {
                             : undefined)
                         }
                         onClick={() => {
-                          setMembers((current) =>
-                            current.map((row) =>
-                              row.membershipId === member.membershipId
-                                ? { ...row, active: !row.active }
-                                : row,
-                            ),
-                          );
-                          audit(
-                            member.active
-                              ? "member.deactivated"
-                              : "member.reactivated",
-                            member.membershipId,
-                            member.active ? "Deactivated" : "Reactivated",
-                          );
-                          setNotice(
+                          void write(
+                            () =>
+                              membersApi.updateMember(
+                                workspace.id,
+                                member.membershipId,
+                                { active: !member.active },
+                              ),
                             member.active
                               ? `${member.name} was deactivated. Their Reports stay attributed.`
                               : `${member.name} is active again.`,
@@ -420,11 +454,12 @@ export function MembersScreen() {
                     <RowAction
                       tone="danger"
                       onClick={() => {
-                        setInvitations((current) =>
-                          current.filter((row) => row.id !== invitation.id),
-                        );
-                        audit("invitation.revoked", invitation.id, "Revoked");
-                        setNotice(
+                        void write(
+                          () =>
+                            membersApi.revokeInvitation(
+                              workspace.id,
+                              invitation.id,
+                            ),
                           `Invitation to ${invitation.email} revoked. Its seat is free.`,
                         );
                       }}
@@ -466,24 +501,22 @@ export function MembersScreen() {
             atLimit={seats.atLimit}
             requester={user.name}
             onInvite={(email, role) => {
-              setInvitations((current) => [
-                {
-                  id: `inv_${current.length + 3}`,
-                  email,
-                  role,
-                  space:
-                    rules.fixedSpace ?? (role === "admin" ? null : "Platform"),
-                  sentAt: SAMPLE_NOW,
-                  invitedByMembershipId: membership.id,
-                  expired: false,
-                },
-                ...current,
-              ]);
-              audit("invitation.sent", email, `${ROLE_LABEL[role]} invitation`);
-              setInviting(false);
-              setNotice(
+              /* The Space an invitation names comes from the rules, and the API refuses
+               * a Head inviting outside their own. */
+              const spaceId =
+                role === "admin"
+                  ? null
+                  : (spaces.find((space) => space.name === rules.fixedSpace)
+                      ?.id ?? null);
+              void write(
+                () =>
+                  membersApi.inviteMembers(workspace.id, [
+                    { email, role, spaceId },
+                  ]),
                 `Invitation sent to ${email}. It expires in seven days.`,
-              );
+              ).then((ok) => {
+                if (ok) setInviting(false);
+              });
             }}
           />
         </DialogContent>
@@ -503,45 +536,42 @@ export function MembersScreen() {
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-1.5">
-            {SPACES.filter((space) => !space.archived).map((space) => (
-              <button
-                key={space.id}
-                type="button"
-                aria-pressed={moving?.space === space.name}
-                onClick={() => {
-                  if (!moving) return;
-                  setMembers((current) =>
-                    current.map((row) =>
-                      row.membershipId === moving.membershipId
-                        ? { ...row, space: space.name }
-                        : row,
-                    ),
-                  );
-                  audit(
-                    "space.change",
-                    moving.membershipId,
-                    `${moving.space} to ${space.name}`,
-                  );
-                  setNotice(
-                    `${moving.name} now reports into ${space.name}. Earlier Reports stay where they were written.`,
-                  );
-                  setMoving(null);
-                }}
-                className={cn(
-                  "min-h-11 rounded-md border px-3 text-left text-[13px]",
-                  moving?.space === space.name
-                    ? "border-ink bg-surface-muted text-ink"
-                    : "border-hairline text-ink/75 hover:bg-surface-muted",
-                )}
-              >
-                {space.name}
-                {space.headMembershipId ? null : (
-                  <span className="ml-2 text-[11.5px] text-ink/45">
-                    No Head
-                  </span>
-                )}
-              </button>
-            ))}
+            {spaces
+              .filter((space) => !space.archived)
+              .map((space) => (
+                <button
+                  key={space.id}
+                  type="button"
+                  aria-pressed={moving?.space === space.name}
+                  onClick={() => {
+                    if (!moving) return;
+                    void write(
+                      () =>
+                        membersApi.updateMember(
+                          workspace.id,
+                          moving.membershipId,
+                          { spaceId: space.id },
+                        ),
+                      `${moving.name} now reports into ${space.name}. Earlier Reports stay where they were written.`,
+                    ).then((ok) => {
+                      if (ok) setMoving(null);
+                    });
+                  }}
+                  className={cn(
+                    "min-h-11 rounded-md border px-3 text-left text-[13px]",
+                    moving?.space === space.name
+                      ? "border-ink bg-surface-muted text-ink"
+                      : "border-hairline text-ink/75 hover:bg-surface-muted",
+                  )}
+                >
+                  {space.name}
+                  {space.headMembershipId ? null : (
+                    <span className="ml-2 text-[11.5px] text-ink/45">
+                      No Head
+                    </span>
+                  )}
+                </button>
+              ))}
           </div>
           <DialogFooter>
             <Button
@@ -640,10 +670,55 @@ function InviteForm({
 }
 
 export function SpacesScreen() {
-  const { membership } = useShell();
-  const [spaces, setSpaces] = useState<SpaceSummary[]>(SPACES);
+  const { workspace } = useShell();
+  const [spaces, setSpaces] = useState<SpaceSummary[]>([]);
+  const [roster, setRoster] = useState<RosterMember[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+
+  /* A card needs its member count and its Head, which live on two endpoints. */
+  const load = useCallback(async () => {
+    setLoading(true);
+    const [spaceList, members] = await Promise.all([
+      membersApi.listSpaces(workspace.id),
+      membersApi.listMembers(workspace.id),
+    ]);
+    setLoading(false);
+    if (!spaceList.ok) {
+      setLoadError(spaceList.message);
+      return;
+    }
+    if (!members.ok) {
+      setLoadError(members.message);
+      return;
+    }
+    setSpaces(spaceList.data.map(toSpaceSummary));
+    setRoster(members.data.map(toRosterMember));
+    setLoadError(null);
+  }, [workspace.id]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function write(
+    call: () => Promise<{ ok: boolean; message?: string }>,
+    done: string,
+  ) {
+    setBusy(true);
+    const result = await call();
+    setBusy(false);
+    if (!result.ok) {
+      setNotice(result.message ?? "That did not work. Try again.");
+      return false;
+    }
+    await load();
+    setNotice(done);
+    return true;
+  }
 
   return (
     <DataPage>
@@ -666,18 +741,43 @@ export function SpacesScreen() {
         </Button>
       </header>
 
+      {loading ? (
+        <output className="mt-3 block text-[12.5px] text-ink/60">
+          Loading Spaces...
+        </output>
+      ) : null}
+
+      {loadError ? (
+        <div role="alert" className="mt-3 flex items-center gap-3">
+          <p className="text-[12.5px] text-ink">{loadError}</p>
+          <Button
+            variant="ghost"
+            onClick={() => void load()}
+            className="min-h-9 rounded-md px-2 text-[12.5px]"
+          >
+            Try again
+          </Button>
+        </div>
+      ) : null}
+
       {notice ? (
         <p className="mt-3 rounded-md border border-hairline bg-surface-muted px-3 py-2 text-[12.5px] text-ink">
           {notice}
         </p>
       ) : null}
 
+      {!loading && !loadError && spaces.length === 0 ? (
+        <p className="mt-3 text-[12.5px] text-ink/60">
+          No Spaces yet. Create the first one to start collecting reports.
+        </p>
+      ) : null}
+
       <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {spaces.map((space) => {
-          const membersHere = CO_LEAGUE_ROSTER.filter(
+          const membersHere = roster.filter(
             (member) => member.space === space.name && member.active,
           );
-          const head = CO_LEAGUE_ROSTER.find(
+          const head = roster.find(
             (member) => member.membershipId === space.headMembershipId,
           );
           const archive = archiveGuard({ space, members: membersHere.length });
@@ -729,19 +829,11 @@ export function SpacesScreen() {
                   disabled={space.archived || !archive.allowed}
                   title={archive.reason ?? undefined}
                   onClick={() => {
-                    setSpaces((current) =>
-                      current.map((row) =>
-                        row.id === space.id ? { ...row, archived: true } : row,
-                      ),
-                    );
-                    recordAudit(window.localStorage, membership.id, {
-                      at: SAMPLE_NOW,
-                      actorMembershipId: membership.id,
-                      action: "space.archived",
-                      target: space.id,
-                      summary: `${space.name} archived`,
-                    });
-                    setNotice(
+                    void write(
+                      () =>
+                        membersApi.updateSpace(workspace.id, space.id, {
+                          archived: true,
+                        }),
                       `${space.name} archived. Its Reports stay readable.`,
                     );
                   }}
@@ -755,14 +847,13 @@ export function SpacesScreen() {
                   <RowAction
                     tone="success"
                     onClick={() => {
-                      setSpaces((current) =>
-                        current.map((row) =>
-                          row.id === space.id
-                            ? { ...row, archived: false }
-                            : row,
-                        ),
+                      void write(
+                        () =>
+                          membersApi.updateSpace(workspace.id, space.id, {
+                            archived: false,
+                          }),
+                        `${space.name} restored.`,
                       );
-                      setNotice(`${space.name} restored.`);
                     }}
                   >
                     <span className="inline-flex items-center gap-1.5">
@@ -796,30 +887,32 @@ export function SpacesScreen() {
           </DialogHeader>
           <CreateSpaceForm
             spaces={spaces}
+            roster={roster}
             onCreate={(name, headMembershipId) => {
-              setSpaces((current) => [
-                ...current,
-                {
-                  id: `sp_${current.length + 1}`,
-                  name,
-                  headMembershipId,
-                  archived: false,
-                  kpiTemplate: [],
+              void write(
+                async () => {
+                  const created = await membersApi.createSpace(
+                    workspace.id,
+                    name,
+                  );
+                  if (!created.ok) return created;
+                  /* A Head is a second write on the Space the API just made. */
+                  if (headMembershipId) {
+                    const headed = await membersApi.updateSpace(
+                      workspace.id,
+                      created.data.id,
+                      { headMembershipId },
+                    );
+                    if (!headed.ok) return headed;
+                  }
+                  return { ok: true };
                 },
-              ]);
-              recordAudit(window.localStorage, membership.id, {
-                at: SAMPLE_NOW,
-                actorMembershipId: membership.id,
-                action: "space.created",
-                target: name,
-                summary: `${name} created`,
-              });
-              setCreating(false);
-              setNotice(
                 headMembershipId
                   ? `${name} created with its Head.`
                   : `${name} created. Appoint a Head so its Reports have an owner.`,
-              );
+              ).then((ok) => {
+                if (ok) setCreating(false);
+              });
             }}
           />
         </DialogContent>
@@ -830,9 +923,11 @@ export function SpacesScreen() {
 
 function CreateSpaceForm({
   spaces,
+  roster,
   onCreate,
 }: {
   spaces: SpaceSummary[];
+  roster: RosterMember[];
   onCreate: (name: string, headMembershipId: string | null) => void;
 }) {
   const [name, setName] = useState("");
@@ -863,14 +958,14 @@ function CreateSpaceForm({
           className="mt-1 min-h-11 w-full rounded-md border border-transparent bg-surface-muted px-3 text-[13px] text-ink outline-none focus-visible:border-ink/30"
         >
           <option value="">No Head for now</option>
-          {CO_LEAGUE_ROSTER.filter(
-            (member) => member.active && member.role !== "admin",
-          ).map((member) => (
-            <option key={member.membershipId} value={member.membershipId}>
-              {member.name} ({ROLE_LABEL[member.role]}
-              {member.space ? `, ${member.space}` : ""})
-            </option>
-          ))}
+          {roster
+            .filter((member) => member.active && member.role !== "admin")
+            .map((member) => (
+              <option key={member.membershipId} value={member.membershipId}>
+                {member.name} ({ROLE_LABEL[member.role]}
+                {member.space ? `, ${member.space}` : ""})
+              </option>
+            ))}
         </select>
       </div>
 

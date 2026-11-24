@@ -1,13 +1,13 @@
 "use client";
 
-import { PlusSignIcon, Delete02Icon } from "@hugeicons/core-free-icons";
+import { Delete02Icon, PlusSignIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
-import { use, useMemo, useState } from "react";
+import { use, useEffect, useMemo, useState } from "react";
 import { DataPage } from "@/components/dashboard/page-wrappers";
 import { useShell } from "@/components/dashboard/shell-context";
 import { Button } from "@/components/ui/button";
-import { CO_LEAGUE_ROSTER, SPACES } from "@/data/members";
+import type { RosterMember, SpaceSummary } from "@/data/members";
 import {
   type KpiTemplateField,
   periodLabel,
@@ -17,10 +17,14 @@ import {
 import { ROLE_LABEL } from "@/data/viewer";
 import { recordAudit } from "@/lib/audit";
 import {
+  members as membersApi,
+  toRosterMember,
+  toSpaceSummary,
+} from "@/lib/members";
+import {
   applyTemplate,
   canEditTemplate,
   reportsInSpace,
-  spaceById,
   spaceStats,
 } from "@/lib/spaces";
 import { cn } from "@/lib/utils";
@@ -37,8 +41,43 @@ const TABS: Array<[Tab, string]> = [
 ];
 
 export function SpaceScreen({ id }: { id: string }) {
-  const { membership } = useShell();
-  const space = spaceById(SPACES, id);
+  const { membership, workspace } = useShell();
+  const [spaces, setSpaces] = useState<SpaceSummary[]>([]);
+  const [roster, setRoster] = useState<RosterMember[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    void (async () => {
+      const [spaceList, members] = await Promise.all([
+        membersApi.listSpaces(workspace.id),
+        membersApi.listMembers(workspace.id),
+      ]);
+      if (!live) return;
+      if (!spaceList.ok) {
+        setLoadError(spaceList.message);
+        setLoaded(true);
+        return;
+      }
+      if (!members.ok) {
+        setLoadError(members.message);
+        setLoaded(true);
+        return;
+      }
+      setSpaces(spaceList.data.map(toSpaceSummary));
+      setRoster(members.data.map(toRosterMember));
+      setLoaded(true);
+    })();
+    return () => {
+      live = false;
+    };
+  }, [workspace.id]);
+
+  const space = useMemo(
+    () => spaces.find((entry) => entry.id === id) ?? null,
+    [spaces, id],
+  );
 
   const [tab, setTab] = useState<Tab>("reports");
   const [template, setTemplate] = useState<KpiTemplateField[]>(
@@ -51,18 +90,40 @@ export function SpaceScreen({ id }: { id: string }) {
       space
         ? spaceStats({
             space,
-            roster: CO_LEAGUE_ROSTER,
+            roster,
             reports: SAMPLE_REPORTS,
           })
         : null,
-    [space],
+    [space, roster],
   );
 
   const reports = useMemo(
-    () =>
-      space ? reportsInSpace(SAMPLE_REPORTS, CO_LEAGUE_ROSTER, space.name) : [],
-    [space],
+    () => (space ? reportsInSpace(SAMPLE_REPORTS, roster, space.name) : []),
+    [space, roster],
   );
+
+  if (loadError) {
+    return (
+      <DataPage>
+        <h1 className="font-bold text-[24px] text-ink tracking-[-0.03em]">
+          This Space could not be loaded.
+        </h1>
+        <p className="mt-2 text-[13px] text-ink/60">{loadError}</p>
+      </DataPage>
+    );
+  }
+
+  /* Nothing is claimed before the two lists answer, and an id that is not in the list is
+   * a not-found, not an empty Space. */
+  if (!loaded) {
+    return (
+      <DataPage>
+        <output className="text-[13px] text-ink/60">
+          Loading this Space...
+        </output>
+      </DataPage>
+    );
+  }
 
   if (!space || !stats) {
     return (
@@ -80,7 +141,7 @@ export function SpaceScreen({ id }: { id: string }) {
     );
   }
 
-  const head = CO_LEAGUE_ROSTER.find(
+  const head = roster.find(
     (member) => member.membershipId === space.headMembershipId,
   );
   const guard = canEditTemplate(
@@ -188,7 +249,7 @@ export function SpaceScreen({ id }: { id: string }) {
             Reports in {space.name}
           </div>
           {reports.map((report) => {
-            const author = CO_LEAGUE_ROSTER.find(
+            const author = roster.find(
               (member) => member.membershipId === report.authorMembershipId,
             );
             return (
@@ -226,8 +287,9 @@ export function SpaceScreen({ id }: { id: string }) {
           <div className="bg-surface-muted px-3.5 py-2 font-medium text-[11.5px] text-ink/55 uppercase tracking-wide">
             Members of {space.name}
           </div>
-          {CO_LEAGUE_ROSTER.filter((member) => member.space === space.name).map(
-            (member) => (
+          {roster
+            .filter((member) => member.space === space.name)
+            .map((member) => (
               <div
                 key={member.membershipId}
                 className="flex flex-wrap items-center justify-between gap-2 border-hairline border-t px-3.5 py-3"
@@ -244,11 +306,8 @@ export function SpaceScreen({ id }: { id: string }) {
                   {ROLE_LABEL[member.role]}
                 </p>
               </div>
-            ),
-          )}
-          {CO_LEAGUE_ROSTER.some(
-            (member) => member.space === space.name,
-          ) ? null : (
+            ))}
+          {roster.some((member) => member.space === space.name) ? null : (
             <p className="border-hairline border-t px-3.5 py-6 text-center text-[13px] text-ink/60">
               Nobody is in this Space. A member joins one through Change Space.
             </p>

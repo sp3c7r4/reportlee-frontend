@@ -1,9 +1,11 @@
 /**
  * A Workspace roster, for the rules that need to know who is who.
  *
- * Not a screen's data: the review queue, the event stream and the member table all ask
- * this about a Space. Nothing here is real, and nothing here is a guard: whether a
- * person may review or invite is decided by the server once it exists.
+ * The Members, Spaces and Space screens no longer read these: they read the API through
+ * `src/lib/members.ts`. What is left here is the sample data the not-yet-wired screens
+ * (analytics, the Assistant, discussions, events, Home) still draw from, and the fixture
+ * their tests use. It goes when the last of those is wired. Nothing here is real, and
+ * nothing here is a guard: whether a person may review or invite is decided by the server.
  */
 
 import type { Role } from "../lib/nav.ts";

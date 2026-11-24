@@ -141,3 +141,45 @@ export function createMembers(client: typeof api) {
 }
 
 export const members = createMembers(api);
+
+/* ---------- the screen's shapes ---------- */
+
+import type {
+  Invitation,
+  RosterMember,
+  SpaceSummary,
+} from "../data/members.ts";
+
+/** The roster row the People screen draws. `email` is present for an Admin only. */
+export const toRosterMember = (dto: RosterMemberDto): RosterMember => ({
+  membershipId: dto.membershipId,
+  name: dto.name,
+  role: dto.role,
+  space: dto.space,
+  active: dto.active,
+  ...(dto.email ? { email: dto.email } : {}),
+});
+
+export const toSpaceSummary = (dto: SpaceSummaryDto): SpaceSummary => ({
+  id: dto.id,
+  name: dto.name,
+  headMembershipId: dto.headMembershipId,
+  archived: dto.archived,
+  kpiTemplate: dto.kpiTemplate ?? [],
+});
+
+/**
+ * An invitation. `expired` is computed here rather than by the screen, so two screens
+ * cannot disagree about whether the same row has run out.
+ */
+export const toInvitation = (dto: InvitationDto, now: number): Invitation => ({
+  id: dto.id,
+  email: dto.email,
+  role: dto.role,
+  space: dto.space,
+  sentAt: dto.sentAt,
+  invitedByMembershipId: "",
+  expired: dto.expiresAt
+    ? new Date(dto.expiresAt).getTime() <= now
+    : Date.now() - new Date(dto.sentAt).getTime() > 7 * 24 * 60 * 60 * 1000,
+});
