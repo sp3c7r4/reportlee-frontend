@@ -1,6 +1,5 @@
-import type { Report } from "../data/reports";
-import type { KpiEntry, KpiTemplateField } from "../data/reports";
 import type { RosterMember, SpaceSummary } from "../data/members";
+import type { KpiEntry, KpiTemplateField, Report } from "../data/reports";
 import type { Role } from "./nav";
 
 /**
@@ -22,11 +21,17 @@ export function spaceById(
   return spaces.find((space) => space.id === id) ?? null;
 }
 
+/** The fields a Space's figures need. A review row carries them all. */
+export type SpaceReport = Pick<
+  Report,
+  "id" | "periodId" | "authorMembershipId" | "submissionStatus" | "reviewStatus"
+>;
+
 export function reportsInSpace(
-  reports: Report[],
+  reports: SpaceReport[],
   roster: RosterMember[],
   spaceName: string,
-): Report[] {
+): SpaceReport[] {
   const authors = new Set(
     roster
       .filter((member) => member.space === spaceName)
@@ -52,7 +57,7 @@ export type SpaceStats = {
 export function spaceStats(input: {
   space: SpaceSummary;
   roster: RosterMember[];
-  reports: Report[];
+  reports: SpaceReport[];
   /** Scope the figures to one Reporting period. Omit to count every period. */
   periodId?: string;
 }): SpaceStats {

@@ -8,12 +8,7 @@ import { DataPage } from "@/components/dashboard/page-wrappers";
 import { useShell } from "@/components/dashboard/shell-context";
 import { Button } from "@/components/ui/button";
 import type { RosterMember, SpaceSummary } from "@/data/members";
-import {
-  type KpiTemplateField,
-  periodLabel,
-  SAMPLE_NOW,
-  SAMPLE_REPORTS,
-} from "@/data/reports";
+import { type KpiTemplateField, periodLabel } from "@/data/reports";
 import { ROLE_LABEL } from "@/data/viewer";
 import { recordAudit } from "@/lib/audit";
 import {
@@ -21,6 +16,7 @@ import {
   toRosterMember,
   toSpaceSummary,
 } from "@/lib/members";
+import { type ReviewReportDto, reportsApi } from "@/lib/reports";
 import {
   applyTemplate,
   canEditTemplate,
@@ -85,21 +81,37 @@ export function SpaceScreen({ id }: { id: string }) {
   );
   const [notice, setNotice] = useState<string | null>(null);
 
+  /* @info - The review route is the Workspace's report list; a Head's answer is already their own
+     Space, and an Admin sees every Space, so the Space name filters what arrives. */
+  const [reviewRows, setReviewRows] = useState<ReviewReportDto[]>([]);
+
+  useEffect(() => {
+    if (!space) return;
+    let live = true;
+    void (async () => {
+      const result = await reportsApi.reviewList(workspace.id);
+      if (live && result.ok) setReviewRows(result.data);
+    })();
+    return () => {
+      live = false;
+    };
+  }, [space, workspace.id]);
+
   const stats = useMemo(
     () =>
       space
         ? spaceStats({
             space,
             roster,
-            reports: SAMPLE_REPORTS,
+            reports: reviewRows,
           })
         : null,
-    [space, roster],
+    [space, roster, reviewRows],
   );
 
   const reports = useMemo(
-    () => (space ? reportsInSpace(SAMPLE_REPORTS, roster, space.name) : []),
-    [space, roster],
+    () => (space ? reportsInSpace(reviewRows, roster, space.name) : []),
+    [space, roster, reviewRows],
   );
 
   if (loadError) {
@@ -156,7 +168,7 @@ export function SpaceScreen({ id }: { id: string }) {
   const saveTemplate = (next: KpiTemplateField[]) => {
     setTemplate(next);
     recordAudit(window.localStorage, membership.id, {
-      at: SAMPLE_NOW,
+      at: new Date().toISOString(),
       actorMembershipId: membership.id,
       action: "settings.change",
       target: space.id,
@@ -252,6 +264,7 @@ export function SpaceScreen({ id }: { id: string }) {
             const author = roster.find(
               (member) => member.membershipId === report.authorMembershipId,
             );
+            const row = reviewRows.find((item) => item.id === report.id);
             return (
               <div
                 key={report.id}
@@ -262,7 +275,8 @@ export function SpaceScreen({ id }: { id: string }) {
                     {author?.name ?? "Former member"}
                   </p>
                   <p className="text-[11.5px] text-ink/50">
-                    {periodLabel(report.periodId)} · {report.reviewStatus}
+                    {row?.periodLabel ?? periodLabel(report.periodId)} ·{" "}
+                    {report.reviewStatus}
                   </p>
                 </div>
                 <Link

@@ -50,7 +50,12 @@
       feeds `homeFor` with the real roster; `SAMPLE_PERIOD`, `SAMPLE_NOW` and `SAMPLE_REPORTS` are
       gone from the screen, and `HomeReport` in `src/lib/home.ts` accepts a review row (which has no
       `events`) or a full Report
-- [ ] 4.5 FE the Space page's Reports tab reads the Space's rows from the same list
+- [x] 4.5 FE the Space page's Reports tab and its four figures read the review list. A Head is
+      already scoped by the server; an Admin's answer covers every Space, so the Space name filters
+      what arrives. `reportsInSpace` and `spaceStats` now take `SpaceReport`, the five fields the
+      figures need, and the row label comes from the API's `periodLabel` instead of the sample
+      lookup. Walked in the browser: Engineering shows "0 of 1 submitted, 0 pending, 0 approved,
+      1 missing" and "Nobody in this Space has submitted a Report yet."
 - [ ] 4.6 FE delete `SAMPLE_NOW`, `SAMPLE_PERIOD`, `COLLEAGUES` and the sample reports from
       `src/data/reports.ts`; leave the types
 
