@@ -5,7 +5,7 @@
 | # | Decision | Why |
 |---|---|---|
 | D1 | The frontend types for a Report stay in `src/data/reports.ts`; only its records go | The backend's `ReportDto` was written to mirror them field for field, so a second copy in `src/lib` would be a third definition to keep in step |
-| D2 | `src/lib/reports.ts` returns the API shapes unchanged, and `src/lib/report-shape.ts` holds the screen shapes the lists need | The report page and the form want the full DTO; a list wants an author and a Space name. One module per job, and the mappers are testable without React |
+| D2 | `src/lib/reports.ts` returns the API shapes unchanged, and the screens map nothing of their own | `homeFor` in `src/lib/home.ts` and the review queue already take rows and derive what they draw. A second shape module was planned (a `report-shape.ts`), then dropped: it would have duplicated one that exists |
 | D3 | The review list is a **new** backend route, not a client-side filter of `GET /reports` | `GET /reports` is caller-scoped by design (`listOwn`). Filtering it in the browser would return nothing to review and would put the role rule in the UI, which the project forbids |
 | D4 | `GET /workspaces/:wsId/reports` scopes by role in the service, next to `ReportAccess` | One choke point per rule. A Head's list is their Space, an Admin's is the Workspace, Staff get nothing |
 | D5 | The route answers `{ id, authorMembershipId, authorName, space, spaceId, periodId, periodLabel, submissionStatus, reviewStatus, submittedAt }` | Exactly what Review, Home and the Space page draw; nothing else is fetched and then thrown away |

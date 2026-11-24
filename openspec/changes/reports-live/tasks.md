@@ -20,9 +20,11 @@
 
 ## 3. Frontend: the screen shapes
 
-- [ ] 3.1 FE `src/lib/report-shape.ts`: the row the lists draw, plus `toReviewRow`, `countsFor`
-      (submitted, waiting, approved) and `periodLabel`
-- [ ] 3.2 FE `scripts/report-shape.test.ts` for the mappers and the counts
+- [x] 3.1 FE Dropped. `homeFor` in `src/lib/home.ts` already takes the reports, roster, period,
+      tasks and viewer and returns the attention list, the decisions and the counts, so a second
+      shape module would be a duplicate of one that exists. Home is wired by feeding `homeFor`
+      the API's rows (4.4), not by adding a mapper.
+- [x] 3.2 FE Dropped with 3.1: `src/lib/home.ts` has its own tests.
 
 ## 4. Frontend: the screens
 
