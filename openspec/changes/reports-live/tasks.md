@@ -2,12 +2,12 @@
 
 ## 1. Backend: the review list
 
-- [ ] 1.1 BE Add `ReviewReportDto` and its mapper to `report.dto.ts`
-- [ ] 1.2 BE Add the scoped query to `report.repository.ts` (Admin all, Head own Space, Staff none)
-- [ ] 1.3 BE Add `listForReview` to `report.service.ts`, scoping by role and reusing `ReportAccess`
-- [ ] 1.4 BE Add the controller method and `GET /workspaces/:wsId/reports`, guards in order
-- [ ] 1.5 BE Add the query schema and the messages to `report.schema.ts` / `report.message.ts`
-- [ ] 1.6 BE Tests: Admin all, Head their Space, Staff empty, non-member 404, bad query 400
+- [x] 1.1 BE Add `ReviewReportDto` and its mapper to `report.dto.ts`
+- [x] 1.2 BE Add the scoped query to `report.repository.ts` (Admin all, Head own Space, Staff none)
+- [x] 1.3 BE Add `listForReview` to `report.service.ts`, scoping by role and reusing `ReportAccess`
+- [x] 1.4 BE Add the controller method and `GET /workspaces/:wsId/reports`, guards in order
+- [x] 1.5 BE Add the query schema and the messages to `report.schema.ts` / `report.message.ts`
+- [x] 1.6 BE Tests: Admin all, Head their Space, Staff empty, non-member 404, bad query 400
 
 ## 2. Frontend: the client
 
