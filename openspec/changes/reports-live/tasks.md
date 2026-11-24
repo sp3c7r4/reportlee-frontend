@@ -1,0 +1,43 @@
+# Tasks
+
+## 1. Backend: the review list
+
+- [ ] 1.1 BE Add `ReviewReportDto` and its mapper to `report.dto.ts`
+- [ ] 1.2 BE Add the scoped query to `report.repository.ts` (Admin all, Head own Space, Staff none)
+- [ ] 1.3 BE Add `listForReview` to `report.service.ts`, scoping by role and reusing `ReportAccess`
+- [ ] 1.4 BE Add the controller method and `GET /workspaces/:wsId/reports`, guards in order
+- [ ] 1.5 BE Add the query schema and the messages to `report.schema.ts` / `report.message.ts`
+- [ ] 1.6 BE Tests: Admin all, Head their Space, Staff empty, non-member 404, bad query 400
+
+## 2. Frontend: the client
+
+- [ ] 2.1 FE `src/lib/reports.ts` with currentPeriod, draft, saveDraft, submit, myReports,
+      one Report and the review list
+- [ ] 2.2 FE `scripts/reports.test.ts`: method, path and body per call, an empty list, a failure
+      passed through unchanged, and a 404 on one Report
+
+## 3. Frontend: the screen shapes
+
+- [ ] 3.1 FE `src/lib/report-shape.ts`: the row the lists draw, plus `toReviewRow`, `countsFor`
+      (submitted, waiting, approved) and `periodLabel`
+- [ ] 3.2 FE `scripts/report-shape.test.ts` for the mappers and the counts
+
+## 4. Frontend: the screens
+
+- [ ] 4.1 FE `submit-report.tsx` loads the current period and the draft, saves, submits, and shows
+      saving, field errors, the server message and the submitted state
+- [ ] 4.2 FE `report-view.tsx` reads one Report by id, with loading, missing (404) and failed
+- [ ] 4.3 FE `review-queue.tsx` reads the review list with the three list states
+- [ ] 4.4 FE `home-screen.tsx` counts from the same list, not from a sample array
+- [ ] 4.5 FE the Space page's Reports tab reads the Space's rows from the same list
+- [ ] 4.6 FE delete `SAMPLE_NOW`, `SAMPLE_PERIOD`, `COLLEAGUES` and the sample reports from
+      `src/data/reports.ts`; leave the types
+
+## 5. Validation
+
+- [ ] 5.1 `npm test`, `npx tsc --noEmit`, `npx biome check` on the touched files
+- [ ] 5.2 `npx tsc --noEmit` and `npx vitest run` in the backend, plus `npm run build`
+- [ ] 5.3 `npx openspec validate reports-live --strict`
+- [ ] 5.4 Browser: write and submit a report, reload, open it, review it as an Admin, and the
+      API-down state on each list
+- [ ] 5.5 A `## Validation` section at the end of this file with the output pasted
