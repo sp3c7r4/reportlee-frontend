@@ -20,12 +20,13 @@ import {
 import { requestSignInCode, resendCode, verifyCode } from "@/lib/auth";
 import {
   CODE_LENGTH,
+  expiredAction,
   type FlowConfig,
   isCompleteCode,
   isFlowExpired,
   resendSecondsLeft,
 } from "@/lib/otp";
-import { clearFlow, readFlow, writeFlow, writeSession } from "@/lib/session";
+import { clearFlow, readFlow, writeFlow } from "@/lib/session";
 
 type VerifyFormProps = {
   flow: FlowConfig;
@@ -45,7 +46,7 @@ export function VerifyForm({ flow, email }: VerifyFormProps) {
   const otp = useRef<OtpInputHandle>(null);
 
   const [digits, setDigits] = useState<string[]>(() =>
-    Array.from({ length: CODE_LENGTH }, () => "")
+    Array.from({ length: CODE_LENGTH }, () => ""),
   );
   const [pending, setPending] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -69,20 +70,15 @@ export function VerifyForm({ flow, email }: VerifyFormProps) {
       held.flow === flow.id &&
       held.email === email &&
       !isFlowExpired(held.requestedAt, Date.now());
-    if (live) {
-      setRequestedAt(held.requestedAt);
-      return;
-    }
-    if (held && held.flow === flow.id && held.email === email) {
-      setRequestedAt(held.requestedAt);
-    }
-    // A missing or expired code is a state, not a failure, so it is stated in the
-    // subtext rather than raised as an error the user has to dismiss.
+    // A stale flow stays expired: the screen offers a new code rather than pretending
+    // the old one is still live.
+    if (live) setRequestedAt(held.requestedAt);
   }, [flow.id, email]);
 
   useEffect(() => {
     if (requestedAt === null) return;
-    const tick = () => setSecondsLeft(resendSecondsLeft(requestedAt, Date.now()));
+    const tick = () =>
+      setSecondsLeft(resendSecondsLeft(requestedAt, Date.now()));
     tick();
     const id = window.setInterval(tick, 1000);
     return () => window.clearInterval(id);
@@ -100,7 +96,14 @@ export function VerifyForm({ flow, email }: VerifyFormProps) {
     requestAnimationFrame(() => otp.current?.focusFirst());
   }
 
+  const expiredStep = expiredAction(flow.id);
+
   async function sendCode() {
+    // A reset cannot ask for another code here: see expiredAction in src/lib/otp.ts.
+    if (expiredStep.kind === "restart") {
+      router.replace(expiredStep.destination);
+      return;
+    }
     setPending(true);
     setFormError(null);
     const result = await requestSignInCode(email);
@@ -123,14 +126,20 @@ export function VerifyForm({ flow, email }: VerifyFormProps) {
     if (requestedAt === null) return;
     setPending(true);
     setStatus(null);
-    const result = await resendCode(requestedAt, Date.now());
+    const result = await resendCode(Date.now());
     setPending(false);
     if (!result.ok) {
       setStatus(result.message);
       return;
     }
     setRequestedAt(result.data.requestedAt);
-    writeFlow({ flow: flow.id, email, requestedAt: result.data.requestedAt });
+    // Keep the verification token: without it the code that follows cannot be checked.
+    writeFlow({
+      flow: flow.id,
+      email,
+      requestedAt: result.data.requestedAt,
+      token: readFlow()?.token,
+    });
     setStatus(`Code resent to ${email}.`);
   }
 
@@ -159,11 +168,9 @@ export function VerifyForm({ flow, email }: VerifyFormProps) {
       return;
     }
 
-    // A reset proves the address; it does not sign anyone in.
-    if (flow.establishesSession) {
-      writeSession(email);
-      clearFlow();
-    }
+    // A session means the pair is stored and the flow is spent. A reset keeps its
+    // flow: the token in it is what the set-password screen carries.
+    if (result.data.session) clearFlow();
     router.replace(flow.destination);
   }
 
@@ -181,7 +188,11 @@ export function VerifyForm({ flow, email }: VerifyFormProps) {
         onClick={() => clearFlow()}
         className="inline-flex w-fit items-center gap-1.5 font-medium text-[13.5px] text-muted-foreground transition-colors hover:text-ink"
       >
-        <HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={2} className="size-4" />
+        <HugeiconsIcon
+          icon={ArrowLeft01Icon}
+          strokeWidth={2}
+          className="size-4"
+        />
         Back to sign in
       </Link>
 
@@ -189,11 +200,14 @@ export function VerifyForm({ flow, email }: VerifyFormProps) {
         <h1 className="font-bold text-[26px] text-ink leading-[1.15] tracking-[-0.03em]">
           {flow.heading}
         </h1>
-        <p id={stateId} className="text-[15px] text-muted-foreground leading-[1.6]">
+        <p
+          id={stateId}
+          className="text-[15px] text-muted-foreground leading-[1.6]"
+        >
           {expired ? (
             <>
-              Your last code for <span className="text-ink">{email}</span> is no longer valid. Send
-              a new one to continue.
+              Your last code for <span className="text-ink">{email}</span> is no
+              longer valid. Send a new one to continue.
             </>
           ) : (
             <>
@@ -232,21 +246,21 @@ export function VerifyForm({ flow, email }: VerifyFormProps) {
 
         {/* Feedback about the resend belongs next to the control that caused it. */}
         {status ? (
-          <output className="block text-[13px] text-muted-foreground">{status}</output>
+          <output className="block text-[13px] text-muted-foreground">
+            {status}
+          </output>
         ) : null}
       </div>
 
       <AuthSubmit
-        label={expired ? "Send a new code" : "Verify"}
-        pendingLabel={expired ? "Sending" : "Verifying"}
+        label={expired ? expiredStep.label : "Verify"}
+        pendingLabel={
+          expired && expiredStep.kind === "request"
+            ? expiredStep.pending
+            : "Verifying"
+        }
         pending={pending}
       />
-
-      {process.env.NODE_ENV !== "production" ? (
-        <p className="text-[12.5px] text-muted-foreground">
-          Demo build: any six digits pass, 111111 is rejected.
-        </p>
-      ) : null}
 
       <Dialog
         open={rejection !== null}

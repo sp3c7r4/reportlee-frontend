@@ -9,6 +9,7 @@ import {
 import { navFor } from "@/lib/nav";
 import { NavGroups } from "./nav-groups";
 import { useShell } from "./shell-context";
+import { SidebarFooter } from "./sidebar-footer";
 import { WorkspaceSwitcher } from "./workspace-switcher";
 
 /**
@@ -47,6 +48,12 @@ export function ShellDrawer({
               onNavigate={() => onOpenChange(false)}
             />
           </nav>
+        </div>
+
+        {/* The rail's footer lives here on a phone. Without it the drawer is the only
+            navigation a narrow screen has, and there would be no way to sign out. */}
+        <div className="border-hairline border-t p-3">
+          <SidebarFooter />
         </div>
       </SheetContent>
     </Sheet>

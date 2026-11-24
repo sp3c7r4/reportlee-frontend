@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  expiredAction,
   FLOWS,
   flowConfig,
   isCompleteCode,
@@ -44,4 +45,17 @@ test("the resend cooldown never goes negative", () => {
   assert.equal(resendSecondsLeft(requestedAt, requestedAt), 60);
   assert.equal(resendSecondsLeft(requestedAt, requestedAt + 30_000), 30);
   assert.equal(resendSecondsLeft(requestedAt, requestedAt + 600_000), 0);
+});
+
+/* @info - An expired code screen may only ask the API for another code on the two flows
+   that establish a session. A reset goes back to its own screen: requesting a sign-in
+   code there would sign the person in mid-reset. */
+test("an expired reset restarts the reset, it does not request a sign-in code", () => {
+  assert.deepEqual(expiredAction("reset"), {
+    kind: "restart",
+    label: "Start the reset again",
+    destination: "/forgot-password",
+  });
+  assert.equal(expiredAction("login").kind, "request");
+  assert.equal(expiredAction("signup").kind, "request");
 });

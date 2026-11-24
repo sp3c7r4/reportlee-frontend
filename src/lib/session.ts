@@ -1,9 +1,10 @@
 /**
- * Where the auth flows keep state between screens.
+ * Where an auth flow keeps its state between screens.
  *
- * Two things live here. The flow in progress: which flow it is, the address the
- * code went to, when it was requested, and the token the API would issue for it
- * once the endpoints are wired. And the session a verified flow establishes.
+ * One thing lives here now: the flow in progress. Which flow it is, the address the
+ * code went to, when it was requested, and the short-lived verification token the
+ * API issued for it. The session itself is a token pair and lives in
+ * `src/lib/tokens.ts`.
  *
  * Session scoped on purpose. The flow belongs to one tab, a reload in the middle
  * of it must not strand anyone, and none of it belongs in a URL. Every read is
@@ -20,13 +21,7 @@ export type FlowState = {
   token?: string;
 };
 
-export type AuthSession = {
-  email: string;
-  establishedAt: number;
-};
-
 const FLOW_KEY = "iroyin.auth.flow";
-const SESSION_KEY = "iroyin.auth.session";
 
 function read<T>(key: string): T | null {
   if (typeof window === "undefined") return null;
@@ -66,18 +61,4 @@ export function writeFlow(state: FlowState): void {
 
 export function clearFlow(): void {
   remove(FLOW_KEY);
-}
-
-export function readSession(): AuthSession | null {
-  return read<AuthSession>(SESSION_KEY);
-}
-
-export function writeSession(email: string): AuthSession {
-  const session: AuthSession = { email, establishedAt: Date.now() };
-  write(SESSION_KEY, session);
-  return session;
-}
-
-export function clearSession(): void {
-  remove(SESSION_KEY);
 }

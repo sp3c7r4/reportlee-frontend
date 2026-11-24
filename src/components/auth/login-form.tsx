@@ -6,9 +6,7 @@ import { type FormEvent, useState } from "react";
 import { AuthField } from "@/components/auth/auth-field";
 import { AuthSubmit } from "@/components/auth/auth-submit";
 import { FormAlert } from "@/components/auth/form-alert";
-import { OAuthButtons } from "@/components/auth/oauth-buttons";
 import { signIn } from "@/lib/auth";
-import { writeSession } from "@/lib/session";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD = 8;
@@ -34,7 +32,8 @@ export function LoginForm() {
     event.preventDefault();
 
     const nextErrors: FieldErrors = {};
-    if (!EMAIL_PATTERN.test(email.trim())) nextErrors.email = "Enter a valid email address.";
+    if (!EMAIL_PATTERN.test(email.trim()))
+      nextErrors.email = "Enter a valid email address.";
     if (password.length < MIN_PASSWORD) {
       nextErrors.password = `Passwords are at least ${MIN_PASSWORD} characters.`;
     }
@@ -47,9 +46,7 @@ export function LoginForm() {
     setPending(false);
 
     if (result.ok) {
-      // The real API issues a session cookie; this build has none, so the simulated
-      // session is what tells the frame someone is here.
-      writeSession(email.trim());
+      // signIn stored the token pair; the frame reads that, not a record of an email.
       router.replace("/dashboard");
       return;
     }
@@ -108,8 +105,6 @@ export function LoginForm() {
       >
         Login with OTP
       </Link>
-
-      <OAuthButtons />
 
       <p className="text-[14.5px] text-muted-foreground">
         Don't have an account?{" "}

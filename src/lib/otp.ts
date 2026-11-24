@@ -28,8 +28,8 @@ export type FlowConfig = {
 };
 
 const SUBTEXT_LEAD = "We sent a 6-digit code to ";
-// No medium is named: this build simulates the transport, and copy that sends
-// someone to their inbox is a claim it cannot keep.
+// The copy names no medium beyond the address itself: where the code lands is the
+// provider's business, and the sentence must stay true if that changes.
 const SUBTEXT_TRAIL = ".";
 
 export const FLOWS: Record<AuthFlow, FlowConfig> = {
@@ -104,4 +104,26 @@ export function resendSecondsLeft(requestedAt: number, now: number): number {
 
 export function isFlowExpired(requestedAt: number, now: number): boolean {
   return now - requestedAt > FLOW_TTL_MINUTES * 60_000;
+}
+
+/**
+ * What an expired code screen can do. A sign-up or a sign-in asks the API for another
+ * code. A reset cannot: the sign-in endpoint would issue a *sign-in* code, which would
+ * sign the person in and then park them on a password screen with nothing to spend. So
+ * a reset goes back to the screen that asks for a reset code.
+ *
+ * The decision lives here because this module is the one that is tested without a browser.
+ */
+export type ExpiredAction =
+  | { kind: "request"; label: string; pending: string }
+  | { kind: "restart"; label: string; destination: string };
+
+export function expiredAction(flow: AuthFlow): ExpiredAction {
+  return flow === "reset"
+    ? {
+        kind: "restart",
+        label: "Start the reset again",
+        destination: "/forgot-password",
+      }
+    : { kind: "request", label: "Send a new code", pending: "Sending" };
 }

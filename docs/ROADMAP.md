@@ -27,6 +27,7 @@ OpenSpec changes under `openspec/changes/`; there is no other spec location.
 | 2026-10-26 | Brand switched from Iroyin to Reportlee: wordmark, page titles, copy, footer, workspace URL suffix | `tsc` + build + browser |
 | 2026-10-26 | Dashboard removed from the app. `/dashboard` now 404s. Landing, auth and onboarding only | `tsc` + build + browser |
 | 2026-10-26 | One test suite wired up (`scripts/auth-flow.test.ts`), `npm test` green, production build passes | `npm test` (5/5) + build |
+| 2026-11-24 | `api-client-and-auth`: one HTTP client (bearer, envelope, field errors, one shared refresh on 401), the token store in localStorage, the auth calls on the real API, sign out through the server | `tsc` + `npm test` 233/233 + `openspec validate --strict` + browser (Chrome DevTools) |
 | earlier | Landing page: hero, features, how it works, pricing, testimonials, FAQ, footer | browser |
 | earlier | Auth screens: sign in, OTP, sign up, verify (3 flows), forgot and reset password. Simulated, no backend | browser |
 | earlier | Onboarding: Workspace, Spaces, Team steps. Local state only, nothing is saved | browser |
@@ -35,11 +36,16 @@ OpenSpec changes under `openspec/changes/`; there is no other spec location.
 
 Nothing. Ask before starting the next row.
 
+The backend exists at `../backend` and is verified end to end (396 tests, 50 live HTTP checks).
+The remaining work is the wiring changes: `workspace-and-people`, `reports-live`,
+`schedule-and-settings`, then the missing backend modules: review, search, audit reads,
+analytics, tasks, discussion, AI drafting, super admin.
+
 ## Order
 
-Frontend only. `reportlee-backend/` is parked until the frontend is finished, so every screen is built on
-sample data shaped like the API contract. One task at a time, through spec, plan, build, validate, review,
-done.
+Feature by feature, end to end. Each change wires one slice of the frontend to the real API, or
+adds the backend module that slice needs. One task at a time, through spec, plan, build,
+validate, review, done.
 
 | Phase | Work |
 |---|---|
@@ -76,9 +82,16 @@ Nothing. Every UI task from UI-1 to UI-17 and the ai-drafting change is built; `
 - `public/brand/` still holds the drawn Iroyin artwork and file names. Only the `<title>` and `<desc>` text was renamed.
 - The trusted-by band says 80+ organizations and the stats band says 1500+. One of the two is wrong, and which one is a marketing decision.
 - The footer links to `/company`, `/careers`, `/blog`, `/docs`, `/status`, `/privacy`, `/terms` and others, none of which exist. Every one is a 404 today.
-- Storage keys still read `iroyin` (`iroyin.auth.flow`, `iroyin.auth.session`, `iroyin-sidebar`) and the package name is still `iroyin`. The theme cookie is renamed; these three are left because renaming them would drop in-flight OTP flows, and the sidebar cookie has no reader today.
+- Storage keys still read `iroyin` (`iroyin.auth.flow`, `iroyin-sidebar`) and the package name is still `iroyin`. The token store uses `reportlee.auth.tokens` and the theme cookie is renamed; the flow key is left because renaming it would drop in-flight codes, and the sidebar cookie has no reader today.
 - The dashboard is not in the code. `docs/UI.md` and `docs/UI-BUILD-ORDER.md` still describe it as the target design, and say so at the top.
 - The onboarding invite step offers Staff and Admin only. A Head of Space needs a Space, so that picker is part of UI-4 and UI-5.
+- `AGENTS.md` still describes `SIMULATED_AUTH`, `src/lib/auth-simulator.ts` and a parked backend. All
+  three are gone. Needs a doc pass, in its own task, not folded into a feature change.
+- `/forgot-password` answers differently for an unknown address ("No account found with this email.")
+  than for a known one, which tells an outsider whether an address has an account. The backend decides
+  that; a fix belongs in the backend module, not in the form.
+- Next.js warns about `scroll-behavior: smooth` on `<html>` during route transitions.
+
 
 ## Not v1
 

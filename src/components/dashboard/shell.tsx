@@ -9,9 +9,10 @@ import {
   type User,
   type Workspace,
 } from "@/data/viewer";
+import { api } from "@/lib/api";
 import { writeCookie } from "@/lib/cookies";
-import { readSession } from "@/lib/session";
 import { sidebarCookie, type Theme, themeCookie } from "@/lib/theme";
+import { hasSession } from "@/lib/tokens";
 import { cn } from "@/lib/utils";
 import { ShellDrawer } from "./drawer";
 import { SetupBanner } from "./setup-banner";
@@ -37,8 +38,8 @@ type DashboardShellProps = {
  * Three things worth knowing. The Workspace choice is React state seeded from one
  * constant, so a reload forgets it and nothing stored can choose a role. The theme is
  * written for the shared parent domain, so it survives a Workspace switch. And the
- * session check is a convenience for a build with no backend, not a guard: it keeps a
- * session-less visit from sitting in an empty frame, and nothing more.
+ * session check is a convenience, not a guard: it keeps a session-less visit from
+ * sitting in an empty frame, and what a person may open is the server's answer.
  */
 export function DashboardShell({
   user,
@@ -61,10 +62,16 @@ export function DashboardShell({
   const [actionSlot, setActionSlot] = useState<HTMLElement | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
 
-  // Convenience only, not a guard. There is no backend, so the simulated session in
-  // sessionStorage is all that says anyone is here.
+  // Convenience only, not a guard. A token pair in storage says a session exists; what
+  // the person may open is decided by the server on every request.
   useEffect(() => {
-    if (!readSession()) router.replace("/login");
+    if (!hasSession()) router.replace("/login");
+  }, [router]);
+
+  /* A refresh that fails clears the pair in the client. Without this, the person would
+   * sit on a frame that can no longer load anything until they reloaded by hand. */
+  useEffect(() => {
+    api.setUnauthorizedHandler(() => router.replace("/login"));
   }, [router]);
 
   // Read once after paint: a ref callback would run on every render and flicker the

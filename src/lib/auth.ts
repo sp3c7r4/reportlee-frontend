@@ -1,229 +1,273 @@
 /**
- * Auth endpoints of the Reportlee API, behind one switch.
+ * The auth calls, on the real API.
  *
- * This phase builds the whole frontend on dummy data, so `SIMULATED_AUTH` is on
- * and every call below answers from `src/lib/auth-simulator.ts` with nothing
- * listening on port 5000.
+ * Every function here answers the shape the screens were built against:
+ * `{ ok: true }` or `{ ok: false, message }`. What changed is where the answer comes
+ * from: `src/lib/api.ts`, not a simulator.
  *
- * The live branch is not decoration: both branches of every function answer with
- * the same shape, so wiring the backend is this flag plus the endpoint paths and
- * request bodies already written below. The credential carrying calls read their
- * token from the flow state `src/lib/session.ts` holds, which is where the API's
- * short lived verification token is kept once a code has been requested.
+ * Two credentials live in this file and they are not the same thing.
+ *
+ * The *flow* token proves an address for thirty minutes: a sign-up, a code sign-in
+ * or a password reset. It belongs to one tab, sits in the flow state, and is never
+ * the session.
+ *
+ * The *session* pair is the access and refresh token, and only a verified code or a
+ * password sign-in creates one. A password reset proves the address; it must never
+ * leave someone signed in.
  */
 
+import { type ApiResult, api, type Client } from "./api.ts";
+import { clearFlow, readFlow, writeFlow } from "./session.ts";
 import {
-  simulateRequestCode,
-  simulateRequestPasswordReset,
-  simulateResend,
-  simulateSetPassword,
-  simulateSignIn,
-  simulateSignUp,
-  simulateVerifyCode,
-} from "./auth-simulator.ts";
-import type { AuthFlow } from "./otp.ts";
-import { readFlow } from "./session.ts";
+  browserStorage,
+  clearTokens,
+  readTokens,
+  type TokenStorage,
+  writeTokens,
+} from "./tokens.ts";
 
-/** Flip to false once the endpoints are in scope. Nothing else changes. */
-export const SIMULATED_AUTH = true;
+export type AuthFlow = "signup" | "reset" | "login";
 
-/**
- * The base URL is read at build time so a deployed frontend can point at its own
- * environment without a code change.
- */
-const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api/v1";
-
-export type AuthResult =
-  | { ok: true; greeting?: string }
-  | { ok: false; message: string };
-
-export type AuthActionResult<T = void> =
-  | { ok: true; data: T }
-  | { ok: false; message: string };
-
-type ApiEnvelope = {
-  message?: string;
-  error?: { message?: string };
-  data?: { message?: string; user?: { firstName?: string }; authId?: string };
+export type FlowState = {
+  flow: AuthFlow;
+  email: string;
+  requestedAt: number;
+  /** Set while a code for this flow is live. Never the session. */
+  token?: string;
 };
 
-const UNREACHABLE =
-  "We could not reach the server. Check your connection and try again.";
+export type FlowStore = {
+  read(): FlowState | null;
+  write(state: FlowState): void;
+  clear(): void;
+};
 
-/**
- * The API answers failures as `{ success: false, error: { message } }`. Session
- * endpoints additionally want the short lived token as a bearer.
- */
-async function post<T>(
-  path: string,
-  body: unknown,
-  fallback: string,
-  options: { bearer?: string } = {},
-): Promise<AuthActionResult<T>> {
-  try {
-    const response = await fetch(`${API_BASE}${path}`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...(options.bearer
-          ? { Authorization: `Bearer ${options.bearer}` }
-          : {}),
-      },
-      body: JSON.stringify(body),
-    });
+export type AuthFailure = {
+  ok: false;
+  message: string;
+  fieldErrors?: Record<string, string>;
+};
 
-    const payload = (await response
-      .json()
-      .catch(() => null)) as ApiEnvelope | null;
+export type AuthResult = { ok: true; greeting?: string } | AuthFailure;
 
-    if (response.ok) {
-      return { ok: true, data: (payload?.data ?? undefined) as T };
-    }
+export type AuthActionResult<T = void> = ApiResult<T>;
 
-    return {
-      ok: false,
-      message: payload?.error?.message ?? payload?.message ?? fallback,
-    };
-  } catch {
-    return { ok: false, message: UNREACHABLE };
-  }
-}
+export type SignUpResult =
+  | { ok: true; requestedAt?: number; token?: string }
+  | AuthFailure;
 
-/**
- * Requests a code, answering with when it was requested and, once the API is
- * wired, the short lived verification token the session endpoints carry.
- */
-export async function requestSignInCode(
-  email: string,
-): Promise<AuthActionResult<{ requestedAt: number; token?: string }>> {
-  if (SIMULATED_AUTH) return simulateRequestCode(email, "login");
+export type CodeRequest = { requestedAt: number; token?: string };
 
-  const result = await post<{ authId?: string }>(
-    "/auth/login",
-    { email, loginType: "otp" },
-    "We could not send a code to that address.",
-  );
-  return result.ok
-    ? {
-        ok: true,
-        data: { requestedAt: Date.now(), token: result.data?.authId },
-      }
-    : result;
-}
+type SessionTokens = { accessToken?: string; refreshToken?: string };
+type SignedUser = { user?: { firstName?: string } };
 
-/** Checks a code against the flow the tab is holding. */
-export async function verifyCode(code: string): Promise<AuthActionResult> {
-  if (SIMULATED_AUTH) {
-    return simulateVerifyCode(code, { requestedAt: readFlow()?.requestedAt });
-  }
+export type AuthApi = {
+  requestSignInCode(email: string): Promise<AuthActionResult<CodeRequest>>;
+  verifyCode(code: string): Promise<AuthActionResult<{ session: boolean }>>;
+  resendCode(now: number): Promise<AuthActionResult<CodeRequest>>;
+  setNewPassword(password: string): Promise<AuthActionResult>;
+  signIn(email: string, password: string): Promise<AuthResult>;
+  signUp(input: {
+    firstName: string;
+    lastName: string;
+    email: string;
+    password: string;
+  }): Promise<SignUpResult>;
+  requestPasswordReset(email: string): Promise<SignUpResult>;
+  signOut(): Promise<void>;
+};
 
-  return post<void>(
-    "/auth/verify-email",
-    { otp: code },
-    "That code is incorrect or has expired.",
-    {
-      bearer: readFlow()?.token,
-    },
-  );
-}
+export const MIN_PASSWORD = 8;
+export const RESEND_SECONDS = 60;
 
-export async function resendCode(
-  requestedAt: number,
-  now: number,
-): Promise<AuthActionResult<{ requestedAt: number }>> {
-  if (SIMULATED_AUTH) return simulateResend(requestedAt, now);
+const MISSING_FLOW = "That code has expired. Request a new one.";
 
-  const result = await post<void>(
-    "/auth/resend-otp",
-    {},
-    "We could not resend that code.",
-    {
-      bearer: readFlow()?.token,
-    },
-  );
-  return result.ok ? { ok: true, data: { requestedAt: now } } : result;
-}
-
-export async function setNewPassword(
-  password: string,
-): Promise<AuthActionResult> {
-  if (SIMULATED_AUTH) return simulateSetPassword(password);
-
-  return post<void>(
-    "/auth/reset-password",
-    { password },
-    "We could not set that password.",
-    {
-      bearer: readFlow()?.token,
-    },
-  );
-}
-
-export async function signIn(
-  email: string,
-  password: string,
-): Promise<AuthResult> {
-  if (SIMULATED_AUTH) {
-    const result = await simulateSignIn(email, password);
-    return result.ok ? { ok: true, greeting: result.data.greeting } : result;
-  }
-
-  const result = await post<{ user?: { firstName?: string } }>(
-    "/auth/login",
-    { email, password, loginType: "password" },
-    "Those details did not match an account.",
-  );
-  if (!result.ok) return result;
-  const firstName = result.data?.user?.firstName;
+function toFailure(result: {
+  message: string;
+  fieldErrors?: Record<string, string>;
+}) {
   return {
-    ok: true,
-    greeting: firstName ? `Welcome back, ${firstName}.` : undefined,
+    ok: false as const,
+    message: result.message,
+    ...(result.fieldErrors ? { fieldErrors: result.fieldErrors } : {}),
   };
 }
 
-export async function signUp(input: {
-  firstName: string;
-  lastName: string;
-  email: string;
-  password: string;
-}): Promise<AuthResult & { requestedAt?: number }> {
-  if (SIMULATED_AUTH) {
-    const result = await simulateSignUp(input);
-    return result.ok
-      ? { ok: true, requestedAt: result.data.requestedAt }
-      : result;
+export function createAuth(deps: {
+  client: Client;
+  storage: TokenStorage | null;
+  flow: FlowStore;
+}): AuthApi {
+  const { client, storage, flow } = deps;
+
+  /** The one place a sign-in is recorded. A partial pair is not a sign-in. */
+  function persist(data: SessionTokens): boolean {
+    if (!data.accessToken || !data.refreshToken) return false;
+    return writeTokens(storage, {
+      accessToken: data.accessToken,
+      refreshToken: data.refreshToken,
+    });
   }
 
-  const result = await post<void>(
-    "/auth/signup",
-    input,
-    "We could not create that account.",
-  );
-  return result.ok ? { ok: true, requestedAt: Date.now() } : result;
+  return {
+    requestSignInCode: async (email) => {
+      const result = await client.post<{ token?: string }>("/auth/login", {
+        email,
+        loginType: "otp",
+      });
+      if (!result.ok) return toFailure(result);
+      return {
+        ok: true,
+        data: { requestedAt: Date.now(), token: result.data?.token },
+      };
+    },
+
+    verifyCode: async (code) => {
+      const held = flow.read();
+      if (!held?.token) return { ok: false, message: MISSING_FLOW };
+
+      const result = await client.post<SessionTokens & SignedUser>(
+        "/auth/verify-email",
+        { otp: code },
+        { token: held.token },
+      );
+      if (!result.ok) return toFailure(result);
+
+      /* A sign-in and a sign-up answer with the pair. A reset answers with a single
+       * access token, which is good for the reset call and nothing else. */
+      if (result.data?.refreshToken) {
+        if (!persist(result.data)) {
+          return {
+            ok: false,
+            message: "We could not start your session. Try again.",
+          };
+        }
+        return { ok: true, data: { session: true } };
+      }
+
+      const resetToken = result.data?.accessToken;
+      if (resetToken) {
+        flow.write({ ...held, token: resetToken });
+        return { ok: true, data: { session: false } };
+      }
+
+      /* Neither a pair nor a reset token. Somebody changed one side of the contract;
+       * the screen must not navigate on it. */
+      return {
+        ok: false,
+        message: "We could not verify that code. Try again.",
+      };
+    },
+
+    resendCode: async (now) => {
+      const held = flow.read();
+      if (!held?.token) return { ok: false, message: MISSING_FLOW };
+
+      const result = await client.post<void>(
+        "/auth/resend-otp",
+        {},
+        { token: held.token },
+      );
+      return result.ok
+        ? { ok: true, data: { requestedAt: now } }
+        : toFailure(result);
+    },
+
+    setNewPassword: async (password) => {
+      const held = flow.read();
+      if (!held?.token) return { ok: false, message: MISSING_FLOW };
+
+      const result = await client.post<void>(
+        "/auth/reset-password",
+        { password },
+        { token: held.token },
+      );
+      return result.ok ? { ok: true, data: undefined } : toFailure(result);
+    },
+
+    signIn: async (email, password) => {
+      const result = await client.post<SessionTokens & SignedUser>(
+        "/auth/login",
+        {
+          email,
+          password,
+          loginType: "password",
+        },
+      );
+      if (!result.ok) return toFailure(result);
+      if (!persist(result.data ?? {})) {
+        return {
+          ok: false,
+          message: "We could not start your session. Try again.",
+        };
+      }
+      const firstName = result.data?.user?.firstName;
+      return {
+        ok: true,
+        greeting: firstName ? `Welcome back, ${firstName}.` : undefined,
+      };
+    },
+
+    signUp: async (input) => {
+      const result = await client.post<{ token?: string }>(
+        "/auth/signup",
+        input,
+      );
+      if (!result.ok) return toFailure(result);
+      return {
+        ok: true,
+        requestedAt: Date.now(),
+        token: result.data?.token,
+      };
+    },
+
+    requestPasswordReset: async (email) => {
+      const result = await client.post<{ accessToken?: string }>(
+        "/auth/forgot-password",
+        { email },
+      );
+      if (!result.ok) return toFailure(result);
+      return {
+        ok: true,
+        requestedAt: Date.now(),
+        token: result.data?.accessToken,
+      };
+    },
+
+    signOut: async () => {
+      /* Best effort: a device that wants to forget a session must be able to, even
+       * with no network. The local clear is what actually signs the person out. */
+      await client.post("/auth/logout", {
+        refreshToken: readRefreshToken(storage),
+      });
+      clearTokens(storage);
+      flow.clear();
+    },
+  };
 }
 
-export async function requestPasswordReset(
-  email: string,
-): Promise<AuthResult & { requestedAt?: number }> {
-  if (SIMULATED_AUTH) {
-    const result = await simulateRequestPasswordReset(email);
-    return result.ok
-      ? { ok: true, requestedAt: result.data.requestedAt }
-      : result;
-  }
-
-  const result = await post<void>(
-    "/auth/forgot-password",
-    { email },
-    "We could not send the reset code.",
-  );
-  return result.ok ? { ok: true, requestedAt: Date.now() } : result;
+function readRefreshToken(storage: TokenStorage | null): string | undefined {
+  return readTokens(storage)?.refreshToken;
 }
 
-/** Provider sign-in leaves the app and returns through the API's callback. */
-export function oauthStartUrl(provider: "google" | "facebook") {
-  return `${API_BASE}/auth/${provider}/auth`;
-}
+/* The app's instance. The flow store is the one in src/lib/session.ts, so a screen
+ * that writes the flow and the call that reads it agree on where it lives. */
+export const auth = createAuth({
+  client: api,
+  storage: browserStorage(),
+  flow: { read: readFlow, write: writeFlow, clear: clearFlow },
+});
 
-export type { AuthFlow };
+export const requestSignInCode = (email: string) =>
+  auth.requestSignInCode(email);
+export const verifyCode = (code: string) => auth.verifyCode(code);
+export const resendCode = (now: number) => auth.resendCode(now);
+export const setNewPassword = (password: string) =>
+  auth.setNewPassword(password);
+export const signIn = (email: string, password: string) =>
+  auth.signIn(email, password);
+export const signUp = (input: Parameters<AuthApi["signUp"]>[0]) =>
+  auth.signUp(input);
+export const requestPasswordReset = (email: string) =>
+  auth.requestPasswordReset(email);
+export const signOut = () => auth.signOut();

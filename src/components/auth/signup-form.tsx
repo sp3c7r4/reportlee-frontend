@@ -6,14 +6,18 @@ import { type FormEvent, useState } from "react";
 import { AuthField } from "@/components/auth/auth-field";
 import { AuthSubmit } from "@/components/auth/auth-submit";
 import { FormAlert } from "@/components/auth/form-alert";
-import { OAuthButtons } from "@/components/auth/oauth-buttons";
 import { signUp } from "@/lib/auth";
 import { writeFlow } from "@/lib/session";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD = 8;
 
-type FieldErrors = { firstName?: string; lastName?: string; email?: string; password?: string };
+type FieldErrors = {
+  firstName?: string;
+  lastName?: string;
+  email?: string;
+  password?: string;
+};
 
 export function SignupForm() {
   const router = useRouter();
@@ -31,13 +35,19 @@ export function SignupForm() {
     const nextErrors: FieldErrors = {};
     if (!firstName.trim()) nextErrors.firstName = "Enter your first name.";
     if (!lastName.trim()) nextErrors.lastName = "Enter your last name.";
-    if (!EMAIL_PATTERN.test(email.trim())) nextErrors.email = "Enter a valid email address.";
+    if (!EMAIL_PATTERN.test(email.trim()))
+      nextErrors.email = "Enter a valid email address.";
     if (password.length < MIN_PASSWORD) {
       nextErrors.password = `Use at least ${MIN_PASSWORD} characters.`;
     }
     setErrors(nextErrors);
     setFormError(null);
-    if (nextErrors.firstName || nextErrors.lastName || nextErrors.email || nextErrors.password) {
+    if (
+      nextErrors.firstName ||
+      nextErrors.lastName ||
+      nextErrors.email ||
+      nextErrors.password
+    ) {
       return;
     }
 
@@ -57,8 +67,11 @@ export function SignupForm() {
         flow: "signup",
         email: email.trim(),
         requestedAt: result.requestedAt ?? Date.now(),
+        token: result.token,
       });
-      router.replace(`/verify?flow=signup&email=${encodeURIComponent(email.trim())}`);
+      router.replace(
+        `/verify?flow=signup&email=${encodeURIComponent(email.trim())}`,
+      );
       return;
     }
     setFormError(result.message);
@@ -120,9 +133,11 @@ export function SignupForm() {
         />
       </div>
 
-      <AuthSubmit label="Create account" pendingLabel="Creating account" pending={pending} />
-
-      <OAuthButtons />
+      <AuthSubmit
+        label="Create account"
+        pendingLabel="Creating account"
+        pending={pending}
+      />
 
       <p className="text-[14.5px] text-muted-foreground">
         Already have an account?{" "}

@@ -18,8 +18,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ROLE_LABEL } from "@/data/viewer";
+import { signOut as endSession } from "@/lib/auth";
 import { clearReportStateFor } from "@/lib/reports";
-import { clearSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { useShell } from "./shell-context";
 
@@ -39,10 +39,11 @@ export function SidebarFooter({ collapsed = false }: { collapsed?: boolean }) {
   const { user, membership, portalContainer, theme, setTheme } = useShell();
   const router = useRouter();
 
-  function signOut() {
+  async function signOut() {
     // A shared device must not hand the next person someone else's draft.
     clearReportStateFor(window.localStorage, membership.id);
-    clearSession();
+    // Ends the session on the server too, then clears the local pair.
+    await endSession();
     router.replace("/login");
   }
 

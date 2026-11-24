@@ -8,7 +8,6 @@ import { type FormEvent, useState } from "react";
 import { AuthField } from "@/components/auth/auth-field";
 import { AuthSubmit } from "@/components/auth/auth-submit";
 import { FormAlert } from "@/components/auth/form-alert";
-import { OAuthButtons } from "@/components/auth/oauth-buttons";
 import { requestSignInCode } from "@/lib/auth";
 import { writeFlow } from "@/lib/session";
 
@@ -18,8 +17,8 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  * The way in without a password.
  *
  * One field, because a code sign-in needs nothing else, and then straight to the
- * screen that takes the code. The route back to the password form stays visible,
- * and so do the provider buttons, so choosing this way does not hide the others.
+ * screen that takes the code. The route back to the password form stays visible, so
+ * choosing this way does not hide the other way in.
  */
 export function OtpLoginForm() {
   const router = useRouter();
@@ -53,7 +52,9 @@ export function OtpLoginForm() {
       requestedAt: result.data.requestedAt,
       token: result.data.token,
     });
-    router.replace(`/verify?flow=login&email=${encodeURIComponent(email.trim())}`);
+    router.replace(
+      `/verify?flow=login&email=${encodeURIComponent(email.trim())}`,
+    );
   }
 
   return (
@@ -63,7 +64,11 @@ export function OtpLoginForm() {
         onClick={() => setEmail("")}
         className="inline-flex w-fit items-center gap-1.5 font-medium text-[13.5px] text-muted-foreground transition-colors hover:text-ink"
       >
-        <HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={2} className="size-4" />
+        <HugeiconsIcon
+          icon={ArrowLeft01Icon}
+          strokeWidth={2}
+          className="size-4"
+        />
         Back to sign in
       </Link>
 
@@ -90,8 +95,6 @@ export function OtpLoginForm() {
       />
 
       <AuthSubmit label="Send code" pendingLabel="Sending" pending={pending} />
-
-      <OAuthButtons />
 
       <p className="text-[14.5px] text-muted-foreground">
         Don't have an account?{" "}
