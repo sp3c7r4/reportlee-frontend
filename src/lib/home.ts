@@ -46,9 +46,21 @@ export type HomeSummary = {
 const spaceOf = (roster: RosterMember[], membershipId: string) =>
   roster.find((member) => member.membershipId === membershipId)?.space ?? null;
 
+/**
+ * The fields Home reads off a Report.
+ *
+ * A review row (`ReviewReportDto`) carries the state without the history, and a full `Report`
+ * carries both, so Home accepts either and reads `events` only when it is there. That is what
+ * lets one screen draw an Admin's queue and their own decisions from two different calls.
+ */
+export type HomeReport = Pick<
+  Report,
+  "id" | "periodId" | "authorMembershipId" | "submissionStatus" | "reviewStatus"
+> & { events?: Report["events"] };
+
 export function homeFor(input: {
   viewer: HomeViewer;
-  reports: Report[];
+  reports: HomeReport[];
   roster: RosterMember[];
   tasks: Task[];
   period: ReportingPeriod;
@@ -166,7 +178,7 @@ export function homeFor(input: {
   if (isAuthor && !input.readOnly) {
     for (const report of input.reports) {
       if (report.authorMembershipId !== viewer.membershipId) continue;
-      const last = [...report.events]
+      const last = [...(report.events ?? [])]
         .reverse()
         .find(
           (event) => event.kind === "approved" || event.kind === "rejected",

@@ -13,16 +13,17 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useShell } from "@/components/dashboard/shell-context";
-import { CO_LEAGUE_ROSTER } from "@/data/members";
-import {
-  type Report,
-  SAMPLE_NOW,
-  SAMPLE_PERIOD,
-  SAMPLE_REPORTS,
-} from "@/data/reports";
+import type { RosterMember } from "@/data/members";
+import type { ReportingPeriod } from "@/data/reports";
 import { SAMPLE_TASKS, type Task } from "@/data/tasks";
-import { type HomeViewer, homeFor } from "@/lib/home";
-import { draftKey, readDraft, savedReports } from "@/lib/reports";
+import { type HomeReport, type HomeViewer, homeFor } from "@/lib/home";
+import { members } from "@/lib/members";
+import {
+  draftKey,
+  type ReviewReportDto,
+  readDraft,
+  reportsApi,
+} from "@/lib/reports";
 import { cn } from "@/lib/utils";
 
 /**
@@ -49,44 +50,109 @@ export function HomeScreen() {
     [membership.id, membership.role, membership.space],
   );
 
-  const [reports, setReports] = useState<Report[] | null>(null);
+  const [reports, setReports] = useState<HomeReport[] | null>(null);
+  const [period, setPeriod] = useState<ReportingPeriod | null>(null);
   const [tasks, setTasks] = useState<Task[]>(SAMPLE_TASKS);
   const [hasDraft, setHasDraft] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [roster, setRoster] = useState<RosterMember[]>([]);
+
+  /**
+   * Three calls, because a Staff member is in nobody's review list and a reviewer needs other
+   * people's rows: the calendar, what the caller may review, and the caller's own reports. The
+   * own rows win on a shared id so their decision history reaches the decisions card.
+   */
+  useEffect(() => {
+    let live = true;
+    void (async () => {
+      const openPeriod = await reportsApi.currentPeriod(workspace.id);
+      if (!live) return;
+      if (!openPeriod.ok) {
+        setMessage(openPeriod.message);
+        setReports([]);
+        return;
+      }
+      setPeriod(openPeriod.data);
+      const people = await members.listMembers(workspace.id);
+      if (!live) return;
+      if (people.ok) setRoster(people.data);
+
+      const [review, own] = await Promise.all([
+        reportsApi.reviewList(workspace.id, { periodId: openPeriod.data.id }),
+        reportsApi.myReports(workspace.id, {
+          periodId: openPeriod.data.id,
+        }),
+      ]);
+      if (!live) return;
+      if (!review.ok && !own.ok) {
+        setMessage(review.message);
+        setReports([]);
+        return;
+      }
+
+      const mine = own.ok ? own.data : [];
+      const others: ReviewReportDto[] = review.ok ? review.data : [];
+      const seen = new Set(mine.map((report) => report.id));
+      setReports([...mine, ...others.filter((row) => !seen.has(row.id))]);
+      setHasDraft(
+        readDraft(
+          window.localStorage,
+          draftKey(membership.id, openPeriod.data.id),
+        ) !== null,
+      );
+    })();
+    return () => {
+      live = false;
+    };
+  }, [membership.id, workspace.id]);
 
   useEffect(() => {
-    const saved = savedReports(window.localStorage, membership.id);
-    setReports(SAMPLE_REPORTS.map((report) => saved[report.id] ?? report));
-    setHasDraft(
-      readDraft(
-        window.localStorage,
-        draftKey(membership.id, SAMPLE_PERIOD.id),
-      ) !== null,
-    );
     try {
       const raw = window.localStorage.getItem("reportlee.tasks");
       setTasks(raw ? (JSON.parse(raw) as Task[]) : SAMPLE_TASKS);
     } catch {
       setTasks(SAMPLE_TASKS);
     }
-  }, [membership.id]);
+  }, []);
+
+  /** One clock per render, so the late case cannot drift between two cards. */
+  const now = useMemo(() => new Date().toISOString(), []);
 
   const home = useMemo(
     () =>
-      homeFor({
-        viewer,
-        reports: reports ?? [],
-        roster: CO_LEAGUE_ROSTER,
-        tasks,
-        period: SAMPLE_PERIOD,
-        now: SAMPLE_NOW,
-        hasDraft,
-        readOnly: workspace.readOnly,
-      }),
-    [viewer, reports, tasks, hasDraft, workspace.readOnly],
+      period === null
+        ? null
+        : homeFor({
+            viewer,
+            reports: reports ?? [],
+            roster,
+            tasks,
+            period,
+            now,
+            hasDraft,
+            readOnly: workspace.readOnly,
+          }),
+    [viewer, reports, roster, tasks, period, now, hasDraft, workspace.readOnly],
   );
 
   const firstName = user.name.split(" ")[0];
-  const loading = reports === null;
+
+  if (home === null) {
+    return (
+      <div className="w-full px-4 py-6 sm:px-6">
+        <div
+          aria-busy="true"
+          className="h-6 w-56 animate-pulse rounded bg-ink/10"
+        />
+        <div className="mt-4 h-24 w-full max-w-[640px] animate-pulse rounded-md bg-ink/5" />
+        {message ? (
+          <p role="alert" className="mt-3 text-[12.5px] text-destructive">
+            {message}
+          </p>
+        ) : null}
+      </div>
+    );
+  }
 
   return (
     <div className="w-full px-4 py-6 sm:px-6">
@@ -111,12 +177,7 @@ export function HomeScreen() {
         </p>
       ) : null}
 
-      {loading ? (
-        <div className="mt-4 grid gap-2 sm:grid-cols-2">
-          <div className="h-24 animate-pulse rounded-lg bg-surface-muted" />
-          <div className="h-24 animate-pulse rounded-lg bg-surface-muted" />
-        </div>
-      ) : home.attention.length === 0 ? (
+      {home.attention.length === 0 ? (
         <div className="mt-4 rounded-lg border border-hairline border-dashed px-4 py-8 text-center">
           <p className="flex items-center justify-center gap-2 text-[13.5px] text-ink">
             <HugeiconsIcon

@@ -32,7 +32,11 @@
       saving, field errors, the server message and the submitted state
 - [ ] 4.2 FE `report-view.tsx` reads one Report by id, with loading, missing (404) and failed
 - [ ] 4.3 FE `review-queue.tsx` reads the review list with the three list states
-- [ ] 4.4 FE `home-screen.tsx` counts from the same list, not from a sample array
+- [x] 4.4 FE `home-screen.tsx` reads `GET /reporting-periods/current`, the review list and the
+      caller's own reports, merges them by id (own rows win, so their decision history survives) and
+      feeds `homeFor` with the real roster; `SAMPLE_PERIOD`, `SAMPLE_NOW` and `SAMPLE_REPORTS` are
+      gone from the screen, and `HomeReport` in `src/lib/home.ts` accepts a review row (which has no
+      `events`) or a full Report
 - [ ] 4.5 FE the Space page's Reports tab reads the Space's rows from the same list
 - [ ] 4.6 FE delete `SAMPLE_NOW`, `SAMPLE_PERIOD`, `COLLEAGUES` and the sample reports from
       `src/data/reports.ts`; leave the types
