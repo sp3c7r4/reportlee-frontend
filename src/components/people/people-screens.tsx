@@ -498,6 +498,7 @@ export function MembersScreen() {
           <InviteForm
             roles={rules.roles}
             fixedSpace={rules.fixedSpace}
+            spaces={spaces}
             atLimit={seats.atLimit}
             requester={user.name}
             onInvite={(email, role) => {
@@ -591,18 +592,22 @@ export function MembersScreen() {
 function InviteForm({
   roles,
   fixedSpace,
+  spaces,
   atLimit,
   requester,
   onInvite,
 }: {
   roles: Role[];
   fixedSpace: string | null;
+  spaces: SpaceSummary[];
   atLimit: boolean;
   requester: string;
-  onInvite: (email: string, role: Role) => void;
+  /** The Space is null only for an Admin invite, which belongs to none. */
+  onInvite: (email: string, role: Role, spaceId: string | null) => void;
 }) {
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<Role>(roles[0] ?? "staff");
+  const [spaceId, setSpaceId] = useState<string>("");
   const [problem, setProblem] = useState<string | null>(null);
 
   return (
@@ -640,6 +645,29 @@ function InviteForm({
         </div>
       </div>
 
+      {fixedSpace === null && role !== "admin" ? (
+        <div>
+          <label className="text-[12px] text-ink/60" htmlFor="invite-space">
+            Space
+          </label>
+          <select
+            id="invite-space"
+            value={spaceId}
+            onChange={(event) => setSpaceId(event.target.value)}
+            className="mt-1 min-h-11 w-full rounded-md border border-transparent bg-surface-muted px-3 text-[13px] text-ink outline-none focus-visible:border-ink/30"
+          >
+            <option value="">Choose a Space</option>
+            {spaces
+              .filter((space) => !space.archived)
+              .map((space) => (
+                <option key={space.id} value={space.id}>
+                  {space.name}
+                </option>
+              ))}
+          </select>
+        </div>
+      ) : null}
+
       <p className="text-[12px] text-ink/50">
         {fixedSpace
           ? `A Head of Space invites Staff into ${fixedSpace} only.`
@@ -658,7 +686,17 @@ function InviteForm({
               setProblem("Enter an email address.");
               return;
             }
-            onInvite(email.trim(), role);
+            /* A Staff or Head invite has to name a Space: the API refuses one that does
+             * not, because a person with no Space has nobody to review them. */
+            if (role !== "admin" && !fixedSpace && !spaceId) {
+              setProblem("Choose a Space for this role.");
+              return;
+            }
+            onInvite(
+              email.trim(),
+              role,
+              role === "admin" ? null : (spaceId || null),
+            );
           }}
           className="min-h-11 rounded-md bg-ink px-3 text-[13px] text-surface"
         >

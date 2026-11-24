@@ -129,3 +129,20 @@ The 401s still appear as browser console errors, because the browser logs every 
   not. Confirm on a built server before shipping.
 - The dev-only Next notice about instant navigation shows on every dashboard route, as recorded
   in `session-and-frame`.
+
+## 6. Open bug: the invite is refused with a Space chosen
+
+Reproduced twice in the browser, and not fixed.
+
+- The form now has a Space picker for a Staff or Head invite, because the API refuses one without
+  a Space. Choosing "Engineering" sets the select to `5` and the request body carries
+  `{ invitations: [{ email, role: "staff", spaceId: "5" }] }`.
+- `POST /workspaces/6/invitations` answers **400** with `{ "message": "Choose a Space for this
+  role." }`, which is the server's wording for "the Space named does not belong to this
+  Workspace" (`InvitationService.checkRow`).
+- Either the Space list the select offers is not scoped to this Workspace, or the id is being
+  lost in the round trip. The next step is to log what `GET /workspaces/6/spaces` returns against
+  the id the form sends. Until that is answered, inviting from the UI does not work, and this
+  change is not done.
+
+Task 5.3 in the list above is therefore **not** met: the reads work, the invite does not.
