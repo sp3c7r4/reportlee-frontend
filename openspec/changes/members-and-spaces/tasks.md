@@ -130,19 +130,24 @@ The 401s still appear as browser console errors, because the browser logs every 
 - The dev-only Next notice about instant navigation shows on every dashboard route, as recorded
   in `session-and-frame`.
 
-## 6. Open bug: the invite is refused with a Space chosen
+## 6. The invite refused with a Space chosen, and what it was
 
-Reproduced twice in the browser, and not fixed.
+Found in the browser, fixed, and re-walked.
 
-- The form now has a Space picker for a Staff or Head invite, because the API refuses one without
-  a Space. Choosing "Engineering" sets the select to `5` and the request body carries
-  `{ invitations: [{ email, role: "staff", spaceId: "5" }] }`.
-- `POST /workspaces/6/invitations` answers **400** with `{ "message": "Choose a Space for this
-  role." }`, which is the server's wording for "the Space named does not belong to this
-  Workspace" (`InvitationService.checkRow`).
-- Either the Space list the select offers is not scoped to this Workspace, or the id is being
-  lost in the round trip. The next step is to log what `GET /workspaces/6/spaces` returns against
-  the id the form sends. Until that is answered, inviting from the UI does not work, and this
-  change is not done.
+- The 400 `Choose a Space for this role.` was **my** wiring, not the API. The dialog's third
+  argument (`chosenSpaceId`) was added to `InviteForm`'s `onInvite` signature, but the handler in
+  `MembersScreen` still took two parameters, so the chosen Space was `undefined` and the body
+  carried `spaceId: null`. The API refuses that for a Staff or Head invite, correctly.
+- Proved against the API before touching the client: `POST /workspaces/6/invitations` with
+  `spaceId: "5"` answers **201**, with `spaceId: 5` (a number) answers **400**
+  `invitations.0.spaceId: expected string`. The id is a string on the wire.
+- After the fix, in the browser: `POST /workspaces/6/invitations` → **201**, then a re-read
+  `GET` → 200, and `invitee.check2@example.com` appears as `Invited, 7 day window · Engineering`
+  with the seat line moving from 2 to 4 of 10. Clicking **Revoke** sent
+  `DELETE /workspaces/6/invitations/6` → **200**, then a re-read → 200, and the row went.
+- The two test invitations created while chasing this were revoked through the API; the list is
+  back to zero.
 
-Task 5.3 in the list above is therefore **not** met: the reads work, the invite does not.
+**Note for the next pass:** `String.prototype.replace` in a script no-ops silently when the
+pattern misses, which is how a half-applied edit got past `tsc`. Multi-line edits go through a
+tool that fails loudly.

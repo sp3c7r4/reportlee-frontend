@@ -501,14 +501,16 @@ export function MembersScreen() {
             spaces={spaces}
             atLimit={seats.atLimit}
             requester={user.name}
-            onInvite={(email, role) => {
-              /* The Space an invitation names comes from the rules, and the API refuses
-               * a Head inviting outside their own. */
+            onInvite={(email, role, chosenSpaceId) => {
+              /* A Head's Space comes from the rules, an Admin picks one, and an Admin
+               * invitation belongs to no Space at all. */
               const spaceId =
                 role === "admin"
                   ? null
-                  : (spaces.find((space) => space.name === rules.fixedSpace)
-                      ?.id ?? null);
+                  : (chosenSpaceId ??
+                    spaces.find((space) => space.name === rules.fixedSpace)
+                      ?.id ??
+                    null);
               void write(
                 () =>
                   membersApi.inviteMembers(workspace.id, [
@@ -695,7 +697,7 @@ function InviteForm({
             onInvite(
               email.trim(),
               role,
-              role === "admin" ? null : (spaceId || null),
+              role === "admin" ? null : spaceId || null,
             );
           }}
           className="min-h-11 rounded-md bg-ink px-3 text-[13px] text-surface"
