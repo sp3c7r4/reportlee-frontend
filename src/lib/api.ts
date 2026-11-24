@@ -46,6 +46,11 @@ export type Client = {
     body?: unknown,
     options?: RequestOptions,
   ): Promise<ApiResult<T>>;
+  put<T>(
+    path: string,
+    body?: unknown,
+    options?: RequestOptions,
+  ): Promise<ApiResult<T>>;
   patch<T>(
     path: string,
     body?: unknown,
@@ -203,6 +208,7 @@ export function createClient(deps: ClientDeps): Client {
   return {
     get: (path, options = {}) => send("GET", path, undefined, options),
     post: (path, body, options = {}) => send("POST", path, body, options),
+    put: (path, body, options = {}) => send("PUT", path, body, options),
     patch: (path, body, options = {}) => send("PATCH", path, body, options),
     del: (path, options = {}) => send("DELETE", path, undefined, options),
     setUnauthorizedHandler: (handler) => {

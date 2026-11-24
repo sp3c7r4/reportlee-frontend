@@ -46,6 +46,7 @@ function clientFor(
   return {
     get: async (path) => answer(path) as never,
     post: async (path) => answer(path) as never,
+    put: async (path) => answer(path) as never,
     patch: async (path) => answer(path) as never,
     del: async (path) => answer(path) as never,
     setUnauthorizedHandler: () => {},

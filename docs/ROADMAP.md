@@ -28,6 +28,7 @@ OpenSpec changes under `openspec/changes/`; there is no other spec location.
 | 2026-10-26 | Dashboard removed from the app. `/dashboard` now 404s. Landing, auth and onboarding only | `tsc` + build + browser |
 | 2026-10-26 | One test suite wired up (`scripts/auth-flow.test.ts`), `npm test` green, production build passes | `npm test` (5/5) + build |
 | 2026-11-24 | `api-client-and-auth`: one HTTP client (bearer, envelope, field errors, one shared refresh on 401), the token store in localStorage, the auth calls on the real API, sign out through the server | `tsc` + `npm test` 233/233 + `openspec validate --strict` + browser (Chrome DevTools) |
+| 2026-11-24 | `session-and-frame`: the frame reads the person and the memberships from the API, four loading states, the remembered Workspace and switching it, no sample record left in the frame | `tsc` + `npm test` 242/242 + `openspec validate --strict` + browser |
 | earlier | Landing page: hero, features, how it works, pricing, testimonials, FAQ, footer | browser |
 | earlier | Auth screens: sign in, OTP, sign up, verify (3 flows), forgot and reset password. Simulated, no backend | browser |
 | earlier | Onboarding: Workspace, Spaces, Team steps. Local state only, nothing is saved | browser |
@@ -91,6 +92,9 @@ Nothing. Every UI task from UI-1 to UI-17 and the ai-drafting change is built; `
   than for a known one, which tells an outsider whether an address has an account. The backend decides
   that; a fix belongs in the backend module, not in the form.
 - Next.js warns about `scroll-behavior: smooth` on `<html>` during route transitions.
+- `/dashboard` logs a dev-only Next error: "Could not validate that a segment in your UI has instant
+  navigation". The frame renders its children only after it knows the person, which trips the check.
+  The suggested fix (`export const instant = false` on a `"use client"` page) answers 500, so it stays.
 
 
 ## Not v1

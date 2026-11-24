@@ -12,9 +12,9 @@ import { CreateWorkspaceDialog } from "./create-workspace-dialog";
 import { useShell } from "./shell-context";
 
 /**
- * The control under the mark. Switching is in memory only: the role, the Space and the
- * navigation change, the address does not, and a reload starts again from
- * ACTIVE_MEMBERSHIP_ID. Nothing here is a permission check.
+ * The control under the mark. A switch changes the role, the Space and the navigation at
+ * once, and records the choice with PUT /me/last-workspace, so a reload opens the same
+ * Workspace. Nothing here is a permission check.
  *
  * Collapsed, it keeps the Workspace tile and drops the name, and the list opens beside
  * the rail rather than inside it, because a 76px menu would clip every Workspace name.
@@ -91,8 +91,8 @@ export function WorkspaceSwitcher({
                 <span className="min-w-0 flex-1">
                   <span className="block truncate">{workspace.name}</span>
                   <span className="block text-[12px] text-ink/60">
-                    {workspace.memberCount} members ·{" "}
-                    {option.space ?? "No Space"}
+                    {workspace.memberCount} members
+                    {option.space ? ` · ${option.space}` : null}
                   </span>
                 </span>
                 {currentOption ? (

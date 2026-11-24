@@ -26,7 +26,9 @@ import type { IconSvgElement } from "@hugeicons/react";
  * person may open a page; the server does that once it exists.
  */
 
-export type Role = "staff" | "head" | "admin";
+import type { Role } from "./me.ts";
+
+export type { Role };
 
 /** The only group labels the design allows. A sixth would mean the design changed. */
 export type NavGroupLabel = "Work" | "Review" | "People" | "Insight" | "Manage";

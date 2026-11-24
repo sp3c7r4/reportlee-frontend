@@ -2,7 +2,7 @@
 
 import { createContext, type ReactNode, useContext } from "react";
 import { createPortal } from "react-dom";
-import type { Membership, User, Workspace } from "@/data/viewer";
+import type { Membership, User, Workspace } from "@/lib/me";
 import type { Theme } from "@/lib/theme";
 
 /**

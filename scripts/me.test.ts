@@ -48,6 +48,7 @@ function fake(result: unknown): Client {
   return {
     get: async () => result as never,
     post: async () => result as never,
+    put: async () => result as never,
     patch: async () => result as never,
     del: async () => result as never,
     setUnauthorizedHandler: () => {},
@@ -72,69 +73,50 @@ test("no membership is an empty list, not undefined", async () => {
   assert.deepEqual(result.data.memberships, []);
   assert.deepEqual(result.data.workspaces, []);
   assert.equal(result.data.lastWorkspaceId, null);
-  assert.equal(result.data.active, null);
-});
-
-test("the active membership is the last workspace when it is still one of theirs", async () => {
-  const me = createMe(fake({ ok: true, data: MEMBERSHIPS }));
-  const result = await me.fetchMemberships();
-  if (!result.ok) return assert.fail("expected a session");
-  assert.equal(result.data.active?.workspace.id, "7");
-  assert.equal(result.data.active?.membership.role, "staff");
-});
-
-test("two workspaces follow lastWorkspaceId, not the first row", async () => {
-  const second = {
-    id: "9",
-    name: "Second",
-    slug: "second",
-    memberCount: 1,
-    plan: "team",
-    memberLimit: null,
-    aiFeatures: true,
-    timeZone: "UTC",
-    locationTagging: false,
-    readOnly: false,
-  };
-  const me = createMe(
-    fake({
-      ok: true,
-      data: {
-        ...MEMBERSHIPS,
-        memberships: [
-          MEMBERSHIPS.memberships[0],
-          {
-            ...MEMBERSHIPS.memberships[0],
-            id: "4",
-            workspaceId: "9",
-            role: "admin",
-            spaceId: null,
-            space: null,
-          },
-        ],
-        workspaces: [MEMBERSHIPS.workspaces[0], second],
-        lastWorkspaceId: "9",
-      },
-    }),
-  );
-
-  const result = await me.fetchMemberships();
-  if (!result.ok) return assert.fail("expected a session");
-  assert.equal(result.data.active?.workspace.id, "9");
-  assert.equal(result.data.active?.membership.role, "admin");
-});
-
-test("a stale last workspace falls back to the first membership", async () => {
-  const me = createMe(
-    fake({ ok: true, data: { ...MEMBERSHIPS, lastWorkspaceId: "999" } }),
-  );
-  const result = await me.fetchMemberships();
-  if (!result.ok) return assert.fail("expected a session");
-  assert.equal(result.data.active?.workspace.id, "7");
 });
 
 test("a failure is passed through unchanged", async () => {
   const me = createMe(fake({ ok: false, message: "Session expired." }));
   const result = await me.fetchMe();
   assert.deepEqual(result, { ok: false, message: "Session expired." });
+});
+
+test("recording the last workspace sends one body", async () => {
+  const calls: unknown[] = [];
+  const client = {
+    get: async () => ({ ok: true, data: {} }) as never,
+    post: async () => ({ ok: true, data: {} }) as never,
+    put: async (path: string, body: unknown) => {
+      calls.push({ path, body });
+      return { ok: true, data: { lastWorkspaceId: "9" } } as never;
+    },
+    patch: async () => ({ ok: true, data: {} }) as never,
+    del: async () => ({ ok: true, data: {} }) as never,
+    setUnauthorizedHandler: () => {},
+  };
+  const me = createMe(client as never);
+
+  const result = await me.setLastWorkspace("9");
+
+  assert.deepEqual(result, { ok: true, data: undefined });
+  assert.deepEqual(calls, [
+    { path: "/me/last-workspace", body: { workspaceId: "9" } },
+  ]);
+});
+
+test("a failed workspace write is passed through", async () => {
+  const client = {
+    get: async () => ({ ok: true, data: {} }) as never,
+    post: async () => ({ ok: true, data: {} }) as never,
+    put: async () => ({ ok: false, message: "Workspace not found." }) as never,
+    patch: async () => ({ ok: true, data: {} }) as never,
+    del: async () => ({ ok: true, data: {} }) as never,
+    setUnauthorizedHandler: () => {},
+  };
+  const me = createMe(client as never);
+
+  assert.deepEqual(await me.setLastWorkspace("999"), {
+    ok: false,
+    message: "Workspace not found.",
+  });
 });
