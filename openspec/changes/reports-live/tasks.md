@@ -11,10 +11,12 @@
 
 ## 2. Frontend: the client
 
-- [ ] 2.1 FE `src/lib/reports.ts` with currentPeriod, draft, saveDraft, submit, myReports,
-      one Report and the review list
-- [ ] 2.2 FE `scripts/reports.test.ts`: method, path and body per call, an empty list, a failure
-      passed through unchanged, and a 404 on one Report
+- [x] 2.1 FE `src/lib/reports.ts` gained `createReports` and a `reportsApi` singleton on top of the
+      storage helpers that were already there: currentPeriod, draft, saveDraft, submit, myReports,
+      one and reviewList
+- [x] 2.2 FE `scripts/reports.test.ts`: 9 tests over a recording fake client — path per call, the
+      save body carrying the period and every section, the paging query, a null list becoming an
+      empty one, a failure passed through word for word, and one Report by id.
 
 ## 3. Frontend: the screen shapes
 

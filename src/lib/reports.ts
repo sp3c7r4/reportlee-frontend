@@ -1,4 +1,5 @@
-import type { Report, ReportDraft } from "../data/reports.ts";
+import type { Report, ReportDraft, ReportingPeriod } from "../data/reports.ts";
+import { api, type ApiResult as CallResult } from "./api.ts";
 import { auditSummary, recordAudit } from "./audit.ts";
 import type { ReportStatus, SubmissionStatus } from "./status.ts";
 
@@ -410,3 +411,103 @@ export async function submitReport(
     },
   };
 }
+
+/* ---------------------------------------------------------------------------------
+ * The API calls. The storage helpers above keep a device-local copy; these are what the
+ * server is asked, and the server decides what a person may see.
+ * -------------------------------------------------------------------------------*/
+
+/** The fields a draft carries apart from its ids and its clocks. */
+export type DraftContent = {
+  accomplishments: string;
+  challenges: string;
+  plans: string;
+  kpis: ReportDraft["kpis"];
+  attachments: ReportDraft["attachments"];
+  taggedMembershipIds: string[];
+  location: ReportDraft["location"];
+};
+
+/** What the review list draws: who wrote it, where, and what state it is in. */
+export type ReviewReportDto = {
+  id: string;
+  authorMembershipId: string;
+  authorName: string;
+  space: string | null;
+  spaceId: string | null;
+  periodId: string;
+  periodLabel: string;
+  submissionStatus: ReportDraft["submissionStatus"];
+  reviewStatus: ReportDraft["reviewStatus"];
+  submittedAt: string;
+};
+
+export type ReportListOptions = {
+  periodId?: string;
+  /** `draft` asks for the caller's drafts instead of their reports. */
+  status?: "draft";
+  limit?: number;
+  offset?: number;
+};
+
+const params = (values: Record<string, string | number | undefined>) => {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(values)) {
+    if (value !== undefined) search.set(key, String(value));
+  }
+  const text = search.toString();
+  return text === "" ? "" : `?${text}`;
+};
+
+/* @info - A list the API answers with null is an empty list, never "still loading". */
+const asRows = <T>(result: CallResult<T[] | null>): CallResult<T[]> =>
+  result.ok
+    ? { ok: true, data: result.data ?? [] }
+    : { ok: false, message: result.message };
+
+export const createReports = (client: typeof api) => ({
+  /** `GET /reporting-periods/current?workspaceId=`. The server owns the calendar. */
+  currentPeriod: (workspaceId: string) =>
+    client.get<ReportingPeriod>(
+      `/reporting-periods/current${params({ workspaceId })}`,
+    ),
+
+  /** `GET /reports/draft?periodId=`: the caller's open draft, if one is being written. */
+  draft: (periodId: string) =>
+    client.get<ReportDraft>(`/reports/draft${params({ periodId })}`),
+
+  saveDraft: (periodId: string, content: DraftContent) =>
+    client.patch<ReportDraft>("/reports/draft", { periodId, ...content }),
+
+  /** `POST /reports/:id/submit`. The id is the draft's, not the period's. */
+  submit: (reportId: string) =>
+    client.post<Report>(`/reports/${reportId}/submit`, {}),
+
+  /** The caller's own reports. Never anyone else's: the server scopes this by token. */
+  myReports: async (
+    workspaceId: string,
+    options: ReportListOptions = {},
+  ): Promise<CallResult<Report[]>> =>
+    asRows(
+      await client.get<Report[] | null>(
+        `/reports${params({ workspaceId, ...options })}`,
+      ),
+    ),
+
+  one: (reportId: string) => client.get<Report>(`/reports/${reportId}`),
+
+  /** `GET /workspaces/:wsId/reports`: what the caller may review, scoped by role. */
+  reviewList: async (
+    workspaceId: string,
+    options: ReportListOptions = {},
+  ): Promise<CallResult<ReviewReportDto[]>> =>
+    asRows(
+      await client.get<ReviewReportDto[] | null>(
+        `/workspaces/${workspaceId}/reports${params({ ...options })}`,
+      ),
+    ),
+});
+
+export type ReportsApi = ReturnType<typeof createReports>;
+
+export const reportsApi = createReports(api);

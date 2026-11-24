@@ -1,0 +1,153 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import type { Client } from "../src/lib/api.ts";
+import { createReports } from "../src/lib/reports.ts";
+
+/** Records every call as {method, path, body} so a dropped field fails the test. */
+type Call = { method: string; path: string; body: unknown };
+
+function clientFor(
+  answers: Record<string, unknown>,
+  calls: Call[] = [],
+): Client {
+  const answer = (method: string) => async (path: string, body?: unknown) => {
+    calls.push({ method, path, body });
+    return (answers[`${method} ${path}`] ?? {
+      ok: false,
+      message: "unexpected path",
+    }) as never;
+  };
+  return {
+    get: answer("GET"),
+    post: answer("POST"),
+    put: answer("PUT"),
+    patch: answer("PATCH"),
+    del: answer("DELETE"),
+    setUnauthorizedHandler: () => {},
+  } as unknown as Client;
+}
+
+const content = {
+  accomplishments: "<p>Shipped</p>",
+  challenges: "",
+  plans: "<p>More</p>",
+  kpis: [{ name: "Reports reviewed", unit: "count", value: 4 }],
+  attachments: [],
+  taggedMembershipIds: ["7"],
+  location: null,
+};
+
+test("the current period asks for the Workspace's calendar", async () => {
+  const calls: Call[] = [];
+  const api = createReports(clientFor({}, calls));
+
+  await api.currentPeriod("6");
+
+  assert.deepEqual(calls, [
+    {
+      method: "GET",
+      path: "/reporting-periods/current?workspaceId=6",
+      body: undefined,
+    },
+  ]);
+});
+
+test("the draft is asked for by period", async () => {
+  const calls: Call[] = [];
+  const api = createReports(clientFor({}, calls));
+
+  await api.draft("3");
+
+  assert.deepEqual(calls[0], {
+    method: "GET",
+    path: "/reports/draft?periodId=3",
+    body: undefined,
+  });
+});
+
+test("saving sends the period and every section", async () => {
+  const calls: Call[] = [];
+  const api = createReports(clientFor({}, calls));
+
+  await api.saveDraft("3", content);
+
+  assert.deepEqual(calls, [
+    {
+      method: "PATCH",
+      path: "/reports/draft",
+      body: { periodId: "3", ...content },
+    },
+  ]);
+});
+
+test("submitting posts to the report, not the period", async () => {
+  const calls: Call[] = [];
+  const api = createReports(clientFor({}, calls));
+
+  await api.submit("12");
+
+  assert.deepEqual(calls, [
+    { method: "POST", path: "/reports/12/submit", body: {} },
+  ]);
+});
+
+test("my own reports carry the Workspace and the paging", async () => {
+  const calls: Call[] = [];
+  const api = createReports(clientFor({}, calls));
+
+  await api.myReports("6", { status: "draft", limit: 5 });
+
+  assert.deepEqual(calls[0], {
+    method: "GET",
+    path: "/reports?workspaceId=6&status=draft&limit=5",
+    body: undefined,
+  });
+});
+
+test("the review list asks the Workspace, not the caller", async () => {
+  const calls: Call[] = [];
+  const api = createReports(clientFor({}, calls));
+
+  await api.reviewList("6", { periodId: "3" });
+
+  assert.equal(calls[0].path, "/workspaces/6/reports?periodId=3");
+});
+
+test("a null list is an empty list, not a failure", async () => {
+  const api = createReports(
+    clientFor({ "GET /workspaces/6/reports": { ok: true, data: null } }),
+  );
+
+  assert.deepEqual(await api.reviewList("6"), { ok: true, data: [] });
+});
+
+test("a failure reaches the screen with the server's words", async () => {
+  const api = createReports(
+    clientFor({
+      "GET /workspaces/6/reports": {
+        ok: false,
+        message: "You are not a member of this Workspace.",
+      },
+    }),
+  );
+
+  assert.deepEqual(await api.reviewList("6"), {
+    ok: false,
+    message: "You are not a member of this Workspace.",
+  });
+});
+
+test("one report asks for its own id", async () => {
+  const calls: Call[] = [];
+  const api = createReports(
+    clientFor(
+      {
+        "GET /reports/12": { ok: true, data: { id: "12" } },
+      },
+      calls,
+    ),
+  );
+
+  assert.deepEqual(await api.one("12"), { ok: true, data: { id: "12" } });
+  assert.equal(calls[0].path, "/reports/12");
+});
