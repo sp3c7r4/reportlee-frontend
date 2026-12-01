@@ -5,11 +5,11 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useShell } from "@/components/dashboard/shell-context";
-import { SAMPLE_NOTIFICATIONS } from "@/data/notifications";
 import {
   FIXED_CATEGORIES,
   type Notification,
   type NotificationCategory,
+  notificationsApi,
   unreadCount,
 } from "@/lib/notifications";
 import { type NotificationSwitch, settingsApi } from "@/lib/settings";
@@ -20,12 +20,44 @@ export function NotificationsScreen() {
   const { membership, workspace } = useShell();
   const [items, setItems] = useState<Notification[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
-    // Simulated GET /api/v1/notifications, scoped to this Membership.
-    setItems(SAMPLE_NOTIFICATIONS);
-    setLoaded(true);
-  }, [membership.id]);
+    let alive = true;
+    void retry;
+    void membership.id;
+    setFailure(null);
+    setLoaded(false);
+    void notificationsApi.list().then((result) => {
+      if (!alive) return;
+      if (result.ok) setItems(result.data);
+      else setFailure(result.message);
+      setLoaded(true);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [membership.id, retry]);
+
+  /** @info - A row turns read only after the server said so, so a reload never disagrees. */
+  const markRead = async (id: string) => {
+    const result = await notificationsApi.markRead(id);
+    if (result.ok) {
+      setItems((current) =>
+        current.map((row) => (row.id === id ? { ...row, read: true } : row)),
+      );
+    }
+  };
+
+  const markAll = async () => {
+    const result = await notificationsApi.markAllRead();
+    if (result.ok) {
+      setItems((current) => current.map((item) => ({ ...item, read: true })));
+    } else {
+      setFailure(result.message);
+    }
+  };
 
   const unread = unreadCount(items);
 
@@ -63,11 +95,7 @@ export function NotificationsScreen() {
           </Link>
           <button
             type="button"
-            onClick={() =>
-              setItems((current) =>
-                current.map((item) => ({ ...item, read: true })),
-              )
-            }
+            onClick={() => void markAll()}
             disabled={unread === 0}
             className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-ink px-3 text-[12.5px] text-surface disabled:opacity-40 sm:min-h-9"
           >
@@ -77,9 +105,22 @@ export function NotificationsScreen() {
         </div>
       </header>
 
+      {failure ? (
+        <p role="alert" className="mt-4 text-[12.5px] text-destructive">
+          {failure}{" "}
+          <button
+            type="button"
+            onClick={() => setRetry((n) => n + 1)}
+            className="underline"
+          >
+            Try again
+          </button>
+        </p>
+      ) : null}
+
       {!loaded ? (
         <div className="mt-4 h-24 animate-pulse rounded-lg bg-surface-muted" />
-      ) : items.length === 0 ? (
+      ) : items.length === 0 && !failure ? (
         <p className="mt-4 rounded-lg border border-hairline border-dashed px-4 py-8 text-center text-[13px] text-ink/60">
           Nothing has reached you yet.
         </p>
@@ -95,13 +136,7 @@ export function NotificationsScreen() {
                   <li key={item.id}>
                     <Link
                       href={item.href}
-                      onClick={() =>
-                        setItems((current) =>
-                          current.map((row) =>
-                            row.id === item.id ? { ...row, read: true } : row,
-                          ),
-                        )
-                      }
+                      onClick={() => void markRead(item.id)}
                       className={cn(
                         "flex min-h-11 items-start justify-between gap-3 rounded-lg border border-hairline px-3 py-2.5",
                         item.read

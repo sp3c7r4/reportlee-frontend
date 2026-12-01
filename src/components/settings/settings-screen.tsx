@@ -10,7 +10,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useShell } from "@/components/dashboard/shell-context";
 import { SAMPLE_NOW } from "@/data/reports";
 import { ROLE_LABEL } from "@/data/viewer";
-import { type AuditEntry, readAudit, recordAudit } from "@/lib/audit";
+import { type AuditRow, auditApi, recordAudit } from "@/lib/audit";
 import { entitlement } from "@/lib/entitlements";
 import {
   activeBanner,
@@ -88,11 +88,6 @@ export function SettingsScreen() {
   const ai = aiSwitch({ plan: workspace.plan, aiEnabled: true });
   const auditExport = entitlement(workspace.plan, "auditExport");
 
-  const [entries, setEntries] = useState<AuditEntry[]>([]);
-  useEffect(() => {
-    setEntries(readAudit(window.localStorage, membership.id));
-  }, [membership.id]);
-
   const banner = useMemo(
     () =>
       activeBanner(
@@ -118,7 +113,6 @@ export function SettingsScreen() {
       target: workspace.name,
       summary,
     });
-    setEntries(readAudit(window.localStorage, membership.id));
   };
 
   if (!isAdmin) {
@@ -440,22 +434,43 @@ export function SettingsScreen() {
           })}
         </div>
         <p className="mt-2 text-[11.5px] text-ink/45">
-          {entries.length} audit {entries.length === 1 ? "entry" : "entries"} on
-          this device.
+          The record of changes is in the{" "}
+          <Link href="/dashboard/settings/audit" className="underline">
+            audit log
+          </Link>
+          .
         </p>
       </section>
     </div>
   );
 }
 
-/** The audit log: append-only, no edit and no delete in the UI. */
+/** The audit log: the server record, newest first. This screen has no edit and no delete. */
 export function AuditScreen() {
   const { membership, workspace } = useShell();
-  const [entries, setEntries] = useState<AuditEntry[]>([]);
+  const [rows, setRows] = useState<AuditRow[] | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
+  const [retry, setRetry] = useState(0);
+  const isAdmin = membership.role === "admin";
 
   useEffect(() => {
-    setEntries(readAudit(window.localStorage, membership.id));
-  }, [membership.id]);
+    if (!isAdmin) return;
+    let alive = true;
+    void retry;
+    setFailure(null);
+    setRows(null);
+    void auditApi.list(workspace.id).then((result) => {
+      if (!alive) return;
+      if (result.ok) setRows(result.data);
+      else {
+        setFailure(result.message);
+        setRows([]);
+      }
+    });
+    return () => {
+      alive = false;
+    };
+  }, [isAdmin, retry, workspace.id]);
 
   return (
     <div className="w-full px-4 py-6 sm:px-6">
@@ -464,28 +479,44 @@ export function AuditScreen() {
           Audit log
         </h1>
         <p className="mt-1 text-[13px] text-ink/60">
-          {workspace.name} · append-only. Nothing here can be edited or deleted.
+          {isAdmin
+            ? `${workspace.name} · the most recent 50 changes, newest first.`
+            : "The audit log belongs to a Workspace Admin."}
         </p>
       </header>
 
-      <div className="mt-4 overflow-hidden rounded-lg border border-hairline">
-        <div className="hidden bg-surface-muted px-3.5 py-2 font-medium text-[11.5px] text-ink/55 uppercase tracking-wide sm:grid sm:grid-cols-[180px_minmax(0,1fr)_200px] sm:gap-3">
-          <span>When</span>
-          <span>What</span>
-          <span>Action</span>
-        </div>
-        {entries.length === 0 ? (
-          <p className="px-3.5 py-8 text-center text-[13px] text-ink/60">
-            Nothing recorded yet. Submitting, deciding and changing settings
-            write here.
-          </p>
-        ) : (
-          entries
-            .slice()
-            .reverse()
-            .map((entry) => (
+      {isAdmin ? (
+        <div className="mt-4 overflow-hidden rounded-lg border border-hairline">
+          <div className="hidden bg-surface-muted px-3.5 py-2 font-medium text-[11.5px] text-ink/55 uppercase tracking-wide sm:grid sm:grid-cols-[180px_minmax(0,1fr)_200px] sm:gap-3">
+            <span>When</span>
+            <span>What</span>
+            <span>Who</span>
+          </div>
+          {failure ? (
+            <p
+              role="alert"
+              className="px-3.5 py-8 text-center text-[13px] text-destructive"
+            >
+              {failure}{" "}
+              <button
+                type="button"
+                onClick={() => setRetry((n) => n + 1)}
+                className="underline"
+              >
+                Try again
+              </button>
+            </p>
+          ) : rows === null ? (
+            <div className="h-24 animate-pulse bg-surface-muted" />
+          ) : rows.length === 0 ? (
+            <p className="px-3.5 py-8 text-center text-[13px] text-ink/60">
+              Nothing recorded yet. Submitting, inviting and changing members
+              write here.
+            </p>
+          ) : (
+            rows.map((row) => (
               <div
-                key={`${entry.at}-${entry.action}`}
+                key={row.id}
                 className="border-hairline border-t px-3.5 py-2.5 text-[12.5px] sm:grid sm:grid-cols-[180px_minmax(0,1fr)_200px] sm:gap-3"
               >
                 <span className="text-ink/55 tabular-nums">
@@ -493,14 +524,18 @@ export function AuditScreen() {
                     dateStyle: "short",
                     timeStyle: "short",
                     timeZone: workspace.timeZone,
-                  }).format(new Date(entry.at))}
+                  }).format(new Date(row.createdAt))}
                 </span>
-                <span className="text-ink">{entry.summary}</span>
-                <span className="text-ink/50">{entry.action}</span>
+                <span className="text-ink">
+                  {row.summary}{" "}
+                  <span className="text-ink/45">({row.action})</span>
+                </span>
+                <span className="text-ink/50">{row.actorName ?? "System"}</span>
               </div>
             ))
-        )}
-      </div>
+          )}
+        </div>
+      ) : null}
     </div>
   );
 }

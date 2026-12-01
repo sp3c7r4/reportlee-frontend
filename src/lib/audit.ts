@@ -1,3 +1,4 @@
+import { type ApiResult, api } from "./api.ts";
 import type { StorageLike } from "./reports.ts";
 
 /**
@@ -79,3 +80,25 @@ export function readAudit(
     return [];
   }
 }
+
+/* ---------------------------------------------------------------------------------
+ * The server's trail: `GET /workspaces/:id/audit`, Admin only. This is the record. The
+ * local helpers above are a device cache that other screens still write to.
+ * -------------------------------------------------------------------------------*/
+
+/** One server row. `actorName` is null for an event with no person (or a removed one). */
+export type AuditRow = {
+  id: string;
+  action: string;
+  target: string;
+  summary: string;
+  actorName: string | null;
+  createdAt: string;
+};
+
+export const createAuditApi = (client: typeof api) => ({
+  list: (workspaceId: string): Promise<ApiResult<AuditRow[]>> =>
+    client.get<AuditRow[]>(`/workspaces/${workspaceId}/audit?limit=50`),
+});
+
+export const auditApi = createAuditApi(api);

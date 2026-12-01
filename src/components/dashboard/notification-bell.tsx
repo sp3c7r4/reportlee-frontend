@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 
-import { SAMPLE_NOTIFICATIONS } from "@/data/notifications";
-import { badgeLabel, unreadCount } from "@/lib/notifications";
+import { badgeLabel, notificationsApi } from "@/lib/notifications";
 import { cn } from "@/lib/utils";
 
 /**
@@ -13,11 +14,24 @@ import { cn } from "@/lib/utils";
  * the body at 60% and the clapper solid, both in `currentColor` so it follows the
  * theme instead of carrying a hard-coded black.
  *
- * The popover arrives with UI-11, so the control is disabled and says why. The count
- * is the real unread number from the sample list, not a decorative dot.
+ * The count is the server's unread number, read again whenever the route changes. If the
+ * call fails there is no badge and no number: a wrong count is worse than none.
  */
 export function NotificationBell({ className }: { className?: string }) {
-  const unread = unreadCount(SAMPLE_NOTIFICATIONS);
+  const pathname = usePathname();
+  const [unread, setUnread] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    void pathname;
+    void notificationsApi.unread().then((result) => {
+      if (alive) setUnread(result.ok ? result.data : 0);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [pathname]);
+
   const label = badgeLabel(unread);
 
   return (
