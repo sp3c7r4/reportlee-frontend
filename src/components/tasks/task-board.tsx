@@ -32,13 +32,13 @@ import {
   inDoneWindow,
   moveTask,
   overdue,
-  type TaskViewer,
   PRIORITY_LABEL,
   PRIORITY_TONE,
   priorityOf,
   sortByPriority,
-  type View,
+  type TaskViewer,
   VIEW_LABEL,
+  type View,
   viewsFor,
   visibleTasks,
 } from "@/lib/tasks";
@@ -305,8 +305,8 @@ export function TaskBoard() {
             Tasks
           </h1>
           <p className="mt-1 text-[13px] text-ink/60">
-            Follow-ups raised from a review comment. Due dates are in{" "}
-            {workspace.timeZone}.
+            Your follow-ups. They are kept on this device and are not shared
+            with anyone else yet. Due dates are in {workspace.timeZone}.
           </p>
         </div>
       </header>
@@ -371,9 +371,9 @@ export function TaskBoard() {
                   className={cn(
                     "rounded-md px-2 py-1 font-semibold text-[11.5px]",
                     column.status === "todo" && "bg-ink text-surface",
-                    column.status === "doing" && "bg-sun text-ink dark:text-white",
-                    column.status === "done" &&
-                      "bg-success text-surface",
+                    column.status === "doing" &&
+                      "bg-sun text-ink dark:text-white",
+                    column.status === "done" && "bg-success text-surface",
                   )}
                 >
                   {column.label}

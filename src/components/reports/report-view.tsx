@@ -13,12 +13,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { TopBarAction, useShell } from "@/components/dashboard/shell-context";
 import { Button } from "@/components/ui/button";
 import {
+  type Comment,
   periodLabel,
   type Report,
   SAMPLE_NOW,
 } from "@/data/reports";
-import { SAMPLE_TASKS, type Task } from "@/data/tasks";
 import { recordAudit } from "@/lib/audit";
+import { commentsApi } from "@/lib/comments";
 import { htmlToLines } from "@/lib/report-draft";
 import {
   lastDecision,
@@ -34,8 +35,6 @@ import {
   hideReport,
   putHandoff,
   reportsApi,
-  SAVED_PREFIX,
-  savedReports,
 } from "@/lib/reports";
 import { SUBMISSION_STATUS } from "@/lib/status";
 import { cn } from "@/lib/utils";
@@ -82,26 +81,37 @@ export function ReportView({ reportId }: { reportId: string }) {
   const [failure, setFailure] = useState<string | null>(null);
   const [periodName, setPeriodName] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [tasks, setTasks] = useState<Task[]>([]);
+  const [notice] = useState<string | null>(null);
+  const [comments, setComments] = useState<Comment[]>([]);
+  const [names, setNames] = useState<Record<string, string>>({});
 
-  /* @info - Comments and tasks live on this device until the server owns them. */
-  const persistReport = async (next: Report) => {
-    const saved = savedReports(window.localStorage, membership.id);
-    window.localStorage.setItem(
-      `${SAVED_PREFIX}.${membership.id}`,
-      JSON.stringify({ ...saved, [next.id]: next }),
-    );
-  };
-
+  /* @info - The thread is the server's. It is read after the Report, and a failure to read it
+     leaves the Report on screen with an empty thread rather than hiding the Report. */
   useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem("reportlee.tasks");
-      setTasks(raw ? (JSON.parse(raw) as Task[]) : SAMPLE_TASKS);
-    } catch {
-      setTasks(SAMPLE_TASKS);
-    }
-  }, []);
+    let alive = true;
+    void commentsApi.list(reportId).then((result) => {
+      if (!alive || !result.ok) return;
+      setComments(result.data.comments);
+      setNames(result.data.names);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [reportId]);
+
+  const postComment = useCallback(
+    async (body: string): Promise<string | null> => {
+      const result = await commentsApi.post(reportId, body);
+      if (!result.ok) return result.message;
+      setComments((current) => [...current, result.data.comment]);
+      setNames((current) => ({
+        ...current,
+        [result.data.comment.authorMembershipId]: result.data.name,
+      }));
+      return null;
+    },
+    [reportId],
+  );
 
   /**
    * One Report from the API. A 404 is "missing"; any other failure is "failed" with the call's
@@ -405,29 +415,15 @@ export function ReportView({ reportId }: { reportId: string }) {
             </article>
 
             <ReportDiscussion
-              report={report}
+              report={{ ...report, comments }}
               viewer={{
                 membershipId: membership.id,
                 role: membership.role,
                 space: membership.space,
               }}
               readOnly={workspace.readOnly}
-              now={new Date().toISOString()}
-              tasks={tasks}
-              onComment={(comment) => {
-                const next = {
-                  ...report,
-                  comments: [...report.comments, comment],
-                };
-                setReport(next);
-                void persistReport(next);
-              }}
-              onCreateTask={(task) => {
-                setTasks((current) => [...current, task]);
-                setNotice(
-                  `${task.title} is on the board, assigned to whoever was chosen.`,
-                );
-              }}
+              names={names}
+              onPost={postComment}
             />
           </div>
         </div>
