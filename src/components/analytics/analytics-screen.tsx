@@ -3,10 +3,9 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useShell } from "@/components/dashboard/shell-context";
-import { CO_LEAGUE_ROSTER } from "@/data/members";
-import { SAMPLE_PERIOD, SAMPLE_REPORTS } from "@/data/reports";
+import type { Report, ReportingPeriod } from "@/data/reports";
 import { analyticsFor } from "@/lib/analytics";
-import { savedReports } from "@/lib/reports";
+import { reportsApi } from "@/lib/reports";
 import { cn } from "@/lib/utils";
 
 /**
@@ -26,29 +25,74 @@ export function AnalyticsScreen({ scope }: { scope: "workspace" | "me" }) {
     [membership.id, membership.role, membership.space],
   );
 
-  const [mounted, setMounted] = useState(false);
-  const [reports, setReports] = useState<typeof SAMPLE_REPORTS | null>(null);
+  /* @info - Only the personal record has an endpoint behind it today: the caller's own Reports
+     for the open period. Team figures need server totals that do not exist yet, so Head and
+     Admin see that said plainly rather than numbers computed from samples. */
+  const isStaff = membership.role === "staff";
+  const [period, setPeriod] = useState<ReportingPeriod | null>(null);
+  const [reports, setReports] = useState<Report[] | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
+  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
-    // The device-local overlay is read after mount, never during a prerender.
-    const saved = savedReports(window.localStorage, membership.id);
-    setReports(SAMPLE_REPORTS.map((report) => saved[report.id] ?? report));
-    setMounted(true);
-  }, [membership.id]);
+    if (!isStaff) return;
+    let alive = true;
+    void retry;
+    setFailure(null);
+    setReports(null);
+    void (async () => {
+      const open = await reportsApi.currentPeriod(workspace.id);
+      if (!alive) return;
+      if (!open.ok) {
+        setFailure(open.message);
+        return;
+      }
+      const mine = await reportsApi.myReports(workspace.id, {
+        periodId: open.data.id,
+      });
+      if (!alive) return;
+      if (!mine.ok) {
+        setFailure(mine.message);
+        return;
+      }
+      setPeriod(open.data);
+      setReports(mine.data);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [isStaff, retry, workspace.id]);
 
   const view = useMemo(
     () =>
-      analyticsFor({
-        viewer,
-        reports: reports ?? [],
-        roster: CO_LEAGUE_ROSTER,
-        period: SAMPLE_PERIOD,
-        spaceFilter: null,
-      }),
-    [viewer, reports],
+      isStaff && period && reports
+        ? analyticsFor({
+            viewer,
+            reports,
+            roster: [],
+            period,
+            spaceFilter: null,
+          })
+        : null,
+    [isStaff, viewer, period, reports],
   );
 
-  const isMe = view.scope === "me";
+  if (!isStaff) {
+    return (
+      <div className="w-full px-4 py-6 sm:px-6">
+        <h1 className="font-bold text-[24px] text-ink tracking-[-0.03em]">
+          Analytics
+        </h1>
+        <p className="mt-2 max-w-[60ch] text-[13px] text-ink/60 leading-[1.6]">
+          Team figures are not available yet. They will appear here once the
+          server can count them. Until then nothing is shown, so no number on
+          this screen can be wrong.
+        </p>
+      </div>
+    );
+  }
+
+  const isMe = true;
   const heading = isMe ? "My record" : "Analytics";
 
   return (
@@ -59,13 +103,8 @@ export function AnalyticsScreen({ scope }: { scope: "workspace" | "me" }) {
             {heading}
           </h1>
           <p className="mt-1 text-[13px] text-ink/60">
-            {SAMPLE_PERIOD.label} ·{" "}
-            {view.scope === "workspace"
-              ? "the whole Workspace"
-              : view.scope === "space"
-                ? `the ${view.spaceFilter} Space`
-                : user.name}{" "}
-            · times in {workspace.timeZone}
+            {period?.label ?? "No open period"} · {user.name} · times in{" "}
+            {workspace.timeZone}
           </p>
         </div>
         <button
@@ -83,7 +122,18 @@ export function AnalyticsScreen({ scope }: { scope: "workspace" | "me" }) {
         </button>
       </header>
 
-      {!mounted ? (
+      {failure ? (
+        <p role="alert" className="mt-4 text-[12.5px] text-destructive">
+          {failure}{" "}
+          <button
+            type="button"
+            onClick={() => setRetry((n) => n + 1)}
+            className="underline"
+          >
+            Try again
+          </button>
+        </p>
+      ) : view === null ? (
         <div className="mt-4 h-24 animate-pulse rounded-lg bg-surface-muted" />
       ) : (
         <>

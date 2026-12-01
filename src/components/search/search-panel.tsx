@@ -6,16 +6,12 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useShell } from "@/components/dashboard/shell-context";
 import { Button } from "@/components/ui/button";
-import { CO_LEAGUE_ROSTER, SPACES } from "@/data/members";
-import { SAMPLE_NOW, SAMPLE_PERIOD, SAMPLE_REPORTS } from "@/data/reports";
 import {
   clearRecent,
-  type SearchHit,
-  type SearchResults,
-  type SearchViewer,
-  recordSearch,
   recentSearches,
-  search,
+  recordSearch,
+  type SearchHit,
+  searchApi,
 } from "@/lib/search";
 import { cn } from "@/lib/utils";
 
@@ -31,18 +27,9 @@ export function SearchPanel({
   variant: "overlay" | "page";
   onNavigate?: () => void;
 }) {
-  const { membership } = useShell();
-  const viewer: SearchViewer = useMemo(
-    () => ({
-      membershipId: membership.id,
-      role: membership.role,
-      space: membership.space,
-    }),
-    [membership.id, membership.role, membership.space],
-  );
-
+  const { membership, workspace } = useShell();
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<SearchResults | null>(null);
+  const [results, setResults] = useState<SearchHit[] | null>(null);
   const [recent, setRecent] = useState<string[]>([]);
   const [active, setActive] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -52,40 +39,49 @@ export function SearchPanel({
     setRecent(recentSearches(window.localStorage, membership.id));
   }, [membership.id]);
 
+  /* @info - The full page opens with the term in the address (`?q=`), so a link or a reload keeps the search. */
+  useEffect(() => {
+    if (variant !== "page") return;
+    const fromUrl = new URLSearchParams(window.location.search).get("q");
+    if (fromUrl) setQuery(fromUrl);
+  }, [variant]);
+
   useEffect(() => {
     if (query.trim() === "") {
       setResults(null);
       setError(null);
       return;
     }
-    // Simulated GET /api/v1/search?q=: the scope is computed here and nowhere else.
+    let alive = true;
+    setResults(null);
     const timer = window.setTimeout(() => {
-      try {
-        setResults(
-          search({
-            q: query,
-            viewer,
-            reports: SAMPLE_REPORTS,
-            roster: CO_LEAGUE_ROSTER,
-            spaces: SPACES,
-          }),
-        );
-        setError(null);
-      } catch {
-        setError("Search failed. Try again.");
-      }
-    }, 120);
-    return () => window.clearTimeout(timer);
-  }, [query, viewer]);
+      void searchApi.reports(workspace.id, query).then((result) => {
+        if (!alive) return;
+        if (result.ok) {
+          setResults(result.data);
+          setError(null);
+        } else {
+          setError(result.message);
+          setResults([]);
+        }
+      });
+    }, 250);
+    return () => {
+      alive = false;
+      window.clearTimeout(timer);
+    };
+  }, [query, workspace.id]);
 
   useEffect(() => {
     inputRef.current?.focus();
   }, []);
 
-  const flat = useMemo(() => {
-    if (!results) return [] as SearchHit[];
-    return [...results.reports, ...results.members, ...results.spaces];
-  }, [results]);
+  /* @info - The overlay is a glance: five rows and a link to the page, which shows all of them. */
+  const flat = useMemo(
+    () =>
+      variant === "overlay" ? (results ?? []).slice(0, 5) : (results ?? []),
+    [results, variant],
+  );
 
   const onKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLInputElement>) => {
@@ -99,7 +95,12 @@ export function SearchPanel({
       }
       if (event.key === "Enter" && flat[active]) {
         event.preventDefault();
-        recordSearch(window.localStorage, membership.id, query, SAMPLE_NOW);
+        recordSearch(
+          window.localStorage,
+          membership.id,
+          query,
+          new Date().toISOString(),
+        );
         onNavigate?.();
         window.location.assign(flat[active].href);
       }
@@ -108,11 +109,7 @@ export function SearchPanel({
   );
 
   const groups: Array<[string, SearchHit[]]> = results
-    ? [
-        ["Reports", results.reports],
-        ["Members", results.members],
-        ["Spaces", results.spaces],
-      ]
+    ? [["Reports", flat]]
     : [];
 
   const nothing = results !== null && flat.length === 0;
@@ -120,7 +117,7 @@ export function SearchPanel({
   return (
     <div className={cn("flex flex-col", variant === "page" && "gap-3")}>
       <label className="relative block">
-        <span className="sr-only">Search Reports, people and Spaces</span>
+        <span className="sr-only">Search Reports</span>
         <HugeiconsIcon
           icon={Search01Icon}
           className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink/40"
@@ -133,7 +130,7 @@ export function SearchPanel({
             setActive(0);
           }}
           onKeyDown={onKeyDown}
-          placeholder="Search Reports, people and Spaces"
+          placeholder="Search Reports"
           className="min-h-11 w-full rounded-md border border-hairline bg-surface pr-3 pl-9 text-[13.5px] text-ink outline-none focus-visible:border-ink/30"
         />
       </label>
@@ -189,7 +186,7 @@ export function SearchPanel({
 
       {nothing ? (
         <p className="mt-2 text-[13px] text-ink/60">
-          Nothing matches “{query.trim()}”. Try a name or a Space.
+          Nothing matches “{query.trim()}”. Try a different word.
         </p>
       ) : null}
 
@@ -218,7 +215,7 @@ export function SearchPanel({
                               window.localStorage,
                               membership.id,
                               query,
-                              SAMPLE_NOW,
+                              new Date().toISOString(),
                             );
                             onNavigate?.();
                           }}
@@ -244,7 +241,7 @@ export function SearchPanel({
                     );
                   })}
                 </ul>
-                {variant === "overlay" && hits.length === 5 ? (
+                {variant === "overlay" && hits.length >= 5 ? (
                   <Link
                     href={`/dashboard/search?q=${encodeURIComponent(query)}`}
                     className="mt-1 inline-flex min-h-11 items-center text-[12px] text-ink/60 underline"

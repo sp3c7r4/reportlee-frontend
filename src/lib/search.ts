@@ -1,5 +1,6 @@
 import type { RosterMember, SpaceSummary } from "../data/members";
 import type { Report } from "../data/reports";
+import { type ApiResult, api } from "./api.ts";
 import type { Role } from "./nav";
 
 /**
@@ -10,7 +11,11 @@ import type { Role } from "./nav";
  * exception is an author finding their own draft, labelled Draft.
  */
 
-export type SearchViewer = { membershipId: string; role: Role; space: string | null };
+export type SearchViewer = {
+  membershipId: string;
+  role: Role;
+  space: string | null;
+};
 
 export type SearchHit = {
   id: string;
@@ -63,24 +68,32 @@ export function search(input: {
     if (!isOwn) {
       if (input.viewer.role === "staff") continue;
       if (input.viewer.role === "head") {
-        if (spaceOf(input.roster, report.authorMembershipId) !== input.viewer.space) {
+        if (
+          spaceOf(input.roster, report.authorMembershipId) !==
+          input.viewer.space
+        ) {
           continue;
         }
       }
     }
 
     const author =
-      input.roster.find((member) => member.membershipId === report.authorMembershipId)
-        ?.name ?? "A colleague";
+      input.roster.find(
+        (member) => member.membershipId === report.authorMembershipId,
+      )?.name ?? "A colleague";
 
     const text = `${author} ${report.accomplishments} ${report.challenges} ${report.plans}`;
     if (!norm(text).includes(query)) continue;
 
     reports.push({
       id: report.id,
-      title: isDraft ? `${author}'s week` : `${author}, week of the ${report.periodId.slice(-2)}`,
+      title: isDraft
+        ? `${author}'s week`
+        : `${author}, week of the ${report.periodId.slice(-2)}`,
       subtitle: isDraft ? "Not sent yet" : "Report",
-      href: isDraft ? "/dashboard/reports/new" : `/dashboard/reports/${report.id}`,
+      href: isDraft
+        ? "/dashboard/reports/new"
+        : `/dashboard/reports/${report.id}`,
       label: isDraft ? "Draft" : undefined,
       ownerMembershipId: report.authorMembershipId,
       space: spaceOf(input.roster, report.authorMembershipId),
@@ -98,9 +111,12 @@ export function search(input: {
       // An address is an Admin's to see, the same rule the member table follows.
       subtitle:
         input.viewer.role === "admin"
-          ? `${member.role === "admin" ? "Workspace Admin" : member.space ?? "No Space"}`
+          ? `${member.role === "admin" ? "Workspace Admin" : (member.space ?? "No Space")}`
           : (member.space ?? "No Space"),
-      href: input.viewer.role === "admin" ? "/dashboard/members" : "/dashboard/spaces",
+      href:
+        input.viewer.role === "admin"
+          ? "/dashboard/members"
+          : "/dashboard/spaces",
       space: member.space,
     });
     if (members.length === LIMIT) break;
@@ -122,7 +138,10 @@ export function search(input: {
   return { reports, members, spaces };
 }
 
-export function recentSearches(storage: StorageLike, membershipId: string): string[] {
+export function recentSearches(
+  storage: StorageLike,
+  membershipId: string,
+): string[] {
   try {
     const raw = storage.getItem(`${RECENT_PREFIX}.${membershipId}`);
     return raw ? (JSON.parse(raw) as string[]) : [];
@@ -140,10 +159,10 @@ export function recordSearch(
 ): string[] {
   const trimmed = term.trim();
   if (trimmed === "") return recentSearches(storage, membershipId);
-  const next = [trimmed, ...recentSearches(storage, membershipId).filter((row) => row !== trimmed)].slice(
-    0,
-    5,
-  );
+  const next = [
+    trimmed,
+    ...recentSearches(storage, membershipId).filter((row) => row !== trimmed),
+  ].slice(0, 5);
   try {
     storage.setItem(`${RECENT_PREFIX}.${membershipId}`, JSON.stringify(next));
   } catch {
@@ -159,3 +178,44 @@ export function clearRecent(storage: StorageLike, membershipId: string): void {
     /* nothing to clear */
   }
 }
+
+/* ---------------------------------------------------------------------------------
+ * The server search: `GET /workspaces/:id/search?q=`. The server scopes by role in its
+ * query (Staff their own Reports, a Head their Space, an Admin the Workspace), so this
+ * module never filters what came back. Members and Spaces are not searched by the API.
+ * -------------------------------------------------------------------------------*/
+
+export const MIN_QUERY = 2;
+
+type SearchHitDto = {
+  reportId: string;
+  periodLabel: string;
+  authorName: string;
+  snippet: string;
+  submittedAt: string | null;
+};
+
+export const createSearchApi = (client: typeof api) => ({
+  reports: async (
+    workspaceId: string,
+    q: string,
+  ): Promise<ApiResult<SearchHit[]>> => {
+    const text = q.trim();
+    if (text.length < MIN_QUERY) return { ok: true, data: [] };
+    const result = await client.get<SearchHitDto[] | null>(
+      `/workspaces/${workspaceId}/search?q=${encodeURIComponent(text)}&limit=20`,
+    );
+    if (!result.ok) return result;
+    return {
+      ok: true,
+      data: (result.data ?? []).map((hit) => ({
+        id: hit.reportId,
+        title: `${hit.authorName}, ${hit.periodLabel}`,
+        subtitle: hit.snippet,
+        href: `/dashboard/reports/${hit.reportId}`,
+      })),
+    };
+  },
+});
+
+export const searchApi = createSearchApi(api);
