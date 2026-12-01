@@ -16,7 +16,6 @@ import {
   periodLabel,
   type Report,
   SAMPLE_NOW,
-  SAMPLE_PERIOD,
 } from "@/data/reports";
 import { SAMPLE_TASKS, type Task } from "@/data/tasks";
 import { recordAudit } from "@/lib/audit";
@@ -32,12 +31,8 @@ import {
 } from "@/lib/report-view";
 import {
   clearEditCopy,
-  draftKey,
-  hiddenReportIds,
   hideReport,
-  loadReports,
   putHandoff,
-  readDraft,
   reportsApi,
   SAVED_PREFIX,
   savedReports,
@@ -468,9 +463,7 @@ export function ReportView({ reportId }: { reportId: string }) {
               </dd>
               <dt className="text-ink/50">Reviewed by</dt>
               <dd className="text-ink">
-                {membership.role === "head" && isAuthor
-                  ? "Workspace Admins"
-                  : "Your Head of Space"}
+                {reviewerLine(membership.role, isAuthor)}
               </dd>
             </dl>
           </section>
@@ -541,34 +534,63 @@ export function ReportView({ reportId }: { reportId: string }) {
   );
 }
 
+/** @info - Who reviews this report, said from the viewer's seat: a Head is never told their own role is their reviewer. */
+function reviewerLine(role: string, isAuthor: boolean): string {
+  if (isAuthor)
+    return role === "head" ? "Workspace Admins" : "Your Head of Space";
+  if (role === "head") return "You";
+  return role === "admin" ? "Workspace Admins" : "Head of Space";
+}
+
 export function ReportList() {
   const { membership, workspace } = useShell();
   const [reports, setReports] = useState<Report[] | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
+  const [retry, setRetry] = useState(0);
+  const [labels, setLabels] = useState<Record<string, string>>({});
   const [filter, setFilter] = useState<
     "all" | "pending" | "approved" | "rejected"
   >("all");
   const [draftPeriod, setDraftPeriod] = useState<string | null>(null);
 
   useEffect(() => {
-    const ids = hiddenReportIds(window.localStorage, membership.id);
-    void loadReports(window.localStorage, membership.id, ids).then((result) => {
-      if (result.success) setReports(result.data);
-      else setReports([]);
-    });
-
-    const draft = readDraft(
-      window.localStorage,
-      draftKey(membership.id, SAMPLE_PERIOD.id),
-    );
-    setDraftPeriod(draft ? SAMPLE_PERIOD.label : null);
-  }, [membership.id]);
+    let alive = true;
+    void retry;
+    const run = async () => {
+      setFailure(null);
+      setReports(null);
+      const [list, open] = await Promise.all([
+        reportsApi.myReports(workspace.id),
+        reportsApi.currentPeriod(workspace.id),
+      ]);
+      if (!alive) return;
+      if (!list.ok) {
+        setFailure(list.message);
+        setReports([]);
+        return;
+      }
+      setReports(
+        list.data.filter((report) => report.submissionStatus !== "draft"),
+      );
+      if (open.ok) {
+        setLabels({ [open.data.id]: open.data.label });
+        const draft = await reportsApi.draft(open.data.id);
+        if (alive)
+          setDraftPeriod(draft.ok && draft.data ? open.data.label : null);
+      }
+    };
+    void run();
+    return () => {
+      alive = false;
+    };
+  }, [workspace.id, retry]);
 
   const rows = useMemo(() => {
     if (!reports) return null;
     const visible = visibleReports(
       reports.filter((report) => report.authorMembershipId === membership.id),
       workspace.plan,
-      SAMPLE_NOW,
+      new Date().toISOString(),
     );
     const filtered =
       filter === "all"
@@ -655,7 +677,21 @@ export function ReportList() {
           </Link>
         ) : null}
 
-        {rows === null ? (
+        {failure ? (
+          <div
+            role="alert"
+            className="rounded-2xl border border-hairline border-dashed p-6 text-center"
+          >
+            <p className="text-[13.5px] text-ink">{failure}</p>
+            <button
+              type="button"
+              onClick={() => setRetry((n) => n + 1)}
+              className="mt-2 min-h-11 text-[12.5px] text-ink/60 underline"
+            >
+              Try again
+            </button>
+          </div>
+        ) : rows === null ? (
           <div className="h-24 animate-pulse rounded-2xl bg-surface-muted" />
         ) : rows.length === 0 ? (
           <div className="rounded-2xl border border-hairline border-dashed p-6 text-center">
@@ -680,7 +716,7 @@ export function ReportList() {
               className="grid gap-x-3 gap-y-1 rounded-2xl border border-hairline px-3.5 py-3 hover:bg-surface-muted sm:grid-cols-[minmax(0,1fr)_150px_170px] sm:items-center"
             >
               <span className="text-[13.5px] text-ink">
-                {periodLabel(report.periodId)}
+                {labels[report.periodId] ?? "Earlier period"}
                 {report.revisions.length > 0 ? (
                   <span className="ml-2 rounded-full bg-surface-muted px-2 py-0.5 text-[11px] text-ink/60">
                     Edited
