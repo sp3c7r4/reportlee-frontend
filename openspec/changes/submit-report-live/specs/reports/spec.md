@@ -17,14 +17,14 @@ The submit screen MUST NOT say a Report was saved or submitted unless the server
 - **WHEN** the save or submit call fails
 - **THEN** the screen shows the server's message beside the form and keeps what was typed
 
-### Requirement: A KPI outside the Space template is refused
+### Requirement: The form offers only the Space template KPIs
 
-The server MUST reject a draft KPI whose name the Space template does not list.
+The form MUST NOT let a person add, rename or remove a KPI row, because the server keeps the Space template and ignores other names.
 
-#### Scenario: Unknown KPI
+#### Scenario: KPI rows
 
-- **WHEN** a draft carries a KPI name outside the Space's template
-- **THEN** the server answers 400 with a field error for that KPI and stores nothing
+- **WHEN** the form opens for a Space with a KPI template
+- **THEN** it shows one row per template KPI with a read-only name, and no Add KPI or Remove control
 
 ### Requirement: The form shows the server's period and save state
 

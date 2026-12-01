@@ -151,3 +151,64 @@ test("one report asks for its own id", async () => {
   assert.deepEqual(await api.one("12"), { ok: true, data: { id: "12" } });
   assert.equal(calls[0].path, "/reports/12");
 });
+
+test("send saves the draft, then submits the id the server gave back", async () => {
+  const calls: Call[] = [];
+  const reports = createReports(
+    clientFor(
+      {
+        "PATCH /reports/draft": { ok: true, data: { id: "41" } },
+        "POST /reports/41/submit": { ok: true, data: { id: "41" } },
+      },
+      calls,
+    ),
+  );
+  const result = await reports.send("9", content);
+  assert.equal(result.ok, true);
+  assert.deepEqual(
+    calls.map((c) => `${c.method} ${c.path}`),
+    ["PATCH /reports/draft", "POST /reports/41/submit"],
+  );
+  assert.deepEqual(calls[0].body, { periodId: "9", ...content });
+});
+
+test("send does not submit when the save fails, and passes the message through", async () => {
+  const calls: Call[] = [];
+  const reports = createReports(
+    clientFor(
+      {
+        "PATCH /reports/draft": {
+          ok: false,
+          message: "Write at least 50 characters.",
+        },
+      },
+      calls,
+    ),
+  );
+  const result = await reports.send("9", content);
+  assert.deepEqual(result, {
+    ok: false,
+    message: "Write at least 50 characters.",
+  });
+  assert.equal(calls.length, 1);
+});
+
+test("send reports a submit refusal and keeps the saved draft id out of the message", async () => {
+  const reports = createReports(
+    clientFor({
+      "PATCH /reports/draft": { ok: true, data: { id: "41" } },
+      "POST /reports/41/submit": { ok: false, message: "Already submitted." },
+    }),
+  );
+  assert.deepEqual(await reports.send("9", content), {
+    ok: false,
+    message: "Already submitted.",
+  });
+});
+
+test("an empty draft comes back as null, not as a failure", async () => {
+  const reports = createReports(
+    clientFor({ "GET /reports/draft?periodId=9": { ok: true, data: null } }),
+  );
+  assert.deepEqual(await reports.draft("9"), { ok: true, data: null });
+});

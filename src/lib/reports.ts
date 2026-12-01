@@ -1,7 +1,6 @@
 import type { Report, ReportDraft, ReportingPeriod } from "../data/reports.ts";
 import { api, type ApiResult as CallResult } from "./api.ts";
 import { auditSummary, recordAudit } from "./audit.ts";
-import type { ReportStatus, SubmissionStatus } from "./status.ts";
 
 /**
  * Draft storage and the report calls.
@@ -372,46 +371,6 @@ export async function saveReport(
   return { success: true, data: updated };
 }
 
-/**
- * `POST /api/v1/reports/:id/submit`, simulated. The server sets the review status to
- * pending and decides late from the deadline; this body stands in until it exists.
- */
-export async function submitReport(
-  storage: StorageLike,
-  membershipId: string,
-  draft: ReportDraft,
-): Promise<
-  ApiResult<{
-    id: string;
-    submissionStatus: SubmissionStatus;
-    reviewStatus: ReportStatus;
-  }>
-> {
-  await new Promise((resolve) => setTimeout(resolve, 350));
-  if (draft.accomplishments.trim() === "") {
-    return {
-      success: false,
-      error: { message: "The report could not be submitted. Try again." },
-    };
-  }
-  recordAudit(storage, membershipId, {
-    at: new Date().toISOString(),
-    actorMembershipId: membershipId,
-    action: "submitted",
-    target: draft.id,
-    summary: auditSummary("submitted", "", "Submitted"),
-  });
-
-  return {
-    success: true,
-    data: {
-      id: draft.id,
-      submissionStatus: draft.submissionStatus,
-      reviewStatus: "pending",
-    },
-  };
-}
-
 /* ---------------------------------------------------------------------------------
  * The API calls. The storage helpers above keep a device-local copy; these are what the
  * server is asked, and the server decides what a person may see.
@@ -465,48 +424,66 @@ const asRows = <T>(result: CallResult<T[] | null>): CallResult<T[]> =>
     ? { ok: true, data: result.data ?? [] }
     : { ok: false, message: result.message };
 
-export const createReports = (client: typeof api) => ({
-  /** `GET /reporting-periods/current?workspaceId=`. The server owns the calendar. */
-  currentPeriod: (workspaceId: string) =>
-    client.get<ReportingPeriod>(
-      `/reporting-periods/current${params({ workspaceId })}`,
-    ),
+export const createReports = (client: typeof api) => {
+  const saveDraft = (periodId: string, content: DraftContent) =>
+    client.patch<ReportDraft>("/reports/draft", { periodId, ...content });
+  const submit = (reportId: string) =>
+    client.post<Report>(`/reports/${reportId}/submit`, {});
 
-  /** `GET /reports/draft?periodId=`: the caller's open draft, if one is being written. */
-  draft: (periodId: string) =>
-    client.get<ReportDraft>(`/reports/draft${params({ periodId })}`),
-
-  saveDraft: (periodId: string, content: DraftContent) =>
-    client.patch<ReportDraft>("/reports/draft", { periodId, ...content }),
-
-  /** `POST /reports/:id/submit`. The id is the draft's, not the period's. */
-  submit: (reportId: string) =>
-    client.post<Report>(`/reports/${reportId}/submit`, {}),
-
-  /** The caller's own reports. Never anyone else's: the server scopes this by token. */
-  myReports: async (
-    workspaceId: string,
-    options: ReportListOptions = {},
-  ): Promise<CallResult<Report[]>> =>
-    asRows(
-      await client.get<Report[] | null>(
-        `/reports${params({ workspaceId, ...options })}`,
+  return {
+    /** `GET /reporting-periods/current?workspaceId=`. The server owns the calendar. */
+    currentPeriod: (workspaceId: string) =>
+      client.get<ReportingPeriod>(
+        `/reporting-periods/current${params({ workspaceId })}`,
       ),
-    ),
 
-  one: (reportId: string) => client.get<Report>(`/reports/${reportId}`),
+    /** `GET /reports/draft?periodId=`: the caller's open draft, if one is being written. */
+    draft: (periodId: string) =>
+      client.get<ReportDraft | null>(`/reports/draft${params({ periodId })}`),
 
-  /** `GET /workspaces/:wsId/reports`: what the caller may review, scoped by role. */
-  reviewList: async (
-    workspaceId: string,
-    options: ReportListOptions = {},
-  ): Promise<CallResult<ReviewReportDto[]>> =>
-    asRows(
-      await client.get<ReviewReportDto[] | null>(
-        `/workspaces/${workspaceId}/reports${params({ ...options })}`,
+    saveDraft,
+
+    /** `POST /reports/:id/submit`. The id is the draft's, not the period's. */
+    submit,
+
+    /**
+     * @info - Save, then submit the id the server answered with. A failed save stops here, so
+     * nothing is submitted that the server did not store.
+     */
+    send: async (
+      periodId: string,
+      content: DraftContent,
+    ): Promise<CallResult<Report>> => {
+      const saved = await saveDraft(periodId, content);
+      if (!saved.ok) return saved;
+      return submit(saved.data.id);
+    },
+
+    /** The caller's own reports. Never anyone else's: the server scopes this by token. */
+    myReports: async (
+      workspaceId: string,
+      options: ReportListOptions = {},
+    ): Promise<CallResult<Report[]>> =>
+      asRows(
+        await client.get<Report[] | null>(
+          `/reports${params({ workspaceId, ...options })}`,
+        ),
       ),
-    ),
-});
+
+    one: (reportId: string) => client.get<Report>(`/reports/${reportId}`),
+
+    /** `GET /workspaces/:wsId/reports`: what the caller may review, scoped by role. */
+    reviewList: async (
+      workspaceId: string,
+      options: ReportListOptions = {},
+    ): Promise<CallResult<ReviewReportDto[]>> =>
+      asRows(
+        await client.get<ReviewReportDto[] | null>(
+          `/workspaces/${workspaceId}/reports${params({ ...options })}`,
+        ),
+      ),
+  };
+};
 
 export type ReportsApi = ReturnType<typeof createReports>;
 

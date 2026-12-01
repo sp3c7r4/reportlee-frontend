@@ -4,7 +4,6 @@ import {
   Delete02Icon,
   File01Icon,
   Location01Icon,
-  PlusSignIcon,
   Search01Icon,
   SparklesIcon,
 } from "@hugeicons/core-free-icons";
@@ -13,8 +12,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { TopBarAction, useShell } from "@/components/dashboard/shell-context";
-import { SPACES } from "@/data/members";
-import { templateFor } from "@/lib/spaces";
 import { Button } from "@/components/ui/button";
 import {
   type Attachment,
@@ -22,14 +19,18 @@ import {
   type Colleague,
   type Report,
   type ReportDraft,
+  type ReportingPeriod,
   type ReportLocation,
-  periodLabel,
-  SAMPLE_KPI_TEMPLATE,
-  SAMPLE_NOW,
-  SAMPLE_PERIOD,
-  SAMPLE_REPORTS,
   SUBMISSION_WINDOW_MS,
 } from "@/data/reports";
+import { recordAudit } from "@/lib/audit";
+import {
+  gate,
+  mergeDraft,
+  requestSuggestion,
+  type Suggestion,
+} from "@/lib/drafting";
+import { type KpiTemplateRow, members } from "@/lib/members";
 import {
   ACCOMPLISHMENTS_MIN,
   ATTACHMENT_MAX_FILES,
@@ -48,28 +49,18 @@ import {
   submitBlockers,
 } from "@/lib/report-draft";
 import {
-  clearDraftsFor,
   clearEditCopy,
-  draftKey,
+  type DraftContent,
   hiddenReportIds,
-  readDraft,
   readEditCopy,
+  reportsApi,
   SUBMITTED_KEY,
   saveReport,
-  submitReport,
   takeHandoff,
-  writeDraft,
   writeEditCopy,
 } from "@/lib/reports";
 import { SUBMISSION_STATUS } from "@/lib/status";
 import { cn } from "@/lib/utils";
-import { recordAudit } from "@/lib/audit";
-import {
-  gate,
-  mergeDraft,
-  requestSuggestion,
-  type Suggestion,
-} from "@/lib/drafting";
 import { RichTextSection } from "./rich-text-section";
 
 /* @info - The whole form is tidy, not guarded: the server decides who may submit. The
@@ -78,7 +69,7 @@ import { RichTextSection } from "./rich-text-section";
 type SaveState =
   | { kind: "idle" }
   | { kind: "saving" }
-  | { kind: "saved" }
+  | { kind: "saved"; at: string | null }
   | { kind: "failed"; message: string };
 
 type Form = {
@@ -93,8 +84,7 @@ type Form = {
 
 type Counts = Record<"accomplishments" | "challenges" | "plans", number>;
 
-function emptyForm(spaceName: string | null): Form {
-  const rows = templateFor(spaceName, SPACES) ?? SAMPLE_KPI_TEMPLATE;
+function emptyForm(rows: KpiTemplateRow[]): Form {
   return {
     accomplishments: "",
     challenges: "",
@@ -110,7 +100,25 @@ function emptyForm(spaceName: string | null): Form {
   };
 }
 
-const debounceMs = 600;
+const debounceMs = 1500;
+
+/** @info - The body of a draft save: content only, never ids or clocks. */
+function contentOf(draft: ReportDraft): DraftContent {
+  return {
+    accomplishments: draft.accomplishments,
+    challenges: draft.challenges,
+    plans: draft.plans,
+    kpis: draft.kpis,
+    attachments: draft.attachments,
+    taggedMembershipIds: draft.taggedMembershipIds,
+    location: draft.location,
+  };
+}
+
+const timeFormat = new Intl.DateTimeFormat("en-GB", {
+  hour: "2-digit",
+  minute: "2-digit",
+});
 
 /** The editor stores HTML, so generated text becomes one escaped paragraph. */
 function wrap(text: string): string {
@@ -242,7 +250,15 @@ export function SubmitReport() {
   const { membership, workspace, user } = useShell();
   const router = useRouter();
 
-  const [form, setForm] = useState<Form>(() => emptyForm(membership.space));
+  const [form, setForm] = useState<Form>(() => emptyForm([]));
+  const [period, setPeriod] = useState<ReportingPeriod | null>(null);
+  const [loadState, setLoadState] = useState<
+    | { kind: "loading" }
+    | { kind: "ready" }
+    | { kind: "failed"; message: string }
+  >({ kind: "loading" });
+  const [ownSubmitted, setOwnSubmitted] = useState<Report[]>([]);
+  const [reloadTick, setReloadTick] = useState(0);
   const [drafting, setDrafting] = useState(false);
   const [draftNotice, setDraftNotice] = useState<string | null>(null);
   const [pendingSuggestion, setPendingSuggestion] = useState<Suggestion | null>(
@@ -274,7 +290,6 @@ export function SubmitReport() {
   const [kpiProblems, setKpiProblems] = useState<KpiProblem[]>([]);
   const [banner, setBanner] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [staleElsewhere, setStaleElsewhere] = useState(false);
   const [colleagueQuery, setColleagueQuery] = useState("");
   const [colleagueResults, setColleagueResults] = useState<Colleague[] | null>(
     null,
@@ -291,13 +306,12 @@ export function SubmitReport() {
   const pending = useRef<Form | null>(null);
   const kpiRef = useRef<HTMLDivElement | null>(null);
 
-  const key = draftKey(membership.id, SAMPLE_PERIOD.id);
-
   const openPeriod = useMemo(() => {
-    const now = Date.parse(SAMPLE_NOW);
-    const closesAt = Date.parse(SAMPLE_PERIOD.dueAt) + SUBMISSION_WINDOW_MS;
-    return now >= Date.parse(SAMPLE_PERIOD.startsAt) && now <= closesAt;
-  }, []);
+    if (!period) return false;
+    const now = Date.now();
+    const closesAt = Date.parse(period.dueAt) + SUBMISSION_WINDOW_MS;
+    return now >= Date.parse(period.startsAt) && now <= closesAt;
+  }, [period]);
 
   const hidden = useMemo(
     () =>
@@ -312,12 +326,10 @@ export function SubmitReport() {
    * hidden set: deleting a Report frees the period, so there is never a link to a Report
    * the page would then call not found.
    */
-  const ownSubmitted = SAMPLE_REPORTS.filter(
-    (report) =>
-      report.authorMembershipId === membership.id &&
-      !hidden.includes(report.id),
+  const ownVisible = ownSubmitted.filter(
+    (report) => !hidden.includes(report.id),
   );
-  const alreadySubmitted = openPeriod && ownSubmitted.length > 0;
+  const alreadySubmitted = openPeriod && ownVisible.length > 0;
 
   const blocked = useMemo(() => {
     if (membership.role === "admin") {
@@ -329,7 +341,7 @@ export function SubmitReport() {
     if (!openPeriod) {
       return {
         title: "No report is open",
-        body: `The ${SAMPLE_PERIOD.label.toLowerCase()} period is closed. The next one opens on a schedule the Workspace sets.`,
+        body: `The ${(period?.label ?? "current").toLowerCase()} period is closed. The next one opens on a schedule the Workspace sets.`,
       };
     }
     if (workspace.readOnly) {
@@ -345,81 +357,131 @@ export function SubmitReport() {
       };
     }
     return null;
-  }, [membership.role, membership.space, openPeriod, workspace.readOnly]);
-
-  const load = useCallback(() => {
-    if (blocked) return;
-
-    // A handoff is consumed once; a second visit is the ordinary form.
-    const handoff = takeHandoff(window.localStorage, membership.id);
-    const target = handoff
-      ? (SAMPLE_REPORTS.find((report) => report.id === handoff) ?? null)
-      : null;
-
-    if (target) {
-      setEditTarget(target);
-      const copy = readEditCopy(window.localStorage, membership.id, target.id);
-      const startForm = copy ? formFromDraft(copy) : formFromDraft(target);
-      setBase(copy ?? target);
-      setForm(startForm);
-      setCounts(countsOf(startForm));
-      if (copy) setSave({ kind: "saved" });
-      return;
-    }
-
-    if (alreadySubmitted) return;
-    const existing = readDraft(window.localStorage, key);
-    const fresh: ReportDraft = {
-      id: `draft_${membership.id}_${SAMPLE_PERIOD.id}`,
-      periodId: SAMPLE_PERIOD.id,
-      authorMembershipId: membership.id,
-      accomplishments: "",
-      challenges: "",
-      plans: "",
-      kpis: (templateFor(membership.space, SPACES) ?? SAMPLE_KPI_TEMPLATE).map(
-        (field) => ({ ...field, value: null }),
-      ),
-      attachments: [],
-      taggedMembershipIds: [],
-      location: null,
-      submissionStatus: "draft",
-      reviewStatus: "pending",
-      updatedAt: SAMPLE_NOW,
-    };
-    const draft = existing ?? fresh;
-    const nextForm = existing
-      ? formFromDraft(existing)
-      : emptyForm(membership.space);
-    setBase(draft);
-    setForm(nextForm);
-    setCounts(countsOf(nextForm));
-    if (existing) setSave({ kind: "saved" });
-  }, [alreadySubmitted, blocked, key, membership.id]);
+  }, [
+    membership.role,
+    membership.space,
+    openPeriod,
+    period,
+    workspace.readOnly,
+  ]);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    let alive = true;
+    void reloadTick;
+    const run = async () => {
+      setLoadState({ kind: "loading" });
+      const [open, spaces] = await Promise.all([
+        reportsApi.currentPeriod(workspace.id),
+        members.listSpaces(workspace.id),
+      ]);
+      if (!alive) return;
+      if (!open.ok) {
+        setLoadState({ kind: "failed", message: open.message });
+        return;
+      }
+      const rows =
+        (spaces.ok
+          ? spaces.data.find((space) => space.id === membership.spaceId)
+              ?.kpiTemplate
+          : undefined) ?? [];
+      const [draft, own] = await Promise.all([
+        reportsApi.draft(open.data.id),
+        reportsApi.myReports(workspace.id, { periodId: open.data.id }),
+      ]);
+      if (!alive) return;
+      if (!draft.ok) {
+        setLoadState({ kind: "failed", message: draft.message });
+        return;
+      }
+
+      // A handoff is consumed once; a second visit is the ordinary form.
+      const handoff = takeHandoff(window.localStorage, membership.id);
+      const target = handoff ? await reportsApi.one(handoff) : null;
+      if (!alive) return;
+      setPeriod(open.data);
+      setOwnSubmitted(
+        own.ok
+          ? own.data.filter((report) => report.submissionStatus !== "draft")
+          : [],
+      );
+
+      if (target?.ok) {
+        setEditTarget(target.data);
+        const copy = readEditCopy(
+          window.localStorage,
+          membership.id,
+          target.data.id,
+        );
+        const startForm = copy
+          ? formFromDraft(copy)
+          : formFromDraft(target.data);
+        setBase(copy ?? target.data);
+        setForm(startForm);
+        setCounts(countsOf(startForm));
+        if (copy) setSave({ kind: "saved", at: null });
+        setLoadState({ kind: "ready" });
+        return;
+      }
+
+      const existing = draft.data;
+      const fresh: ReportDraft = {
+        id: "",
+        periodId: open.data.id,
+        authorMembershipId: membership.id,
+        accomplishments: "",
+        challenges: "",
+        plans: "",
+        kpis: rows.map((field) => ({ ...field, value: null })),
+        attachments: [],
+        taggedMembershipIds: [],
+        location: null,
+        submissionStatus: "draft",
+        reviewStatus: "pending",
+        updatedAt: new Date().toISOString(),
+      };
+      const nextForm = existing ? formFromDraft(existing) : emptyForm(rows);
+      setBase(existing ?? fresh);
+      setForm(nextForm);
+      setCounts(countsOf(nextForm));
+      if (existing) setSave({ kind: "saved", at: existing.updatedAt });
+      setLoadState({ kind: "ready" });
+    };
+    void run();
+    return () => {
+      alive = false;
+    };
+  }, [membership.id, membership.spaceId, reloadTick, workspace.id]);
 
   const persist = useCallback(
-    (next: Form) => {
+    async (next: Form) => {
       if (!base) return;
       const merged = draftFromForm(next, base);
-      const result = editTarget
-        ? writeEditCopy(
-            window.localStorage,
-            membership.id,
-            editTarget.id,
-            merged,
-          )
-        : writeDraft(window.localStorage, key, merged);
-      setBase(merged);
-      setSave(
-        result.ok
-          ? { kind: "saved" }
-          : { kind: "failed", message: result.message },
-      );
+      if (editTarget) {
+        const result = writeEditCopy(
+          window.localStorage,
+          membership.id,
+          editTarget.id,
+          merged,
+        );
+        setBase(merged);
+        setSave(
+          result.ok
+            ? { kind: "saved", at: null }
+            : { kind: "failed", message: result.message },
+        );
+        return;
+      }
+      if (!period) return;
+      /* @info - Saved is said only after the server answered; a failure keeps the text. */
+      const result = await reportsApi.saveDraft(period.id, contentOf(merged));
+      if (!result.ok) {
+        setSave({ kind: "failed", message: result.message });
+        return;
+      }
+      setBase({ ...merged, id: result.data.id });
+      setSave({ kind: "saved", at: result.data.updatedAt });
     },
-    [base, editTarget, key, membership.id],
+    [base, editTarget, membership.id, period],
   );
 
   const flush = useCallback(() => {
@@ -428,7 +490,7 @@ export function SubmitReport() {
       timer.current = null;
     }
     if (pending.current) {
-      persist(pending.current);
+      void persist(pending.current);
       pending.current = null;
     }
   }, [persist]);
@@ -442,7 +504,7 @@ export function SubmitReport() {
         if (timer.current) clearTimeout(timer.current);
         timer.current = setTimeout(() => {
           timer.current = null;
-          persist(next);
+          void persist(next);
           pending.current = null;
         }, debounceMs);
         return next;
@@ -464,22 +526,6 @@ export function SubmitReport() {
     };
   }, [flush]);
 
-  useEffect(() => {
-    const onStorage = (event: StorageEvent) => {
-      if (event.key !== key || !event.newValue) return;
-      try {
-        const other = JSON.parse(event.newValue) as ReportDraft;
-        if (base && Date.parse(other.updatedAt) > Date.parse(base.updatedAt)) {
-          setStaleElsewhere(true);
-        }
-      } catch {
-        /* @info - A malformed value is not worth a message; the save path is untouched. */
-      }
-    };
-    window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
-  }, [base, key]);
-
   const focusFirst = useCallback((field: FieldId) => {
     const selector =
       field === "kpis"
@@ -493,7 +539,7 @@ export function SubmitReport() {
   }, []);
 
   const onSubmit = useCallback(async () => {
-    if (submitting || !base) return;
+    if (submitting || !base || !period) return;
     setBanner(null);
 
     const normalised = normaliseKpiRows(form.rows);
@@ -507,7 +553,7 @@ export function SubmitReport() {
 
     const candidate: ReportDraft = {
       ...draftFromForm(form, base),
-      submissionStatus: submissionStatusFor(SAMPLE_PERIOD, SAMPLE_NOW),
+      submissionStatus: submissionStatusFor(period, new Date().toISOString()),
     };
     const blockers = submitBlockers(candidate);
     if (blockers.length > 0) {
@@ -526,7 +572,7 @@ export function SubmitReport() {
         membership.id,
         editTarget,
         candidate,
-        SAMPLE_NOW,
+        new Date().toISOString(),
       );
       if (!saved.success) {
         setBanner(saved.error.message);
@@ -547,25 +593,26 @@ export function SubmitReport() {
       return;
     }
 
-    const result = await submitReport(
-      window.localStorage,
-      membership.id,
-      candidate,
-    );
-    if (!result.success) {
-      setBanner(result.error.message);
+    /* @info - The pending autosave is dropped: send saves the whole form itself. */
+    if (timer.current) {
+      clearTimeout(timer.current);
+      timer.current = null;
+    }
+    pending.current = null;
+
+    const result = await reportsApi.send(period.id, contentOf(candidate));
+    if (!result.ok) {
+      setBanner(result.message);
       setSubmitting(false);
       return;
     }
 
-    // Only a successful submit clears the draft.
-    clearDraftsFor(window.localStorage, membership.id);
     try {
       window.sessionStorage.setItem(
         SUBMITTED_KEY,
         JSON.stringify({
-          periodLabel: SAMPLE_PERIOD.label,
-          submissionStatus: candidate.submissionStatus,
+          periodLabel: period.label,
+          submissionStatus: result.data.submissionStatus,
           reportId: result.data.id,
         }),
       );
@@ -573,7 +620,16 @@ export function SubmitReport() {
       /* @info - The confirmation is a nicety; blocked storage must not block the route. */
     }
     router.push("/dashboard");
-  }, [base, editTarget, focusFirst, form, membership.id, router, submitting]);
+  }, [
+    base,
+    editTarget,
+    focusFirst,
+    form,
+    membership.id,
+    period,
+    router,
+    submitting,
+  ]);
 
   const setSection =
     (field: keyof Counts) => (html: string, characters: number) => {
@@ -612,10 +668,43 @@ export function SubmitReport() {
     save.kind === "saving"
       ? "Saving"
       : save.kind === "saved"
-        ? "Saved just now"
+        ? save.at
+          ? `Saved at ${timeFormat.format(new Date(save.at))}`
+          : "Saved"
         : save.kind === "failed"
           ? save.message
           : "";
+
+  if (loadState.kind === "loading") {
+    return (
+      <Shell>
+        <StateCard
+          title="Loading your report"
+          body="Checking the open period."
+        />
+      </Shell>
+    );
+  }
+
+  if (loadState.kind === "failed") {
+    return (
+      <Shell>
+        <div>
+          <StateCard
+            title="The report form could not load"
+            body={loadState.message}
+          />
+          <Button
+            type="button"
+            onClick={() => setReloadTick((tick) => tick + 1)}
+            className="mt-4 min-h-11 rounded-xl bg-ink px-3 text-[13px] text-surface"
+          >
+            Try again
+          </Button>
+        </div>
+      </Shell>
+    );
+  }
 
   if (blocked) {
     return (
@@ -633,10 +722,10 @@ export function SubmitReport() {
         <div>
           <StateCard
             title="Your report for this period is in"
-            body={`${SAMPLE_PERIOD.label} was submitted. Open it to see what a reviewer has said.`}
+            body={`${period?.label ?? "This period"} was submitted. Open it to see what a reviewer has said.`}
           />
           <Link
-            href={`/dashboard/reports/${ownSubmitted[0]?.id ?? ""}`}
+            href={`/dashboard/reports/${ownVisible[0]?.id ?? ""}`}
             className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-ink px-3 text-[13px] text-surface"
           >
             Open report
@@ -670,25 +759,18 @@ export function SubmitReport() {
           {editTarget ? "Edit report" : "Submit report"}
         </h1>
         <p className="max-w-[60ch] text-[14px] text-ink/60 leading-[1.6]">
-          {SAMPLE_PERIOD.label} · due{" "}
+          {period?.label} · due{" "}
           {new Intl.DateTimeFormat("en-GB", {
             dateStyle: "medium",
             timeStyle: "short",
             timeZone: workspace.timeZone,
-          }).format(new Date(SAMPLE_PERIOD.dueAt))}{" "}
+          }).format(new Date(period?.dueAt ?? 0))}{" "}
           ({workspace.timeZone}).{" "}
           {editTarget
             ? "Nothing about the Report changes until you save."
             : `${user.name}, your draft saves as you type.`}
         </p>
       </header>
-
-      {staleElsewhere ? (
-        <p className="mt-4 rounded-xl border border-warning/40 bg-warning/10 px-3 py-2 text-[13px] text-ink">
-          This draft was updated in another tab. Reload before you keep typing,
-          or your changes here will be the older copy.
-        </p>
-      ) : null}
 
       {textToCopy ? (
         <div className="mt-3 rounded-xl border border-warning/40 bg-warning/10 px-3 py-2">
@@ -723,7 +805,7 @@ export function SubmitReport() {
           setDrafting(true);
           try {
             const proposal = await requestSuggestion({
-              periodLabel: periodLabel(SAMPLE_PERIOD.id),
+              periodLabel: period?.label ?? "",
               spaceName: membership.space,
             });
             const typed = {
@@ -747,7 +829,7 @@ export function SubmitReport() {
               at: new Date().toISOString(),
               actorMembershipId: membership.id,
               action: "draft.requested",
-              target: SAMPLE_PERIOD.id,
+              target: period?.id ?? "",
               summary: "Drafting requested",
             });
           } catch {
@@ -829,20 +911,9 @@ export function SubmitReport() {
                   key={row.id ?? `${row.name}-${index}`}
                   className="flex flex-wrap items-center gap-2"
                 >
-                  <input
-                    aria-label={`KPI name ${index + 1}`}
-                    value={row.name}
-                    onChange={(event) => {
-                      const rows = form.rows.map((entry, at) =>
-                        at === index
-                          ? { ...entry, name: event.target.value }
-                          : entry,
-                      );
-                      update({ rows });
-                    }}
-                    placeholder="KPI name"
-                    className="min-h-11 w-full min-w-0 rounded-xl border border-transparent bg-surface-muted px-3 text-[13px] text-ink outline-none focus-visible:border-ink/30 sm:w-auto sm:flex-1"
-                  />
+                  <span className="min-h-11 w-full min-w-0 content-center rounded-xl bg-surface-muted px-3 text-[13px] text-ink sm:w-auto sm:flex-1">
+                    {row.name}
+                  </span>
                   <input
                     aria-label={`${row.name || "KPI"} value`}
                     value={row.raw}
@@ -861,20 +932,6 @@ export function SubmitReport() {
                   <span className="w-16 text-[12px] text-ink/60">
                     {row.unit}
                   </span>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={`Remove ${row.name || "KPI row"}`}
-                    onClick={() =>
-                      update({
-                        rows: form.rows.filter((_, at) => at !== index),
-                      })
-                    }
-                    className="size-11 text-ink/45"
-                  >
-                    <HugeiconsIcon icon={Delete02Icon} className="size-4" />
-                  </Button>
                   {problem ? (
                     <p className="w-full text-[12px] text-destructive">
                       {problem.message}
@@ -884,23 +941,6 @@ export function SubmitReport() {
               );
             })}
           </div>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() =>
-              update({
-                rows: [
-                  ...form.rows,
-                  { id: `row-${Date.now()}`, name: "", unit: "count", raw: "" },
-                ],
-              })
-            }
-            className="mt-2 min-h-11 gap-1.5 text-[13px] text-ink/70"
-          >
-            <HugeiconsIcon icon={PlusSignIcon} className="size-3.5" />
-            Add KPI
-          </Button>
         </Card>
 
         <Card title="Attachments">
@@ -1161,8 +1201,12 @@ export function SubmitReport() {
           </output>
           <span className="text-[12px] text-ink/45">
             {
-              SUBMISSION_STATUS[submissionStatusFor(SAMPLE_PERIOD, SAMPLE_NOW)]
-                .label
+              SUBMISSION_STATUS[
+                submissionStatusFor(
+                  period ?? { dueAt: new Date().toISOString() },
+                  new Date().toISOString(),
+                )
+              ].label
             }
           </span>
         </div>

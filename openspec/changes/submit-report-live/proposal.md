@@ -12,7 +12,7 @@ frozen `SAMPLE_PERIOD`. The three client calls it needs (`draft`, `saveDraft`, `
 - `submit-report.tsx` reads the open period from `GET /reporting-periods/current`, loads and saves the
   draft through `GET`/`PATCH /reports/draft`, and submits through `POST /reports/:id/submit`.
 - The local `submitReport` stub and the `writeDraft` path are deleted.
-- Backend `mergeKpis` rejects a KPI name the Space template does not list, with a field error.
+- The KPI card shows the Space template rows only: no Add KPI, rename or Remove (F-20). No backend change.
 - This change finishes the unfinished submit tasks of `reports-live`.
 
 ## Capabilities
@@ -22,5 +22,5 @@ frozen `SAMPLE_PERIOD`. The three client calls it needs (`draft`, `saveDraft`, `
 ## Impact
 
 - FE: `src/components/reports/submit-report.tsx`, `src/lib/reports.ts`, `scripts/reports.test.ts`.
-- BE: `report.service.ts` (`mergeKpis`) and its tests. A request that was silently trimmed now fails with 400.
+- BE: none.
 - Needs fresh-context review (data writes).
