@@ -6,6 +6,7 @@ import {
   Task01Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+import Link from "next/link";
 import { SectionHeading } from "@/components/brand/section-heading";
 import { Reveal } from "@/components/motion/reveal";
 import { Button } from "@/components/ui/button";
@@ -44,7 +45,11 @@ export function HowItWorks() {
           title="Reporting on autopilot, accountability by design"
           description="Every submission follows the same path: draft, structure, review, learn. Reportlee owns the process so your team only owns the work."
           action={
-            <Button className="h-12 rounded-4xl bg-ink px-6 font-medium text-white hover:bg-charcoal">
+            <Button
+              render={<Link href="/signup" />}
+              nativeButton={false}
+              className="h-12 rounded-4xl bg-ink px-6 font-medium text-white hover:bg-charcoal"
+            >
               Get Started
             </Button>
           }
@@ -56,7 +61,11 @@ export function HowItWorks() {
               <Card className="h-full border-0 bg-surface-muted py-8 shadow-none ring-0">
                 <CardContent className="flex flex-col gap-6">
                   <span className="grid size-14 place-items-center rounded-full bg-brand text-white">
-                    <HugeiconsIcon icon={step.icon} strokeWidth={2} className="size-6" />
+                    <HugeiconsIcon
+                      icon={step.icon}
+                      strokeWidth={2}
+                      className="size-6"
+                    />
                   </span>
                   <CardTitle className="font-semibold text-[22px] tracking-[-0.02em]">
                     {step.title}

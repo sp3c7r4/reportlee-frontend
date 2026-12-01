@@ -1,5 +1,10 @@
-import { CheckmarkCircle02Icon, DollarCircleIcon, Tick02Icon } from "@hugeicons/core-free-icons";
+import {
+  CheckmarkCircle02Icon,
+  DollarCircleIcon,
+  Tick02Icon,
+} from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+import Link from "next/link";
 import { SectionHeading } from "@/components/brand/section-heading";
 import { Reveal } from "@/components/motion/reveal";
 import { Button } from "@/components/ui/button";
@@ -13,6 +18,7 @@ const PLANS = [
     price: "Free",
     period: "/forever",
     cta: "Create a workspace",
+    href: "/signup",
     featured: false,
     features: [
       "Up to 10 seats",
@@ -28,6 +34,7 @@ const PLANS = [
     price: "$12",
     period: "/user, month",
     cta: "Create a workspace",
+    href: "/signup",
     featured: true,
     features: [
       "Unlimited seats & Spaces",
@@ -44,6 +51,7 @@ const PLANS = [
     price: "$450",
     period: "/month",
     cta: "Talk to Sales",
+    href: "mailto:hello@reportlee.app?subject=Reportlee%20Enterprise",
     featured: false,
     features: [
       "Everything in Team",
@@ -57,7 +65,10 @@ const PLANS = [
 
 export function Pricing() {
   return (
-    <section id="pricing" className="scroll-mt-28 bg-surface-muted/50 px-6 py-16 sm:py-24">
+    <section
+      id="pricing"
+      className="scroll-mt-28 bg-surface-muted/50 px-6 py-16 sm:py-24"
+    >
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-14">
         <SectionHeading
           align="center"
@@ -75,7 +86,7 @@ export function Pricing() {
                   "h-full gap-0 rounded-3xl py-8 ring-0 transition-transform duration-300",
                   plan.featured
                     ? "bg-ink ring-0"
-                    : "bg-surface-alt hover:-translate-y-0.5 hover:shadow-card"
+                    : "bg-surface-alt hover:-translate-y-0.5 hover:shadow-card",
                 )}
               >
                 <CardContent className="flex h-full flex-col gap-8">
@@ -83,7 +94,7 @@ export function Pricing() {
                     <h3
                       className={cn(
                         "font-semibold text-[24px] tracking-[-0.02em]",
-                        plan.featured ? "text-white" : "text-ink"
+                        plan.featured ? "text-white" : "text-ink",
                       )}
                     >
                       {plan.name}
@@ -91,7 +102,9 @@ export function Pricing() {
                     <p
                       className={cn(
                         "min-h-[3.1rem] max-w-[32ch] text-[15px] leading-[1.5]",
-                        plan.featured ? "text-white/60" : "text-muted-foreground"
+                        plan.featured
+                          ? "text-white/60"
+                          : "text-muted-foreground",
                       )}
                     >
                       {plan.description}
@@ -102,7 +115,7 @@ export function Pricing() {
                     <span
                       className={cn(
                         "font-bold text-[46px] leading-[0.9] tracking-[-0.03em]",
-                        plan.featured ? "text-white" : "text-ink"
+                        plan.featured ? "text-white" : "text-ink",
                       )}
                     >
                       {plan.price}
@@ -110,7 +123,9 @@ export function Pricing() {
                     <span
                       className={cn(
                         "pb-1 text-[16px]",
-                        plan.featured ? "text-white/60" : "text-muted-foreground"
+                        plan.featured
+                          ? "text-white/60"
+                          : "text-muted-foreground",
                       )}
                     >
                       {plan.period}
@@ -118,11 +133,13 @@ export function Pricing() {
                   </div>
 
                   <Button
+                    render={<Link href={plan.href} />}
+                    nativeButton={false}
                     className={cn(
                       "h-12 w-fit rounded-4xl px-6 font-medium text-[15px]",
                       plan.featured
                         ? "bg-brand text-white hover:bg-brand-hover"
-                        : "bg-ink text-white hover:bg-charcoal"
+                        : "bg-ink text-white hover:bg-charcoal",
                     )}
                   >
                     {plan.cta}
@@ -149,7 +166,7 @@ export function Pricing() {
                         <span
                           className={cn(
                             "text-[15px] leading-[1.4]",
-                            plan.featured ? "text-white/85" : "text-ink/80"
+                            plan.featured ? "text-white/85" : "text-ink/80",
                           )}
                         >
                           {feature}
@@ -169,7 +186,8 @@ export function Pricing() {
             strokeWidth={2}
             className="size-4 text-brand"
           />
-          Every plan includes encrypted traffic, single-use OTPs, and org-scoped data isolation.
+          Every plan includes encrypted traffic, single-use OTPs, and org-scoped
+          data isolation.
         </p>
       </div>
     </section>

@@ -133,6 +133,18 @@ export function SignupForm() {
         />
       </div>
 
+      <p className="text-[12.5px] text-muted-foreground leading-[1.6]">
+        By creating an account you agree to the{" "}
+        <Link href="/terms" className="underline underline-offset-4">
+          Terms of Service
+        </Link>{" "}
+        and the{" "}
+        <Link href="/privacy" className="underline underline-offset-4">
+          Privacy Policy
+        </Link>
+        .
+      </p>
+
       <AuthSubmit
         label="Create account"
         pendingLabel="Creating account"

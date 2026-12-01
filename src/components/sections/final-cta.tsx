@@ -1,5 +1,6 @@
 import { ArrowUpRight01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+import Link from "next/link";
 import { Mosaic } from "@/components/brand/mosaic";
 import { Reveal } from "@/components/motion/reveal";
 import { SplitHeadline } from "@/components/motion/split-headline";
@@ -17,8 +18,15 @@ export function FinalCta() {
             className="max-w-[13ch] text-balance font-bold text-[36px] leading-[1.04] tracking-[-0.03em] sm:text-[54px] lg:text-[76px]"
           />
 
-          <Reveal delay={0.12} className="self-end lg:absolute lg:right-0 lg:bottom-0">
+          <Reveal
+            delay={0.12}
+            className="self-end lg:absolute lg:right-0 lg:bottom-0"
+          >
             <Button
+              render={
+                <Link href="mailto:hello@reportlee.app?subject=Reportlee%20demo" />
+              }
+              nativeButton={false}
               size="icon-lg"
               aria-label="Request a demo"
               className="group/cta grid size-20 place-items-center rounded-full bg-brand text-white transition-transform duration-300 hover:scale-105 hover:bg-brand-hover sm:size-28 lg:size-40"

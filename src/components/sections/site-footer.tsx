@@ -8,15 +8,12 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Logo } from "@/components/brand/logo";
 import { Separator } from "@/components/ui/separator";
 
+/* @info - Only pages that exist are linked. The rest of the old footer (company, careers, blog,
+   docs, status, changelog, security, data processing, cookies) pointed at 404s. */
 const COLUMNS = [
   {
     title: "About",
-    links: [
-      { label: "Company", href: "/company" },
-      { label: "Careers", href: "/careers" },
-      { label: "Blog", href: "/blog" },
-      { label: "Contact", href: "/contact" },
-    ],
+    links: [{ label: "Contact", href: "mailto:hello@reportlee.app" }],
   },
   {
     title: "Product",
@@ -25,52 +22,39 @@ const COLUMNS = [
       { label: "Pricing", href: "#pricing" },
       { label: "AI Assistant", href: "#features" },
       { label: "How It Works", href: "#how-it-works" },
-      { label: "Changelog", href: "/changelog" },
     ],
   },
   {
     title: "Resources",
-    links: [
-      { label: "Documentation", href: "/docs" },
-      { label: "Reporting Guide", href: "/docs/reporting" },
-      { label: "Help Center", href: "#faq" },
-      { label: "Status", href: "/status" },
-    ],
+    links: [{ label: "Help Center", href: "#faq" }],
   },
   {
     title: "Legal",
     links: [
       { label: "Privacy Policy", href: "/privacy" },
       { label: "Terms of Service", href: "/terms" },
-      { label: "Security", href: "/security" },
-      { label: "Data Processing", href: "/dpa" },
-      { label: "Cookies", href: "/cookies" },
-    ],
-  },
-  {
-    title: "Help Center",
-    links: [
-      { label: "Getting Started", href: "/docs/getting-started" },
-      { label: "Submit a Report", href: "/docs/reports" },
-      { label: "Invite Members", href: "/docs/members" },
-      { label: "Billing & Plans", href: "/docs/billing" },
-      { label: "Contact Support", href: "/contact" },
     ],
   },
 ];
 
 const SOCIALS = [
   { label: "X", icon: NewTwitterIcon, href: "https://x.com/reportlee" },
-  { label: "LinkedIn", icon: Linkedin01Icon, href: "https://linkedin.com/company/reportlee" },
+  {
+    label: "LinkedIn",
+    icon: Linkedin01Icon,
+    href: "https://linkedin.com/company/reportlee",
+  },
   { label: "GitHub", icon: GithubIcon, href: "https://github.com/reportlee" },
-  { label: "Dribbble", icon: DribbbleIcon, href: "https://dribbble.com/reportlee" },
+  {
+    label: "Dribbble",
+    icon: DribbbleIcon,
+    href: "https://dribbble.com/reportlee",
+  },
 ];
 
 const LEGAL_LINKS = [
   { label: "Privacy Policy", href: "/privacy" },
   { label: "Terms", href: "/terms" },
-  { label: "Security", href: "/security" },
-  { label: "Status", href: "/status" },
 ];
 
 export function SiteFooter() {
@@ -81,8 +65,8 @@ export function SiteFooter() {
           <div className="flex flex-col gap-5">
             <Logo />
             <p className="max-w-xs text-[13.5px] text-muted-foreground leading-[1.6]">
-              AI-native reporting and accountability for organizations that need to see the work
-              clearly.
+              AI-native reporting and accountability for organizations that need
+              to see the work clearly.
             </p>
             <a
               href="mailto:hello@reportlee.app"
@@ -95,7 +79,9 @@ export function SiteFooter() {
           <nav className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 lg:grid-cols-5">
             {COLUMNS.map((column) => (
               <div key={column.title} className="flex flex-col gap-4">
-                <h3 className="font-medium text-[13px] text-ink">{column.title}</h3>
+                <h3 className="font-medium text-[13px] text-ink">
+                  {column.title}
+                </h3>
                 <ul className="flex flex-col gap-2.5">
                   {column.links.map((link) => (
                     <li key={link.label}>
@@ -135,14 +121,6 @@ export function SiteFooter() {
           </div>
 
           <div className="flex items-center gap-6">
-            <span className="flex items-center gap-2 rounded-4xl border border-hairline bg-surface-alt px-3 py-1.5">
-              <span className="relative flex size-2">
-                <span className="absolute inline-flex size-2 animate-status-pulse rounded-full bg-success" />
-                <span className="relative inline-flex size-2 rounded-full bg-success" />
-              </span>
-              <span className="font-medium text-[11.5px] text-ink/70">System Operational</span>
-            </span>
-
             <ul className="flex items-center gap-1.5">
               {SOCIALS.map((social) => (
                 <li key={social.label}>
@@ -151,7 +129,11 @@ export function SiteFooter() {
                     aria-label={social.label}
                     className="grid size-9 place-items-center rounded-4xl border border-hairline text-ink/55 transition-colors hover:border-brand/40 hover:bg-brand-soft hover:text-brand"
                   >
-                    <HugeiconsIcon icon={social.icon} strokeWidth={1.8} className="size-4" />
+                    <HugeiconsIcon
+                      icon={social.icon}
+                      strokeWidth={1.8}
+                      className="size-4"
+                    />
                   </a>
                 </li>
               ))}

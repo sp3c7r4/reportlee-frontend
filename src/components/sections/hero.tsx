@@ -1,7 +1,11 @@
 "use client";
 
-import { CheckmarkCircle02Icon, PlayIcon, SparklesIcon } from "@hugeicons/core-free-icons";
+import {
+  CheckmarkCircle02Icon,
+  SparklesIcon,
+} from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+import Link from "next/link";
 import { useRef } from "react";
 import { Mosaic } from "@/components/brand/mosaic";
 import { Button } from "@/components/ui/button";
@@ -11,7 +15,11 @@ import { gsap, MOTION_OK, useGSAP } from "@/lib/gsap";
 function InlineMark({ icon }: { icon: typeof SparklesIcon }) {
   return (
     <span className="mx-[0.12em] inline-grid size-[0.86em] translate-y-[0.06em] place-items-center rounded-[0.26em] bg-brand align-middle sm:size-[0.9em]">
-      <HugeiconsIcon icon={icon} strokeWidth={2.4} className="size-[0.46em] text-white" />
+      <HugeiconsIcon
+        icon={icon}
+        strokeWidth={2.4}
+        className="size-[0.46em] text-white"
+      />
     </span>
   );
 }
@@ -50,8 +58,13 @@ export function Hero() {
         timeline.fromTo(
           "[data-mosaic-tile]",
           { opacity: 0, scale: 0.92, transformOrigin: "50% 50%" },
-          { opacity: 1, scale: 1, duration: 0.62, stagger: { each: 0.011, from: "random" } },
-          0
+          {
+            opacity: 1,
+            scale: 1,
+            duration: 0.62,
+            stagger: { each: 0.011, from: "random" },
+          },
+          0,
         );
 
         /* 2. the badge, then the headline rising out of its lines */
@@ -59,13 +72,13 @@ export function Hero() {
           "[data-hero-badge]",
           { y: 14, opacity: 0 },
           { y: 0, opacity: 1, duration: 0.6 },
-          0.06
+          0.06,
         );
         timeline.fromTo(
           "[data-hero-line]",
           { yPercent: 110 },
           { yPercent: 0, duration: 0.95, stagger: 0.09 },
-          0.2
+          0.2,
         );
 
         /* 3. the swoosh draws under the keyword */
@@ -76,7 +89,7 @@ export function Hero() {
             swoosh,
             { strokeDasharray: length, strokeDashoffset: length },
             { strokeDashoffset: 0, duration: 0.65, ease: "power2.inOut" },
-            0.78
+            0.78,
           );
         }
 
@@ -85,7 +98,7 @@ export function Hero() {
           "[data-hero-rest]",
           { y: 18, opacity: 0 },
           { y: 0, opacity: 1, duration: 0.62, stagger: 0.07 },
-          0.88
+          0.88,
         );
 
         /* 5. the grid keeps drifting as the page scrolls away */
@@ -103,7 +116,7 @@ export function Hero() {
 
       return () => mm.revert();
     },
-    { scope: ref }
+    { scope: ref },
   );
 
   return (
@@ -120,7 +133,11 @@ export function Hero() {
           className="inline-flex items-center gap-2 rounded-4xl bg-surface-alt/90 py-1.5 pr-3.5 pl-1.5 shadow-card sm:gap-2.5 sm:py-2 sm:pr-4 sm:pl-2"
         >
           <span className="grid size-5.5 place-items-center rounded-full bg-brand sm:size-6">
-            <HugeiconsIcon icon={SparklesIcon} strokeWidth={2.4} className="size-3 text-white" />
+            <HugeiconsIcon
+              icon={SparklesIcon}
+              strokeWidth={2.4}
+              className="size-3 text-white"
+            />
           </span>
           <span className="font-medium text-[12.5px] text-ink sm:text-[13.5px]">
             AI In Every Report
@@ -150,25 +167,30 @@ export function Hero() {
           data-hero-rest
           className="max-w-[33ch] text-[15px] text-muted-foreground leading-[1.6] sm:max-w-[520px] sm:text-[16px]"
         >
-          One workspace to draft, review, and track every report, on the schedule your organization
-          runs.
+          One workspace to draft, review, and track every report, on the
+          schedule your organization runs.
         </p>
 
         <div
           data-hero-rest
           className="mt-2 flex w-full flex-col items-stretch gap-2.5 sm:mt-4 sm:w-auto sm:flex-row sm:items-center sm:gap-3"
         >
-          <Button className="h-[52px] w-full rounded-4xl bg-brand px-7 font-medium text-[15px] text-white transition-colors hover:bg-brand-hover sm:h-12 sm:w-auto">
+          <Button
+            render={
+              <Link href="mailto:hello@reportlee.app?subject=Reportlee%20demo" />
+            }
+            nativeButton={false}
+            className="h-[52px] w-full rounded-4xl bg-brand px-7 font-medium text-[15px] text-white transition-colors hover:bg-brand-hover sm:h-12 sm:w-auto"
+          >
             Request A Demo
           </Button>
           <Button
+            render={<Link href="/signup" />}
+            nativeButton={false}
             variant="outline"
-            className="h-[52px] w-full justify-center gap-2.5 rounded-4xl border-hairline bg-surface-alt pr-5 pl-1.5 font-medium text-[15px] text-ink transition-colors hover:bg-surface-muted sm:h-12 sm:w-auto"
+            className="h-[52px] w-full justify-center rounded-4xl border-hairline bg-surface-alt px-7 font-medium text-[15px] text-ink transition-colors hover:bg-surface-muted sm:h-12 sm:w-auto"
           >
-            <span className="grid size-9 place-items-center rounded-full bg-ink">
-              <HugeiconsIcon icon={PlayIcon} strokeWidth={2.4} className="size-3.5 text-white" />
-            </span>
-            Watch Demo
+            Create a workspace
           </Button>
         </div>
       </div>

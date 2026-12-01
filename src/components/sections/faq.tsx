@@ -7,7 +7,6 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { Button } from "@/components/ui/button";
 
 const FAQS = [
   {
@@ -59,9 +58,6 @@ export function Faq() {
             title="Your questions, answered"
             description="Everything on reporting workflows, data isolation, and the AI assistant. Still unsure? Our team replies within a business day."
           />
-          <Button className="h-11 w-fit rounded-4xl bg-ink px-6 font-medium text-white hover:bg-charcoal">
-            See All FAQs
-          </Button>
         </div>
 
         <Reveal>
