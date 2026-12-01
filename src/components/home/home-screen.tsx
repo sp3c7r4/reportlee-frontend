@@ -93,13 +93,14 @@ export function HomeScreen() {
       const mine = own.ok ? own.data : [];
       const others: ReviewReportDto[] = review.ok ? review.data : [];
       const seen = new Set(mine.map((report) => report.id));
-      setReports([...mine, ...others.filter((row) => !seen.has(row.id))]);
       setHasDraft(
         readDraft(
           window.localStorage,
           draftKey(membership.id, openPeriod.data.id),
         ) !== null,
       );
+      /* @info - Last, because the screen draws only once the reports are here (see `home`). */
+      setReports([...mine, ...others.filter((row) => !seen.has(row.id))]);
     })();
     return () => {
       live = false;
@@ -120,7 +121,9 @@ export function HomeScreen() {
 
   const home = useMemo(
     () =>
-      period === null
+      /* @info - Not before the reports arrive: computed from nothing, the summary tells every
+         person to submit and lists everyone as not submitted, for as long as the calls take. */
+      period === null || reports === null
         ? null
         : homeFor({
             viewer,

@@ -8,7 +8,7 @@ import { gate, mergeDraft, sanitizeSuggestion } from "../src/lib/drafting.ts";
 test("a Starter Workspace cannot draft, and is told why", () => {
   const blocked = gate({ plan: "starter", aiEnabled: true });
   assert.equal(blocked.allowed, false);
-  assert.match(blocked.reason ?? "", /Team/);
+  assert.match(blocked.reason ?? "", /not on this plan/i);
 });
 
 test("the switch off also blocks drafting", () => {

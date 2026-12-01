@@ -364,7 +364,7 @@ export function ReportView({ reportId }: { reportId: string }) {
               ).map(([title, html]) => (
                 <section key={title}>
                   <h2 className="font-medium text-[14px] text-ink">{title}</h2>
-                  <p className="mt-1.5 whitespace-pre-line text-[14px] text-ink/75 leading-[1.7]">
+                  <p className="mt-1.5 whitespace-pre-line text-[14px] text-ink/75 leading-[1.7] [overflow-wrap:anywhere]">
                     {htmlToLines(html) || "Not provided."}
                   </p>
                 </section>

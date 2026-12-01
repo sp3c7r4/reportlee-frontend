@@ -15,8 +15,7 @@ export function gate(input: { plan: Plan; aiEnabled: boolean }): DraftingGate {
   if (!entitled) {
     return {
       allowed: false,
-      reason:
-        "Team includes AI drafting. This Workspace keeps the manual form.",
+      reason: "Not on this plan.",
     };
   }
   if (!input.aiEnabled) {

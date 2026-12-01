@@ -36,7 +36,7 @@ function dateIn(iso: string, timeZone: string): string {
 
 /** Settings is an Admin surface. A Head reaching it is told why they cannot use it. */
 export function SettingsScreen() {
-  const { membership, workspace, user } = useShell();
+  const { membership, workspace } = useShell();
   const isAdmin = membership.role === "admin";
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -120,8 +120,8 @@ export function SettingsScreen() {
           Settings
         </h1>
         <p className="mt-2 text-[13px] text-ink/60">
-          Workspace settings belong to an Admin. Ask {user.name.split(" ")[0]}'s
-          Workspace Admin if something needs changing.
+          Workspace settings belong to an Admin. Ask your Workspace Admin if
+          something needs changing.
         </p>
       </div>
     );

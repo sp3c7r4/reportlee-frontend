@@ -116,6 +116,8 @@ export function MembersScreen() {
     space: membership.space,
   };
   const rules = inviteRules(viewer);
+  /* @info - Staff have no roster to read; the server refuses them. Say so instead of drawing empty totals. */
+  const noAccess = membership.role === "staff";
 
   const [members, setMembers] = useState<RosterMember[]>([]);
   const [invitations, setInvitations] = useState<Invitation[]>([]);
@@ -157,8 +159,8 @@ export function MembersScreen() {
   }, [workspace.id]);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    if (!noAccess) void load();
+  }, [load, noAccess]);
 
   /** A write, then the list it changed. The server decides the result. */
   async function write(
@@ -198,6 +200,20 @@ export function MembersScreen() {
     const invites = filter === "all" || filter === "invited" ? invitations : [];
     return { people, invites };
   }, [filter, invitations, members]);
+
+  if (noAccess) {
+    return (
+      <DataPage>
+        <h1 className="font-bold text-[24px] text-ink tracking-[-0.03em]">
+          Members
+        </h1>
+        <p className="mt-2 max-w-[60ch] text-[13px] text-ink/60 leading-[1.6]">
+          Members belong to Admins and Heads of Space. Ask your Workspace Admin
+          if you need to see or change who is in the Workspace.
+        </p>
+      </DataPage>
+    );
+  }
 
   return (
     <DataPage>
