@@ -105,7 +105,7 @@ export function primaryAction(
     return {
       kind: "none",
       label: null,
-      reason: "Decisions arrive with review. Nothing here changes this Report.",
+      reason: "You decide on this Report from the Review queue. Reading it here changes nothing.",
     };
   }
   if (context.workspaceReadOnly) {

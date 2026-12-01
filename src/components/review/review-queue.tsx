@@ -154,16 +154,28 @@ export function ReviewQueue() {
     });
 
   /**
-   * A decision is the server's to record. Until `review-decisions` lands the buttons say so
-   * rather than writing a decision to this browser and calling the author notified.
+   * @info - A decision is the server's to record. The row changes only after the server answered
+   * 200, and a refusal is shown in the server's own words.
    */
-  const decide = (report: ReviewRow, decision: Decision, reason: string) => {
-    void report;
-    void decision;
-    void reason;
-    setNotice(
-      "Decisions are not recorded yet: they arrive with the review-decisions change. Nothing was saved.",
+  const decide = async (
+    report: ReviewRow,
+    decision: Decision,
+    reason: string,
+  ): Promise<string | null> => {
+    if (decision === "reopen") return "Reopening is not available yet.";
+    const result = await reportsApi.review(report.id, {
+      decision: decision === "approve" ? "approved" : "changes_requested",
+      ...(reason.trim() ? { comment: reason.trim() } : {}),
+    });
+    if (!result.ok) return result.message;
+    setReports((current) =>
+      current.map((row) =>
+        row.id === report.id
+          ? { ...row, reviewStatus: result.data.reviewStatus }
+          : row,
+      ),
     );
+    return null;
   };
 
   const bulkRows = queue.filter(
@@ -298,27 +310,30 @@ export function ReviewQueue() {
                   {REPORT_STATUS[report.reviewStatus].label}
                 </p>
                 <div className="flex flex-wrap items-center gap-1 sm:justify-end">
-                  <DecisionButton
-                    allowed={allowed}
-                    tone="success"
-                    onClick={() => setDeciding({ report, decision: "approve" })}
-                  >
-                    Approve
-                  </DecisionButton>
-                  <DecisionButton
-                    allowed={allowed}
-                    tone="danger"
-                    onClick={() => setDeciding({ report, decision: "reject" })}
-                  >
-                    Reject
-                  </DecisionButton>
-                  <DecisionButton
-                    allowed={allowed}
-                    tone="notice"
-                    onClick={() => setDeciding({ report, decision: "reopen" })}
-                  >
-                    Reopen
-                  </DecisionButton>
+                  {report.reviewStatus === "pending" ? (
+                    <>
+                      <DecisionButton
+                        allowed={allowed}
+                        tone="success"
+                        onClick={() =>
+                          setDeciding({ report, decision: "approve" })
+                        }
+                      >
+                        Approve
+                      </DecisionButton>
+                      <DecisionButton
+                        allowed={allowed}
+                        tone="danger"
+                        onClick={() =>
+                          setDeciding({ report, decision: "reject" })
+                        }
+                      >
+                        Request changes
+                      </DecisionButton>
+                    </>
+                  ) : (
+                    <span className="text-[11.5px] text-ink/45">Decided</span>
+                  )}
                 </div>
                 {allowed.allowed ? null : (
                   <p className="text-[11.5px] text-ink/45 sm:col-start-2 sm:col-span-3">
@@ -369,10 +384,18 @@ export function ReviewQueue() {
       <DecisionDialog
         target={deciding}
         onClose={() => setDeciding(null)}
-        onConfirm={(decision, reason) => {
-          if (deciding) decide(deciding.report, decision, reason);
+        onConfirm={async (decision, reason) => {
+          if (!deciding) return null;
+          const refusal = await decide(deciding.report, decision, reason);
+          if (refusal) return refusal;
+          setNotice(
+            decision === "approve"
+              ? "Approved. The author has been told."
+              : "Changes requested. The author has been told.",
+          );
           setDeciding(null);
           setSelected([]);
+          return null;
         }}
       />
 
@@ -397,8 +420,20 @@ export function ReviewQueue() {
               Cancel
             </Button>
             <Button
-              onClick={() => {
-                bulkRows.forEach((report) => decide(report, "approve", ""));
+              onClick={async () => {
+                /* @info - One call per report, in order. A refusal for one does not stop the rest. */
+                let approved = 0;
+                const refused: string[] = [];
+                for (const report of bulkRows) {
+                  const refusal = await decide(report, "approve", "");
+                  if (refusal) refused.push(refusal);
+                  else approved += 1;
+                }
+                setNotice(
+                  refused.length === 0
+                    ? `Approved ${approved}. Each author has been told.`
+                    : `Approved ${approved}. ${refused.length} could not be approved: ${refused[0]}`,
+                );
                 setBulk(null);
                 setSelected([]);
               }}
@@ -453,15 +488,17 @@ function DecisionDialog({
 }: {
   target: { report: ReviewRow; decision: Decision } | null;
   onClose: () => void;
-  onConfirm: (decision: Decision, reason: string) => void;
+  onConfirm: (decision: Decision, reason: string) => Promise<string | null>;
 }) {
   const [reason, setReason] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
+    void target;
     setReason("");
     setProblem(null);
-  }, []);
+  }, [target]);
 
   const decision = target?.decision ?? "approve";
 
@@ -496,7 +533,9 @@ function DecisionDialog({
         ) : null}
 
         {problem ? (
-          <p className="text-[12.5px] text-destructive">{problem}</p>
+          <p role="alert" className="text-[12.5px] text-destructive">
+            {problem}
+          </p>
         ) : null}
 
         <DialogFooter>
@@ -508,13 +547,17 @@ function DecisionDialog({
             Cancel
           </Button>
           <Button
-            onClick={() => {
+            disabled={busy}
+            onClick={async () => {
               const blocked = decisionBlocked(decision, reason);
               if (blocked) {
                 setProblem(blocked);
                 return;
               }
-              onConfirm(decision, reason);
+              setBusy(true);
+              const refusal = await onConfirm(decision, reason);
+              setBusy(false);
+              if (refusal) setProblem(refusal);
             }}
             className="min-h-11 gap-1.5 rounded-md bg-ink px-3 text-[12.5px] text-surface"
           >

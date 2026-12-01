@@ -29,3 +29,8 @@ Only a reviewer in scope MUST be able to decide, once, on a pending report that 
 
 - **WHEN** a reviewer decides on their own report
 - **THEN** the server refuses
+
+#### Scenario: An Admin who is not the reviewer
+
+- **WHEN** an Admin tries to decide on a report from a Space that has a Head
+- **THEN** the server refuses with 403, because reading a report is not reviewing it

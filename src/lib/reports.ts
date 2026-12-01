@@ -472,6 +472,15 @@ export const createReports = (client: typeof api) => {
 
     one: (reportId: string) => client.get<Report>(`/reports/${reportId}`),
 
+    /**
+     * `POST /reports/:id/review`. The server decides who may and records it once; the comment
+     * is the reason, required for a change request.
+     */
+    review: (
+      reportId: string,
+      input: { decision: "approved" | "changes_requested"; comment?: string },
+    ) => client.post<Report>(`/reports/${reportId}/review`, input),
+
     /** `GET /workspaces/:wsId/reports`: what the caller may review, scoped by role. */
     reviewList: async (
       workspaceId: string,

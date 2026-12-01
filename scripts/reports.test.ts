@@ -212,3 +212,49 @@ test("an empty draft comes back as null, not as a failure", async () => {
   );
   assert.deepEqual(await reports.draft("9"), { ok: true, data: null });
 });
+
+test("a decision posts the decision and the reason to the report's review route", async () => {
+  const calls: Call[] = [];
+  const reports = createReports(
+    clientFor(
+      {
+        "POST /reports/41/review": {
+          ok: true,
+          data: { id: "41", reviewStatus: "rejected" },
+        },
+      },
+      calls,
+    ),
+  );
+  const result = await reports.review("41", {
+    decision: "changes_requested",
+    comment: "Add the numbers.",
+  });
+  assert.equal(result.ok, true);
+  assert.deepEqual(calls[0], {
+    method: "POST",
+    path: "/reports/41/review",
+    body: { decision: "changes_requested", comment: "Add the numbers." },
+  });
+});
+
+test("an approval sends no comment key, and a refusal passes the message through", async () => {
+  const calls: Call[] = [];
+  const reports = createReports(
+    clientFor(
+      {
+        "POST /reports/41/review": {
+          ok: false,
+          message: "This report already has a decision.",
+        },
+      },
+      calls,
+    ),
+  );
+  const result = await reports.review("41", { decision: "approved" });
+  assert.deepEqual(result, {
+    ok: false,
+    message: "This report already has a decision.",
+  });
+  assert.deepEqual(calls[0]?.body, { decision: "approved" });
+});
