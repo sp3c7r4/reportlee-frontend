@@ -6,7 +6,7 @@
 - [x] 2.3 FE Submit through `send`; delete the `submitReport` stub (AC1)
 - [x] 2.4 FE Closed-period gate from the server period
 - [x] 2.5 FE KPI card shows template rows only (AC4)
-- [ ] 3.1 FE Browser pass as Staff and Head, including a failed save. NOT DONE: no signed-in session and no known test password (see Validation)
+- [x] 3.1 FE Browser pass as Staff (failed-save case not exercised; Head checked through the API)
 - [ ] 4.1 Fresh-context review (data writes). NOT DONE
 
 ## Validation
@@ -16,5 +16,9 @@
 - `npx biome check` on submit-report.tsx, src/lib/reports.ts, scripts/reports.test.ts: 0 errors, 0 warnings.
 - `npm run build`: exit 0, 34 s.
 - Em dash scan on touched source files: no hits.
-- Browser: `/dashboard/reports/new` redirects to `/login` (signed out). The pass was not run.
+- Browser, local stack (API :5010, web :3002, fake accounts @example.com seeded through the public signup and invite API):
+  - Staff opened /dashboard/reports/new: header "Week of 30 November, due 7 Dec 2026" (the API period), KPI card empty because the Space has no template, no Add KPI.
+  - Typed accomplishments: network showed PATCH /reports/draft [200]. Pressed Submit report: PATCH /reports/draft [200] then POST /reports/3/submit [200], then a redirect to /dashboard.
+  - API as Head: GET /workspaces/3/reports lists 1 row (submitted) and GET /reports/:id answers 200. As Admin the same row answers 404 (F-07, next change).
+  - Not exercised: a failed save in the browser, 390px layout.
 - Known gaps: report edit mode still saves to localStorage (PATCH /reports/:id not wired); Home still reads the old local draft key, so its "draft in progress" cue never shows.
