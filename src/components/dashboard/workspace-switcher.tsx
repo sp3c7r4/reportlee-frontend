@@ -7,6 +7,7 @@ import {
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useState } from "react";
+import { memberCountLabel } from "@/lib/frame";
 import { cn } from "@/lib/utils";
 import { CreateWorkspaceDialog } from "./create-workspace-dialog";
 import { useShell } from "./shell-context";
@@ -54,7 +55,7 @@ export function WorkspaceSwitcher({
             {current.name}
           </span>
           <span className="block text-[12px] text-ink/60">
-            {current.memberCount} members
+            {memberCountLabel(current.memberCount)}
           </span>
         </span>
         <HugeiconsIcon
@@ -91,7 +92,7 @@ export function WorkspaceSwitcher({
                 <span className="min-w-0 flex-1">
                   <span className="block truncate">{workspace.name}</span>
                   <span className="block text-[12px] text-ink/60">
-                    {workspace.memberCount} members
+                    {memberCountLabel(workspace.memberCount)}
                     {option.space ? ` · ${option.space}` : null}
                   </span>
                 </span>

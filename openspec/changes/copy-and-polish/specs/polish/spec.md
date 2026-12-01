@@ -34,11 +34,3 @@ A validation error MUST be keyed by the field that caused it.
 - **WHEN** a request body carries an unrecognised key
 - **THEN** the error is keyed by that key, not by an empty string
 
-### Requirement: Onboarding can invite a Head
-
-The onboarding invite step MUST offer the Head role with a Space.
-
-#### Scenario: Head with a Space
-
-- **WHEN** the Admin picks Head in the invite step
-- **THEN** a Space picker appears and the invitation carries the Space

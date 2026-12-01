@@ -147,9 +147,8 @@ export function MembersScreen() {
       setLoadError(invites.message);
       return;
     }
-    const now = Date.now();
     setMembers(roster.data.map(toRosterMember));
-    setInvitations(invites.data.map((row) => toInvitation(row, now)));
+    setInvitations(invites.data.map((row) => toInvitation(row)));
     setLoadError(null);
     /* The Space list is only needed by the move dialog, so a failure there does not
      * block the roster: the dialog simply has nothing to offer. */
@@ -437,7 +436,7 @@ export function MembersScreen() {
                       <p className="truncate text-[11.5px] text-ink/50">
                         {invitation.expired
                           ? "Invitation expired"
-                          : "Invited, 7 day window"}
+                          : "Invitation sent"}
                         {" · "}
                         {invitation.space ?? "No Space"}
                       </p>
@@ -769,7 +768,7 @@ export function SpacesScreen() {
           </h1>
           <p className="mt-1 text-[13px] text-ink/60">
             Each Space reports on its own. A Space with no Head sends its
-            Reports to Admins.
+            Reports to Admins. A Workspace can have up to 50 Spaces.
           </p>
         </div>
         <Button

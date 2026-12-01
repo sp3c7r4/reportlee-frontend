@@ -4,9 +4,9 @@ import { SAMPLE_NOW } from "../src/data/reports.ts";
 import {
   activeBanner,
   aiSwitch,
+  BANNER_ORDER,
   scheduleProblem,
   scheduleSummary,
-  BANNER_ORDER,
 } from "../src/lib/settings.ts";
 
 /* @info - Workspace settings: one banner at a time, a schedule that names its timezone,
@@ -148,7 +148,7 @@ test("the AI switch applies at once and is gated by the plan and the switch", ()
   assert.equal(aiSwitch({ plan: "starter", aiEnabled: true }).allowed, false);
   assert.match(
     aiSwitch({ plan: "starter", aiEnabled: true }).reason ?? "",
-    /Team/,
+    /not on this plan/i,
   );
   assert.equal(aiSwitch({ plan: "team", aiEnabled: false }).allowed, false);
   assert.match(

@@ -10,8 +10,8 @@
 
 ## Backend
 
-- F-26: the Zod error mapper keys an `unrecognized_keys` issue by the key name. Response shape is unchanged (`error` map), only the key changes.
-- F-31: a comment and message listing the allowed folders. No route change.
+- F-26: `ZodEngine` reports each key of an `unrecognized_keys` issue under its own name. The error body is the same map of field to message; only the key changes. Every strict body benefits (spaces, invitations, schedule uses its own helper).
+- F-31: the folder error reads "Unknown upload folder. Use documents or images." The allowlist itself is unchanged.
 
 ## Data
 
@@ -19,8 +19,8 @@ No migration.
 
 ## Frontend
 
-- Files: `shell.tsx`, `assistant-screen.tsx`, `invite-step.tsx`, `submit-report.tsx`, `src/lib/members.ts`, spaces screen.
-- Types: `InvitationDto.expired`.
+- Files: `workspace-switcher.tsx` and `src/lib/frame.ts` (`memberCountLabel`), `src/lib/settings.ts` (`aiSwitch` reason), `src/lib/members.ts` and `people-screens.tsx` (invitation `expired`), the Spaces screen copy.
+- Types: `InvitationDto.expired?: boolean` replaces `expiresAt`.
 
 ## Rejected
 
@@ -34,5 +34,5 @@ Backend mapper with test, frontend copy and types, `AGENTS.md`.
 
 - AC1 "1 member" renders.
 - AC2 `{name, extra}` returns an error keyed `extra`.
-- AC3 Head can be invited from onboarding with a Space.
-- AC4 `AGENTS.md` names `frontend/` and `backend/` and no longer says the backend does not exist.
+- AC3 Not done: Head in onboarding (see proposal).
+- AC4 The root `AGENTS.md` names `frontend/` and `backend/`, says the backend exists, and lists the three role vocabularies. A copy of the file as it was is kept by the person who made the change.

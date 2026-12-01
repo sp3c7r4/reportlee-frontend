@@ -31,7 +31,8 @@ export type InvitationDto = {
   space: string | null;
   spaceId: string | null;
   sentAt: string;
-  expiresAt?: string;
+  /** The server's word on whether the invitation has run out. */
+  expired?: boolean;
   /** Present on the create response only: the link the API would email. */
   inviteUrl?: string;
 };
@@ -172,14 +173,12 @@ export const toSpaceSummary = (dto: SpaceSummaryDto): SpaceSummary => ({
  * An invitation. `expired` is computed here rather than by the screen, so two screens
  * cannot disagree about whether the same row has run out.
  */
-export const toInvitation = (dto: InvitationDto, now: number): Invitation => ({
+export const toInvitation = (dto: InvitationDto): Invitation => ({
   id: dto.id,
   email: dto.email,
   role: dto.role,
   space: dto.space,
   sentAt: dto.sentAt,
   invitedByMembershipId: "",
-  expired: dto.expiresAt
-    ? new Date(dto.expiresAt).getTime() <= now
-    : Date.now() - new Date(dto.sentAt).getTime() > 7 * 24 * 60 * 60 * 1000,
+  expired: dto.expired === true,
 });

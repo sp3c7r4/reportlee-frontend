@@ -131,12 +131,11 @@ export function aiSwitch(input: {
   plan: Plan;
   aiEnabled: boolean;
 }): AiSwitchState {
-  const minPlan: Plan = "team";
   const entitled = input.plan === "team" || input.plan === "enterprise";
   if (!entitled) {
     return {
       allowed: false,
-      reason: `${minPlan === "team" ? "Team" : minPlan} includes the Assistant and AI drafting.`,
+      reason: "Not on this plan.",
     };
   }
   if (!input.aiEnabled) {

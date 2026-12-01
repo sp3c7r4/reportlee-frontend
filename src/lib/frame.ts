@@ -93,3 +93,7 @@ export function frameState(input: {
     active,
   };
 }
+
+/** @info - "1 member", never "1 members". */
+export const memberCountLabel = (count: number): string =>
+  `${count} ${count === 1 ? "member" : "members"}`;
