@@ -1,11 +1,24 @@
 import type { Metadata } from "next";
-import { LegalPage } from "@/components/legal/legal-page";
+import { LegalDocument } from "@/components/legal/legal-document";
+import {
+  PRIVACY_INTRO,
+  PRIVACY_SECTIONS,
+  PRIVACY_UPDATED,
+} from "@/components/legal/privacy-content";
 
 export const metadata: Metadata = {
   title: "Privacy Policy | Reportlee",
-  description: "How Reportlee handles your data.",
+  description:
+    "What personal information Reportlee handles, why, who else sees it, and the choices you have.",
 };
 
 export default function PrivacyPage() {
-  return <LegalPage title="Privacy Policy" />;
+  return (
+    <LegalDocument
+      title="Privacy Policy"
+      updated={PRIVACY_UPDATED}
+      intro={PRIVACY_INTRO}
+      sections={PRIVACY_SECTIONS}
+    />
+  );
 }

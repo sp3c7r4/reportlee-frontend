@@ -1,11 +1,23 @@
 import type { Metadata } from "next";
-import { LegalPage } from "@/components/legal/legal-page";
+import { LegalDocument } from "@/components/legal/legal-document";
+import {
+  TERMS_INTRO,
+  TERMS_SECTIONS,
+  TERMS_UPDATED,
+} from "@/components/legal/terms-content";
 
 export const metadata: Metadata = {
   title: "Terms of Service | Reportlee",
-  description: "The terms for using Reportlee.",
+  description: "The agreement for using Reportlee.",
 };
 
 export default function TermsPage() {
-  return <LegalPage title="Terms of Service" />;
+  return (
+    <LegalDocument
+      title="Terms of Service"
+      updated={TERMS_UPDATED}
+      intro={TERMS_INTRO}
+      sections={TERMS_SECTIONS}
+    />
+  );
 }
