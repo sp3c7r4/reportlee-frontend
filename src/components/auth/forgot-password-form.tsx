@@ -70,8 +70,8 @@ export function ForgotPasswordForm() {
           Reset your password
         </h1>
         <p className="text-[15px] text-muted-foreground">
-          Tell us the email on the account and we will send a code to set a new
-          one.
+          Tell us the email on the account. If it has one, we will send a code
+          to set a new password.
         </p>
       </header>
 
