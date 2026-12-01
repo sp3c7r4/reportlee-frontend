@@ -20,8 +20,20 @@ import {
   type Schedule,
   scheduleProblem,
   scheduleSummary,
+  settingsApi,
 } from "@/lib/settings";
 import { cn } from "@/lib/utils";
+
+/** @info - A date in the Workspace's zone: "Mon 7 Dec 2026". */
+function dateIn(iso: string, timeZone: string): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone,
+  }).format(new Date(iso));
+}
 
 /** Settings is an Admin surface. A Head reaching it is told why they cannot use it. */
 export function SettingsScreen() {
@@ -37,6 +49,39 @@ export function SettingsScreen() {
     dayOfMonth: null,
     lastDay: false,
   });
+
+  const [scheduleLoad, setScheduleLoad] = useState<
+    | { kind: "loading" }
+    | { kind: "ready" }
+    | { kind: "failed"; message: string }
+  >({ kind: "loading" });
+  const [savingSchedule, setSavingSchedule] = useState(false);
+  const [appliesFrom, setAppliesFrom] = useState<string | null>(null);
+  const [scheduleTick, setScheduleTick] = useState(0);
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    let alive = true;
+    void scheduleTick;
+    setScheduleLoad({ kind: "loading" });
+    void settingsApi.schedule(workspace.id).then((result) => {
+      if (!alive) return;
+      if (!result.ok) {
+        setScheduleLoad({ kind: "failed", message: result.message });
+        return;
+      }
+      const { pending } = result.data;
+      /* @info - A saved change that has not started yet is what the form should show, or a reload would look like the save was lost. */
+      const { cadence, weekday, time, timeZone, dayOfMonth, lastDay } =
+        pending ?? result.data;
+      setSchedule({ cadence, weekday, time, timeZone, dayOfMonth, lastDay });
+      setAppliesFrom(pending?.effectiveFrom ?? null);
+      setScheduleLoad({ kind: "ready" });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [isAdmin, scheduleTick, workspace.id]);
 
   const [aiEnabled, setAiEnabled] = useState(false);
   const [confirmAi, setConfirmAi] = useState(false);
@@ -225,21 +270,56 @@ export function SettingsScreen() {
         </div>
 
         <p className="mt-2 text-[12px] text-ink/55">
-          {scheduleSummary(schedule, "the period starting Mon 2 Nov 2026")}
+          {scheduleSummary(
+            schedule,
+            appliesFrom
+              ? dateIn(appliesFrom, schedule.timeZone)
+              : "the next Reporting period",
+          )}
         </p>
+        {scheduleLoad.kind === "failed" ? (
+          <p role="alert" className="mt-2 text-[12.5px] text-destructive">
+            {scheduleLoad.message}{" "}
+            <button
+              type="button"
+              onClick={() => setScheduleTick((n) => n + 1)}
+              className="underline"
+            >
+              Try again
+            </button>
+          </p>
+        ) : null}
 
         <button
           type="button"
-          onClick={() => {
+          disabled={scheduleLoad.kind !== "ready" || savingSchedule}
+          onClick={async () => {
             const problem = scheduleProblem(schedule);
             if (problem) {
               setNotice(problem);
               return;
             }
-            write("schedule.change", scheduleSummary(schedule, "next period"));
-            setNotice("Saved. It takes effect from the next Reporting period.");
+            /* @info - Saved is said only after the server answered 200; the audit row is the server's. */
+            setSavingSchedule(true);
+            const result = await settingsApi.saveSchedule(
+              workspace.id,
+              schedule,
+            );
+            setSavingSchedule(false);
+            if (!result.ok) {
+              setNotice(result.message);
+              return;
+            }
+            const from =
+              result.data.appliesFrom ?? result.data.pending?.effectiveFrom;
+            setAppliesFrom(from ?? null);
+            setNotice(
+              from
+                ? `Saved. It takes effect from ${dateIn(from, schedule.timeZone)}.`
+                : "Saved.",
+            );
           }}
-          className="mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-md bg-ink px-3 text-[12.5px] text-surface"
+          className="mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-md bg-ink px-3 text-[12.5px] text-surface disabled:opacity-50"
         >
           <HugeiconsIcon icon={CheckmarkCircle02Icon} className="size-3.5" />
           Save schedule

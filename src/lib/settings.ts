@@ -1,4 +1,5 @@
 import type { Plan } from "../data/viewer";
+import { type ApiResult, api } from "./api.ts";
 
 /**
  * Workspace settings, with no React: one banner at a time, a schedule that always names
@@ -146,3 +147,84 @@ export function aiSwitch(input: {
   }
   return { allowed: true, reason: null };
 }
+
+/* ---------------------------------------------------------------------------------
+ * The API calls. The server owns the calendar and the stored preferences; nothing here
+ * decides who may change them (the route's Admin guard does).
+ * -------------------------------------------------------------------------------*/
+
+/** `GET /workspaces/:id/schedule`, and the 200 of the PUT, which adds `appliesFrom`. */
+export type ServerSchedule = Schedule & {
+  effectiveFrom: string | null;
+  pending: (Schedule & { effectiveFrom: string }) | null;
+  /** On the PUT answer only: the first instant the new calendar governs. */
+  appliesFrom?: string;
+};
+
+export type NotificationSwitch =
+  | "decisions"
+  | "comments"
+  | "tasks"
+  | "summaries";
+export type CategorySwitches = Partial<Record<NotificationSwitch, boolean>>;
+
+/**
+ * @info - The server rejects a key a cadence does not use, so the body carries only what the
+ * chosen cadence needs. Sending the whole form would fail a daily schedule for its weekday.
+ */
+export function scheduleBody(schedule: Schedule) {
+  const base = {
+    cadence: schedule.cadence,
+    time: schedule.time,
+    timeZone: schedule.timeZone,
+  };
+  if (schedule.cadence === "weekly" || schedule.cadence === "fortnightly") {
+    return {
+      cadence: base.cadence,
+      weekday: schedule.weekday,
+      time: base.time,
+      timeZone: base.timeZone,
+    };
+  }
+  if (schedule.cadence === "monthly" || schedule.cadence === "quarterly") {
+    return {
+      ...base,
+      dayOfMonth: schedule.dayOfMonth,
+      lastDay: schedule.lastDay,
+    };
+  }
+  return base;
+}
+
+type ProfileAnswer = {
+  user?: { preferences?: { categories?: CategorySwitches } };
+};
+
+export const createSettings = (client: typeof api) => ({
+  schedule: (workspaceId: string) =>
+    client.get<ServerSchedule>(`/workspaces/${workspaceId}/schedule`),
+
+  saveSchedule: (workspaceId: string, schedule: Schedule) =>
+    client.put<ServerSchedule>(
+      `/workspaces/${workspaceId}/schedule`,
+      scheduleBody(schedule),
+    ),
+
+  categories: async (): Promise<ApiResult<CategorySwitches>> => {
+    const result = await client.get<ProfileAnswer>("/user/profile");
+    if (!result.ok) return result;
+    return { ok: true, data: result.data.user?.preferences?.categories ?? {} };
+  },
+
+  saveCategories: async (
+    categories: CategorySwitches,
+  ): Promise<ApiResult<CategorySwitches>> => {
+    const result = await client.put<ProfileAnswer>("/user/profile", {
+      preferences: { categories },
+    });
+    if (!result.ok) return result;
+    return { ok: true, data: result.data.user?.preferences?.categories ?? {} };
+  },
+});
+
+export const settingsApi = createSettings(api);

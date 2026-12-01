@@ -7,11 +7,12 @@ import { useEffect, useMemo, useState } from "react";
 import { useShell } from "@/components/dashboard/shell-context";
 import { SAMPLE_NOTIFICATIONS } from "@/data/notifications";
 import {
+  FIXED_CATEGORIES,
   type Notification,
   type NotificationCategory,
-  FIXED_CATEGORIES,
   unreadCount,
 } from "@/lib/notifications";
+import { type NotificationSwitch, settingsApi } from "@/lib/settings";
 import { cn } from "@/lib/utils";
 
 /** The bell's page. A count, never a dot: a dot cannot tell one from nine. */
@@ -141,15 +142,60 @@ const CATEGORY_LABEL: Record<NotificationCategory, string> = {
   security: "Security",
 };
 
+const DEFAULT_SWITCHES: Record<string, boolean> = {
+  decisions: true,
+  comments: true,
+  tasks: true,
+  summaries: false,
+};
+
+const isSwitch = (
+  category: NotificationCategory,
+): category is NotificationSwitch => category in DEFAULT_SWITCHES;
+
 /** Preferences: the two fixed categories have no switch, because they cannot be off. */
 export function NotificationPreferences() {
   const { user } = useShell();
-  const [enabled, setEnabled] = useState<Record<string, boolean>>({
-    decisions: true,
-    comments: true,
-    tasks: true,
-    summaries: false,
-  });
+  const [enabled, setEnabled] =
+    useState<Record<string, boolean>>(DEFAULT_SWITCHES);
+  const [state, setState] = useState<
+    | { kind: "loading" }
+    | { kind: "ready" }
+    | { kind: "failed"; message: string }
+  >({ kind: "loading" });
+  const [problem, setProblem] = useState<string | null>(null);
+  const [tick, setTick] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    void tick;
+    setState({ kind: "loading" });
+    void settingsApi.categories().then((result) => {
+      if (!alive) return;
+      if (!result.ok) {
+        setState({ kind: "failed", message: result.message });
+        return;
+      }
+      setEnabled({ ...DEFAULT_SWITCHES, ...result.data });
+      setState({ kind: "ready" });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [tick]);
+
+  /** @info - The switch moves only after the server stored it, so a reload never disagrees with the screen. */
+  const toggle = async (category: NotificationCategory) => {
+    if (!isSwitch(category)) return;
+    const next = !enabled[category];
+    setProblem(null);
+    const result = await settingsApi.saveCategories({ [category]: next });
+    if (!result.ok) {
+      setProblem(result.message);
+      return;
+    }
+    setEnabled({ ...DEFAULT_SWITCHES, ...result.data });
+  };
 
   return (
     <div className="w-full px-4 py-6 sm:px-6">
@@ -162,6 +208,24 @@ export function NotificationPreferences() {
           Invitations and security notices are always on.
         </p>
       </header>
+
+      {state.kind === "failed" ? (
+        <p role="alert" className="mb-3 text-[12.5px] text-destructive">
+          {state.message}{" "}
+          <button
+            type="button"
+            onClick={() => setTick((n) => n + 1)}
+            className="underline"
+          >
+            Try again
+          </button>
+        </p>
+      ) : null}
+      {problem ? (
+        <p role="alert" className="mb-3 text-[12.5px] text-destructive">
+          {problem}
+        </p>
+      ) : null}
 
       <ul className="flex max-w-[640px] list-none flex-col gap-1.5 p-0">
         {(Object.keys(CATEGORY_LABEL) as NotificationCategory[]).map(
@@ -188,13 +252,8 @@ export function NotificationPreferences() {
                   role="switch"
                   aria-checked={on}
                   aria-label={`${CATEGORY_LABEL[category]} notifications`}
-                  disabled={fixed}
-                  onClick={() =>
-                    setEnabled((current) => ({
-                      ...current,
-                      [category]: !current[category],
-                    }))
-                  }
+                  disabled={fixed || state.kind !== "ready"}
+                  onClick={() => void toggle(category)}
                   className={cn(
                     "relative h-6 w-11 shrink-0 rounded-full transition-colors",
                     on ? "bg-ink" : "bg-ink/15",

@@ -7,9 +7,9 @@ notification preference switches do not persist.
 
 ## What changes
 
-- Save schedule calls `PUT /workspaces/:id/schedule` and shows the server's `effectiveFrom`.
-- New `GET` and `PATCH /user/preferences` backed by a nullable `users.preferences` jsonb column.
-- The account notifications page reads and writes it.
+- Save schedule calls `PUT /workspaces/:id/schedule` and shows the server's date.
+- The notification screen reads and writes its switches through the existing `GET` and `PUT /user/profile`.
+- Backend: `PUT /user/profile` accepts `preferences.categories` (four booleans), merges two levels, and reads the validated body.
 
 ## Capabilities
 
@@ -17,5 +17,6 @@ notification preference switches do not persist.
 
 ## Impact
 
-- FE: settings screen, account notifications page. BE: new route, one nullable column, one migration.
-- Needs your approval for the migration (autopilot takes the default and lists it). Fresh-context review.
+- FE: settings screen, notification preferences screen, `src/lib/settings.ts`.
+- BE: `user.schema.ts`, `user.service.ts`, `user.controller.ts`, `preferences.ts`. Additive. No migration: `users.preferences` is an existing jsonb column.
+- Fresh-context review (writes).
