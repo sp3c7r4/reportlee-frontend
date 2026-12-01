@@ -1,5 +1,5 @@
 import type { Comment } from "../data/reports.ts";
-import { api, type ApiResult } from "./api.ts";
+import { type ApiResult, api } from "./api.ts";
 
 /**
  * Discussion on one Report: `GET` and `POST /reports/:id/comments`.
