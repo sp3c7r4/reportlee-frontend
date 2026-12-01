@@ -7,12 +7,11 @@
 | D1 | Page lives at `src/app/invite/[token]/page.tsx`, outside `dashboard/` | The invitee may not belong to any Workspace yet |
 | D2 | Return-to uses the login redirect, same-origin paths only | Open-redirect safety |
 | D3 | The token is read once, then `history.replaceState` drops it | Less leakage via history; the email link format is unchanged |
-| D4 | Unverified OTP login reuses the signup verify-token issuer | No new token type |
+| D4 | No backend change for F-15: signup keeps the pending account in Redis for 30 minutes and creates no user row, so an abandoned signup is recovered by signing up again, which the server allows | Verified in `auth.service.ts` (`verifyEmail` creates the user). The audit's "unverified account" rows are from older code |
 
 ## Backend
 
-No new endpoint. `POST /auth/login` (`loginType:"otp"`) for an unverified account: 200 `{ message, token }` instead of 404, and queues the OTP job.
-Verified accounts and unknown emails behave as before. Guards unchanged (Zod, metadata).
+No backend change.
 `POST /invitations/preview` and `/accept`: jwt, caller, Zod; unchanged.
 
 ## Data

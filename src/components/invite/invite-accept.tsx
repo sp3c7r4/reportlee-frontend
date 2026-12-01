@@ -1,0 +1,141 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  type InvitationPreview,
+  invitations,
+  rememberInvite,
+} from "@/lib/invitations";
+import { me } from "@/lib/me";
+import { browserStorage, hasSession } from "@/lib/tokens";
+
+type State =
+  | { kind: "loading" }
+  | { kind: "signed-out" }
+  | { kind: "ready"; preview: InvitationPreview }
+  | { kind: "accepting"; preview: InvitationPreview }
+  | { kind: "failed"; message: string };
+
+const ROLE: Record<InvitationPreview["role"], string> = {
+  staff: "Staff",
+  head: "Head of Space",
+  admin: "Admin",
+};
+
+/**
+ * @info - The page asks the server what the link is for. It decides nothing: whether the
+ * token is valid, expired, or meant for another email is the server's answer, shown as given.
+ * The token leaves the address bar once read, so it does not stay in history.
+ */
+export function InviteAccept({ token }: { token: string }) {
+  const router = useRouter();
+  const [state, setState] = useState<State>({ kind: "loading" });
+
+  useEffect(() => {
+    window.history.replaceState(null, "", "/invite");
+    if (!hasSession(browserStorage())) {
+      rememberInvite(browserStorage(), token);
+      setState({ kind: "signed-out" });
+      return;
+    }
+    let alive = true;
+    void invitations.preview(token).then((result) => {
+      if (!alive) return;
+      setState(
+        result.ok
+          ? { kind: "ready", preview: result.data }
+          : { kind: "failed", message: result.message },
+      );
+    });
+    return () => {
+      alive = false;
+    };
+  }, [token]);
+
+  const accept = useCallback(async () => {
+    if (state.kind !== "ready") return;
+    const { preview } = state;
+    setState({ kind: "accepting", preview });
+    const result = await invitations.accept(token);
+    if (!result.ok) {
+      setState({ kind: "failed", message: result.message });
+      return;
+    }
+    await me.setLastWorkspace(result.data.workspace.id);
+    router.replace("/dashboard");
+  }, [router, state, token]);
+
+  return (
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-4 px-6 py-12">
+      {state.kind === "loading" ? (
+        <p className="text-[14px] text-ink/60">Checking your invitation.</p>
+      ) : null}
+
+      {state.kind === "signed-out" ? (
+        <>
+          <h1 className="font-bold text-[24px] text-ink">You are invited</h1>
+          <p className="text-[14px] text-ink/60 leading-[1.6]">
+            Sign in with the email address the invitation was sent to, and you
+            will come straight back here. New to Reportlee? Create an account
+            first, then open this link again from your email.
+          </p>
+          <div className="flex gap-2">
+            <Link
+              href="/login"
+              className="inline-flex min-h-11 items-center rounded-xl bg-ink px-4 text-[13px] text-surface"
+            >
+              Sign in
+            </Link>
+            <Link
+              href="/signup"
+              className="inline-flex min-h-11 items-center rounded-xl border border-hairline px-4 text-[13px] text-ink"
+            >
+              Create an account
+            </Link>
+          </div>
+        </>
+      ) : null}
+
+      {state.kind === "ready" || state.kind === "accepting" ? (
+        <>
+          <h1 className="font-bold text-[24px] text-ink">
+            Join {state.preview.workspaceName}
+          </h1>
+          <p className="text-[14px] text-ink/60 leading-[1.6]">
+            You are invited as {ROLE[state.preview.role]}
+            {state.preview.spaceName ? ` in ${state.preview.spaceName}` : ""}.
+            This invitation is for {state.preview.email}.
+          </p>
+          <Button
+            type="button"
+            onClick={accept}
+            disabled={state.kind === "accepting"}
+            className="min-h-11 self-start rounded-xl bg-ink px-4 text-[13px] text-surface"
+          >
+            {state.kind === "accepting" ? "Joining" : "Accept invitation"}
+          </Button>
+        </>
+      ) : null}
+
+      {state.kind === "failed" ? (
+        <>
+          <h1 className="font-bold text-[24px] text-ink">
+            This invitation did not work
+          </h1>
+          <p role="alert" className="text-[14px] text-ink/60 leading-[1.6]">
+            {state.message}
+          </p>
+          <Link
+            href="/dashboard"
+            className="inline-flex min-h-11 items-center self-start rounded-xl border border-hairline px-4 text-[13px] text-ink"
+          >
+            Go to the dashboard
+          </Link>
+        </>
+      ) : null}
+    </main>
+  );
+}

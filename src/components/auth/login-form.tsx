@@ -7,6 +7,8 @@ import { AuthField } from "@/components/auth/auth-field";
 import { AuthSubmit } from "@/components/auth/auth-submit";
 import { FormAlert } from "@/components/auth/form-alert";
 import { signIn } from "@/lib/auth";
+import { takePendingInvitePath } from "@/lib/invitations";
+import { browserStorage } from "@/lib/tokens";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD = 8;
@@ -47,7 +49,7 @@ export function LoginForm() {
 
     if (result.ok) {
       // signIn stored the token pair; the frame reads that, not a record of an email.
-      router.replace("/dashboard");
+      router.replace(takePendingInvitePath(browserStorage()) ?? "/dashboard");
       return;
     }
     setFormError(result.message);

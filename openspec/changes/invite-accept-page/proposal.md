@@ -9,7 +9,6 @@ closes the tab mid-verification cannot get a new code.
 
 - New `/invite/[token]` page: preview (`POST /invitations/preview`) then accept (`POST /invitations/accept`).
 - Signed-out visitors are sent to login or signup and return to the link.
-- OTP login for an unverified account issues a verify token instead of 404.
 - The token stays in the path (the link is the invitation); the page drops it from history once read.
 
 ## Capabilities
@@ -18,5 +17,5 @@ closes the tab mid-verification cannot get a new code.
 
 ## Impact
 
-- FE: new route, `src/lib/members.ts` calls. BE: `auth.service` OTP login for unverified accounts.
-- Touches auth and tokens: fresh-context review.
+- FE: new route, `src/lib/members.ts` calls. BE: none.
+- Sign-in return path only, in `login-form.tsx`; no auth logic changes. Fresh-context review still advised (tokens in a link).

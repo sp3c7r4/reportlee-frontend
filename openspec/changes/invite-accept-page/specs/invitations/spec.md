@@ -26,11 +26,3 @@ The link `/invite/<token>` MUST open a screen that previews the invitation and l
 - **WHEN** the preview or accept call fails
 - **THEN** the page shows the server's message and a link to the dashboard
 
-### Requirement: An unverified account can get a new code
-
-The server MUST let an unverified account request an OTP login.
-
-#### Scenario: Returning to verify
-
-- **WHEN** a person with an unverified account asks for an OTP login
-- **THEN** the server sends a new code and answers with a verify token
