@@ -11,7 +11,6 @@ import { useShell } from "@/components/dashboard/shell-context";
 import { SAMPLE_NOW } from "@/data/reports";
 import { ROLE_LABEL } from "@/data/viewer";
 import { type AuditRow, auditApi, recordAudit } from "@/lib/audit";
-import { entitlement } from "@/lib/entitlements";
 import {
   activeBanner,
   aiSwitch,
@@ -86,7 +85,6 @@ export function SettingsScreen() {
   const [aiEnabled, setAiEnabled] = useState(false);
   const [confirmAi, setConfirmAi] = useState(false);
   const ai = aiSwitch({ plan: workspace.plan, aiEnabled: true });
-  const auditExport = entitlement(workspace.plan, "auditExport");
 
   const banner = useMemo(
     () =>
@@ -401,37 +399,23 @@ export function SettingsScreen() {
       <section className="mt-8 max-w-[720px]">
         <h2 className="font-medium text-[14px] text-ink">Data and audit</h2>
         <p className="mt-1 text-[12.5px] text-ink/60">
-          Exports are logged. Assistant conversations are never exported.
+          Exports are not available yet. Assistant conversations will never be
+          exported.
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
-          {(["reportsExport", "auditExport"] as const).map((feature) => {
-            const gate = entitlement(workspace.plan, feature);
-            return (
-              <button
-                key={feature}
-                type="button"
-                disabled={!gate.allowed}
-                title={gate.allowed ? undefined : gate.reason}
-                onClick={() => {
-                  write(
-                    "export",
-                    feature === "auditExport" ? "Audit file" : "Reports export",
-                  );
-                  setNotice(
-                    feature === "auditExport"
-                      ? "The audit file is exported as CSV and JSON. Metadata only, no data sent."
-                      : "Reports exported as CSV and JSON. Metadata only, no data sent.",
-                  );
-                }}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-hairline px-3 text-[12.5px] text-ink/70 disabled:opacity-40"
-              >
-                <HugeiconsIcon icon={Download01Icon} className="size-3.5" />
-                {feature === "auditExport"
-                  ? `Audit file${auditExport.allowed ? "" : " · Enterprise"}`
-                  : "Export reports"}
-              </button>
-            );
-          })}
+          {(["reportsExport", "auditExport"] as const).map((feature) => (
+            <button
+              key={feature}
+              type="button"
+              disabled
+              title="Not available yet"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-hairline px-3 text-[12.5px] text-ink/70 disabled:opacity-40"
+            >
+              <HugeiconsIcon icon={Download01Icon} className="size-3.5" />
+              {feature === "auditExport" ? "Audit file" : "Export reports"} ·
+              Not available yet
+            </button>
+          ))}
         </div>
         <p className="mt-2 text-[11.5px] text-ink/45">
           The record of changes is in the{" "}

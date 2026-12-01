@@ -126,14 +126,16 @@ export function SidebarFooter({ collapsed = false }: { collapsed?: boolean }) {
             <span className="ml-auto text-[12px] text-ink/60">Soon</span>
           </DropdownMenuItem>
 
-          <DropdownMenuItem disabled className={rowClass}>
+          <DropdownMenuItem
+            className={rowClass}
+            onClick={() => router.push("/dashboard/account/notifications")}
+          >
             <HugeiconsIcon
               icon={BellIcon}
               strokeWidth={1.8}
               className="size-4"
             />
             Notification preferences
-            <span className="ml-auto text-[12px] text-ink/60">Soon</span>
           </DropdownMenuItem>
 
           <DropdownMenuSeparator />
