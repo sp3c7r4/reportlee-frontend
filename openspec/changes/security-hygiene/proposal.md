@@ -9,7 +9,7 @@ anonymous; a JWT private key is committed in `.env.test`.
 
 - Login rate limit per IP and email (429 with `Retry-After`).
 - The queue dashboard binds to localhost in development and requires basic auth always.
-- The `.env.test` key is replaced by a generated test key and the file stops tracking a real-looking one.
+- The `.env.test` key (F-36) is handed to the owner: it needs an edit to an `.env` file, which is not read here.
 - Tokens: move to memory plus an HttpOnly refresh cookie. This is an auth redesign across both apps. Autopilot
   does not build it: it is written up as a design and stopped.
 
