@@ -4,17 +4,17 @@
 
 ### Requirement: Whatever the review list shows, the caller can open
 
-The list and the single read MUST use one scope rule. An Admin's review list MUST contain only reports the Admin can open: those from a Space with no Head, and those written by a Head.
+The list and the single read MUST use one scope rule. An Admin MUST be able to read every submitted report in their Workspace, the same set their review list shows.
 
 #### Scenario: Admin opens a queued report
 
 - **WHEN** an Admin opens a report that `GET /workspaces/:wsId/reports` listed for them
-- **THEN** `GET /reports/:id` answers 200
+- **THEN** `GET /reports/:id` answers 200, whether or not the report's Space has a Head
 
-#### Scenario: A Space that has a Head
+#### Scenario: Reading is not reviewing
 
-- **WHEN** a Staff member of a Space with a Head submits
-- **THEN** the report is in that Head's list and not in the Admin's list
+- **WHEN** an Admin tries to edit or delete a report they did not write
+- **THEN** the server refuses, and the Admin is not made the report's reviewer by being able to read it
 
 #### Scenario: Staff and strangers
 
