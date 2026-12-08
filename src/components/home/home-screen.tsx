@@ -14,13 +14,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useShell } from "@/components/dashboard/shell-context";
 import { Button } from "@/components/ui/button";
-import { CO_LEAGUE_ROSTER } from "@/data/members";
-import {
-  type Report,
-  SAMPLE_NOW,
-  SAMPLE_PERIOD,
-  SAMPLE_REPORTS,
-} from "@/data/reports";
+import { type Report, SAMPLE_NOW, SAMPLE_PERIOD } from "@/data/reports";
 import type { Task } from "@/data/tasks";
 import { type HomeViewer, homeFor } from "@/lib/home";
 import { reportErrorMessage } from "@/lib/report-errors";

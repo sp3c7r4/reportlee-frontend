@@ -1,5 +1,4 @@
 import {
-  Analytics01Icon,
   CheckmarkCircle02Icon,
   DashboardSquare01Icon,
   File01Icon,
@@ -12,7 +11,6 @@ import {
   SparklesIcon,
   Task01Icon,
   UserGroupIcon,
-  UserMultipleIcon,
 } from "@hugeicons/core-free-icons";
 import type { IconSvgElement } from "@hugeicons/react";
 
