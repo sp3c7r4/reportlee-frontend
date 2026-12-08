@@ -24,6 +24,8 @@ test("every role gets Tasks", () => {
   }
 });
 
+/* @info - Leads, My record and Analytics are hidden: no backend serves them, so they only
+   showed sample people and figures in a real workspace. */
 test("each role's sidebar is exactly its own list, in order", () => {
   assert.deepEqual(
     navFor("staff").groups.map((group) => [
@@ -32,8 +34,6 @@ test("each role's sidebar is exactly its own list, in order", () => {
     ]),
     [
       ["Work", ["Home", "My reports", "Tasks"]],
-      ["People", ["Leads"]],
-      ["Insight", ["My record"]],
     ],
   );
   assert.deepEqual(
@@ -45,7 +45,6 @@ test("each role's sidebar is exactly its own list, in order", () => {
       ["Work", ["Home", "My reports", "Tasks"]],
       ["Review", ["Review"]],
       ["People", ["My Space"]],
-      ["Insight", ["Space analytics"]],
     ],
   );
   assert.deepEqual(
@@ -56,8 +55,8 @@ test("each role's sidebar is exactly its own list, in order", () => {
     [
       ["Work", ["Overview", "Tasks"]],
       ["Review", ["Review"]],
-      ["People", ["Spaces", "Members", "Leads"]],
-      ["Insight", ["Analytics", "Assistant"]],
+      ["People", ["Spaces", "Members"]],
+      ["Insight", ["Assistant"]],
       ["Manage", ["Settings"]],
     ],
   );

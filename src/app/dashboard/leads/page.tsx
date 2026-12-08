@@ -1,11 +1,7 @@
-import { LeadsScreen } from "@/components/leads/LeadsScreen";
+import { redirect } from "next/navigation";
 
-/**
- * The internal leads list, inside the dashboard shell, a destination for Admin and
- * Staff. It reads the leads through `listLeads` and never chooses a Workspace: the real
- * guard lands with the backend. Reading the active Membership is tidiness, not access
- * control.
- */
-export default function DashboardLeadsPage() {
-  return <LeadsScreen />;
+/* @info - No backend serves this screen yet, and it only showed sample data. Hidden from the
+   nav and redirected here until it is built on real figures. */
+export default function Page() {
+  redirect("/dashboard");
 }

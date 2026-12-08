@@ -86,7 +86,10 @@ export function HomeScreen() {
 
   useEffect(() => {
     const saved = savedReports(window.localStorage, membership.id);
-    setReports(SAMPLE_REPORTS.map((report) => saved[report.id] ?? report));
+    /* @info - Reviewer cards read nothing until the review slice is wired: sample data
+       made a real workspace show people and reports that do not exist. */
+    void saved;
+    setReports([]);
   }, [membership.id]);
 
   /* @info - Tasks come from the server in the viewer's first allowed view: Staff and
@@ -117,7 +120,7 @@ export function HomeScreen() {
       homeFor({
         viewer,
         reports: reports ?? [],
-        roster: CO_LEAGUE_ROSTER,
+        roster: [],
         tasks,
         period: SAMPLE_PERIOD,
         now: SAMPLE_NOW,

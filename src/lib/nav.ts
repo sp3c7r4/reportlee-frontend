@@ -80,22 +80,6 @@ const NAV: Record<Role, Nav> = {
           { label: "Tasks", href: "/dashboard/tasks", icon: Task01Icon },
         ],
       },
-      {
-        label: "People",
-        items: [
-          { label: "Leads", href: "/dashboard/leads", icon: UserMultipleIcon },
-        ],
-      },
-      {
-        label: "Insight",
-        items: [
-          {
-            label: "My record",
-            href: "/dashboard/my-record",
-            icon: Analytics01Icon,
-          },
-        ],
-      },
     ],
     tabs: [
       { label: "Home", href: "/dashboard", icon: Home01Icon },
@@ -129,16 +113,6 @@ const NAV: Record<Role, Nav> = {
         label: "People",
         items: [
           { label: "My Space", href: "/dashboard/space", icon: Folder01Icon },
-        ],
-      },
-      {
-        label: "Insight",
-        items: [
-          {
-            label: "Space analytics",
-            href: "/dashboard/analytics",
-            icon: Analytics01Icon,
-          },
         ],
       },
     ],
@@ -178,17 +152,11 @@ const NAV: Record<Role, Nav> = {
         items: [
           { label: "Spaces", href: "/dashboard/spaces", icon: Grid02Icon },
           { label: "Members", href: "/dashboard/members", icon: UserGroupIcon },
-          { label: "Leads", href: "/dashboard/leads", icon: UserMultipleIcon },
         ],
       },
       {
         label: "Insight",
         items: [
-          {
-            label: "Analytics",
-            href: "/dashboard/analytics",
-            icon: Analytics01Icon,
-          },
           {
             label: "Assistant",
             href: "/dashboard/assistant",

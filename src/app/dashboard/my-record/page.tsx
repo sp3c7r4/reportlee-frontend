@@ -1,11 +1,7 @@
-import type { Metadata } from "next";
-import { AnalyticsScreen } from "@/components/analytics/analytics-screen";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "My record | Reportlee",
-  description: "Your own submission record for the current period.",
-};
-
-export default function MyRecordPage() {
-  return <AnalyticsScreen scope="me" />;
+/* @info - No backend serves this screen yet, and it only showed sample data. Hidden from the
+   nav and redirected here until it is built on real figures. */
+export default function Page() {
+  redirect("/dashboard");
 }

@@ -1,12 +1,7 @@
-import type { Metadata } from "next";
-import { AnalyticsScreen } from "@/components/analytics/analytics-screen";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "Analytics | Reportlee",
-  description:
-    "On-time rate, late and missing Reports, and time to decision for one period.",
-};
-
-export default function AnalyticsPage() {
-  return <AnalyticsScreen scope="workspace" />;
+/* @info - No backend serves this screen yet, and it only showed sample data. Hidden from the
+   nav and redirected here until it is built on real figures. */
+export default function Page() {
+  redirect("/dashboard");
 }
