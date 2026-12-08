@@ -16,7 +16,13 @@ export type HomeViewer = {
   space: string | null;
 };
 
-export type AttentionKind = "submit" | "draft" | "review" | "missing" | "tasks";
+export type AttentionKind =
+  | "submit"
+  | "draft"
+  | "review"
+  | "missing"
+  | "tasks"
+  | "changes";
 
 export type AttentionItem = {
   kind: AttentionKind;
@@ -88,7 +94,15 @@ export function homeFor(input: {
 
   // 1. An author's own Report, because it is the only thing only they can do.
   if (isAuthor && !input.readOnly) {
-    if (input.hasDraft) {
+    if (own?.reviewStatus === "rejected") {
+      attention.push({
+        kind: "changes",
+        title: "Changes requested on your Report",
+        detail: `${period.label} · open it, edit and resubmit`,
+        href: `/dashboard/reports/${own.id}`,
+        count: null,
+      });
+    } else if (input.hasDraft) {
       attention.push({
         kind: "draft",
         title: "Pick up your draft",

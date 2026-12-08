@@ -1,9 +1,12 @@
 "use client";
 
 import {
+  ArrowLeft01Icon,
+  ArrowRight01Icon,
   Cancel01Icon,
   Delete02Icon,
   File01Icon,
+  FileEditIcon,
   RefreshIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -11,7 +14,17 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { TopBarAction, useShell } from "@/components/dashboard/shell-context";
+import { PanelEmpty } from "@/components/data/panel";
+import { ReviewBadge, SubmissionBadge } from "@/components/data/status-badge";
 import { Button } from "@/components/ui/button";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import {
   type Comment,
   periodLabel,
@@ -36,10 +49,9 @@ import {
   putHandoff,
   reportsApi,
 } from "@/lib/reports";
-import { SUBMISSION_STATUS } from "@/lib/status";
 import { cn } from "@/lib/utils";
 import { ReportDiscussion } from "./report-discussion";
-import { ReportTimeline, StatePill } from "./report-timeline";
+import { ReportTimeline } from "./report-timeline";
 
 /* @info - Reading a Report writes nothing, reviewers included: seen belongs to review.
    Edit and Delete here mirror the server's rules; they are not the rules. */
@@ -256,7 +268,6 @@ export function ReportView({ reportId }: { reportId: string }) {
   const lock = lockAt(report);
   const left = timeLeft(SAMPLE_NOW, lock);
   const events = timelineFor(report, viewer);
-  const submission = SUBMISSION_STATUS[report.submissionStatus];
 
   return (
     <Shell>
@@ -275,27 +286,34 @@ export function ReportView({ reportId }: { reportId: string }) {
         <div className="min-w-0">
           <Link
             href="/dashboard/reports"
-            className="text-[13px] text-ink/60 hover:text-ink"
+            className="inline-flex min-h-9 items-center gap-1 text-[13px] text-ink/60 hover:text-ink"
           >
-            Back to my reports
+            <HugeiconsIcon
+              icon={ArrowLeft01Icon}
+              strokeWidth={1.8}
+              className="size-4"
+            />
+            My reports
           </Link>
 
-          <div className="mt-3">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="font-bold text-[24px] text-ink tracking-[-0.03em]">
-                {isAuthor ? "Your report" : "Report"}
+          <header className="mt-2">
+            <p className="text-[12.5px] text-ink/55">
+              {isAuthor ? "Your report" : "Report"}
+            </p>
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
+              <h1 className="font-bold text-[26px] text-ink leading-[1.15] tracking-[-0.03em]">
+                {labelOf(report.periodId, periodName)}
               </h1>
-              <StatePill
-                status={report.reviewStatus}
-                submission={submission.label}
-              />
+              <div className="flex flex-wrap gap-1.5">
+                <SubmissionBadge status={report.submissionStatus} />
+                <ReviewBadge status={report.reviewStatus} />
+              </div>
             </div>
-            <p className="mt-1 text-[13px] text-ink/60">
-              {labelOf(report.periodId, periodName)} · submitted{" "}
-              {formatWhen(report.submittedAt, workspace.timeZone)} (
+            <p className="mt-1.5 text-[13px] text-ink/60">
+              Submitted {formatWhen(report.submittedAt, workspace.timeZone)} (
               {workspace.timeZone})
             </p>
-          </div>
+          </header>
 
           {reason ? (
             <div
@@ -354,48 +372,77 @@ export function ReportView({ reportId }: { reportId: string }) {
           ) : null}
 
           <div className="mt-5">
-            <article className="flex min-w-0 flex-col gap-5">
+            <article className="overflow-hidden rounded-xl border border-hairline bg-surface-alt">
               {(
                 [
                   ["Accomplishments", report.accomplishments],
                   ["Challenges", report.challenges],
                   ["Next plans", report.plans],
                 ] as const
-              ).map(([title, html]) => (
-                <section key={title}>
-                  <h2 className="font-medium text-[14px] text-ink">{title}</h2>
-                  <p className="mt-1.5 whitespace-pre-line text-[14px] text-ink/75 leading-[1.7] [overflow-wrap:anywhere]">
-                    {htmlToLines(html) || "Not provided."}
-                  </p>
-                </section>
-              ))}
+              ).map(([title, html]) => {
+                const text = htmlToLines(html);
+                return (
+                  <section
+                    key={title}
+                    className="border-hairline border-b px-5 py-4 last:border-0"
+                  >
+                    <h2 className="font-bold text-[13px] text-ink/55">
+                      {title}
+                    </h2>
+                    <p
+                      className={cn(
+                        "mt-2 whitespace-pre-line text-[14.5px] leading-[1.7] [overflow-wrap:anywhere]",
+                        text ? "text-ink" : "text-ink/40",
+                      )}
+                    >
+                      {text || "Not provided."}
+                    </p>
+                  </section>
+                );
+              })}
 
-              <section>
-                <h2 className="font-medium text-[14px] text-ink">KPIs</h2>
-                <dl className="mt-1.5 grid w-fit grid-cols-[max-content_auto] items-baseline gap-x-5 gap-y-1 text-[13.5px]">
-                  {report.kpis.map((kpi) => (
-                    <div key={kpi.name} className="contents">
-                      <dt className="text-ink/70">{kpi.name}</dt>
-                      <dd className="m-0 tabular-nums text-ink">
-                        {kpi.value === null
-                          ? "Not provided"
-                          : `${kpi.value} ${kpi.unit}`}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-              </section>
+              {report.kpis.length > 0 ? (
+                <section className="border-hairline border-b px-5 py-4 last:border-0">
+                  <h2 className="font-bold text-[13px] text-ink/55">KPIs</h2>
+                  <dl className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                    {report.kpis.map((kpi) => (
+                      <div
+                        key={kpi.name}
+                        className="rounded-lg border border-hairline px-3.5 py-3"
+                      >
+                        <dt className="text-[12.5px] text-ink/60">
+                          {kpi.name}
+                        </dt>
+                        <dd className="m-0 mt-1 font-bold text-[20px] text-ink leading-none tracking-[-0.02em] tabular-nums">
+                          {kpi.value === null ? (
+                            <span className="font-normal text-[13px] text-ink/40">
+                              Not provided
+                            </span>
+                          ) : (
+                            <>
+                              {kpi.value}
+                              <span className="ml-1 font-normal text-[12.5px] text-ink/55">
+                                {kpi.unit}
+                              </span>
+                            </>
+                          )}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </section>
+              ) : null}
 
               {report.attachments.length > 0 ? (
-                <section>
-                  <h2 className="font-medium text-[14px] text-ink">
+                <section className="border-hairline border-b px-5 py-4 last:border-0">
+                  <h2 className="font-bold text-[13px] text-ink/55">
                     Attachments
                   </h2>
-                  <ul className="m-0 mt-1.5 flex list-none flex-col gap-2 p-0">
+                  <ul className="m-0 mt-2 flex list-none flex-col gap-2 p-0">
                     {report.attachments.map((file) => (
                       <li
                         key={file.name}
-                        className="flex items-center gap-3 rounded-xl border border-hairline px-3 py-2"
+                        className="flex items-center gap-3 rounded-lg border border-hairline px-3 py-2"
                       >
                         <HugeiconsIcon
                           icon={File01Icon}
@@ -414,24 +461,26 @@ export function ReportView({ reportId }: { reportId: string }) {
               ) : null}
             </article>
 
-            <ReportDiscussion
-              report={{ ...report, comments }}
-              viewer={{
-                membershipId: membership.id,
-                role: membership.role,
-                space: membership.space,
-              }}
-              readOnly={workspace.readOnly}
-              names={names}
-              onPost={postComment}
-            />
+            <div className="mt-6">
+              <ReportDiscussion
+                report={{ ...report, comments }}
+                viewer={{
+                  membershipId: membership.id,
+                  role: membership.role,
+                  space: membership.space,
+                }}
+                readOnly={workspace.readOnly}
+                names={names}
+                onPost={postComment}
+              />
+            </div>
           </div>
         </div>
 
         <aside className="mt-6 flex flex-col gap-4 lg:sticky lg:top-4 lg:mt-7 lg:self-start">
-          <section className="rounded-2xl border border-hairline p-3.5">
-            <h2 className="font-medium text-[13px] text-ink">Details</h2>
-            <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-[12.5px]">
+          <section className="rounded-xl border border-hairline bg-surface-alt p-4">
+            <h2 className="font-bold text-[14px] text-ink">Details</h2>
+            <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2.5 text-[13px]">
               <dt className="text-ink/50">Submitted</dt>
               <dd className="tabular-nums text-ink">
                 {formatWhen(report.submittedAt, workspace.timeZone)}
@@ -464,8 +513,8 @@ export function ReportView({ reportId }: { reportId: string }) {
             </dl>
           </section>
 
-          <section className="rounded-2xl border border-hairline p-3.5">
-            <h2 className="font-medium text-[13px] text-ink">Timeline</h2>
+          <section className="rounded-xl border border-hairline bg-surface-alt p-4">
+            <h2 className="font-bold text-[14px] text-ink">Timeline</h2>
             <div className="mt-3">
               <ReportTimeline
                 entries={events}
@@ -540,6 +589,7 @@ function reviewerLine(role: string, isAuthor: boolean): string {
 
 export function ReportList() {
   const { membership, workspace } = useShell();
+  const router = useRouter();
   const [reports, setReports] = useState<Report[] | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
@@ -581,36 +631,46 @@ export function ReportList() {
     };
   }, [workspace.id, retry]);
 
+  const own = useMemo(
+    () =>
+      reports
+        ? visibleReports(
+            reports.filter(
+              (report) => report.authorMembershipId === membership.id,
+            ),
+            workspace.plan,
+            new Date().toISOString(),
+          )
+        : null,
+    [membership.id, reports, workspace.plan],
+  );
+
   const rows = useMemo(() => {
-    if (!reports) return null;
-    const visible = visibleReports(
-      reports.filter((report) => report.authorMembershipId === membership.id),
-      workspace.plan,
-      new Date().toISOString(),
-    );
+    if (!own) return null;
     const filtered =
-      filter === "all"
-        ? visible
-        : visible.filter((report) => report.reviewStatus === filter);
+      filter === "all" ? own : own.filter((r) => r.reviewStatus === filter);
     return [...filtered].sort(
       (a, b) => Date.parse(b.submittedAt) - Date.parse(a.submittedAt),
     );
-  }, [filter, membership.id, reports, workspace.plan]);
+  }, [filter, own]);
 
   const counts = useMemo(() => {
-    const own = (reports ?? []).filter(
-      (report) => report.authorMembershipId === membership.id,
-    );
+    const list = own ?? [];
     return {
-      all: own.length,
-      pending: own.filter((r) => r.reviewStatus === "pending").length,
-      approved: own.filter((r) => r.reviewStatus === "approved").length,
-      rejected: own.filter((r) => r.reviewStatus === "rejected").length,
+      all: list.length,
+      pending: list.filter((r) => r.reviewStatus === "pending").length,
+      approved: list.filter((r) => r.reviewStatus === "approved").length,
+      rejected: list.filter((r) => r.reviewStatus === "rejected").length,
     };
-  }, [membership.id, reports]);
+  }, [own]);
+
+  const nameOf = (report: Report) =>
+    report.periodLabel ?? labels[report.periodId] ?? "Earlier period";
+  const open = (id: string) => router.push(`/dashboard/reports/${id}`);
+  const canAuthor = membership.role !== "admin";
 
   return (
-    <Shell>
+    <div className="mx-auto w-full max-w-[1200px] px-4 py-6 sm:px-6 lg:py-8">
       <TopBarAction>
         <Link
           href="/dashboard/reports/new"
@@ -620,30 +680,51 @@ export function ReportList() {
         </Link>
       </TopBarAction>
 
-      <h1 className="font-bold text-[24px] text-ink tracking-[-0.03em]">
-        My reports
-      </h1>
-      <p className="mt-1 text-[13px] text-ink/60">
-        Times shown in {workspace.timeZone}.
-      </p>
-
-      {workspace.plan === "starter" ? (
-        <p className="mt-2 text-[12px] text-ink/45">
-          Starter keeps Reports from the last 30 days.
-        </p>
-      ) : null}
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="font-bold text-[26px] text-ink leading-[1.15] tracking-[-0.03em]">
+            My reports
+          </h1>
+          <p className="mt-1.5 text-[13px] text-ink/60">
+            Every report you have submitted. Times shown in {workspace.timeZone}
+            .{workspace.plan === "starter" ? " Starter keeps 30 days." : ""}
+          </p>
+        </div>
+        {canAuthor && !draftPeriod ? (
+          <Link
+            href="/dashboard/reports/new"
+            className="inline-flex h-11 items-center rounded-2xl bg-ink px-4 text-[14px] text-surface md:hidden"
+          >
+            Submit report
+          </Link>
+        ) : null}
+        {draftPeriod && canAuthor ? (
+          <Link
+            href="/dashboard/reports/new"
+            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-hairline bg-surface-alt px-3 text-[13px] text-ink hover:bg-surface-muted"
+          >
+            <HugeiconsIcon
+              icon={FileEditIcon}
+              strokeWidth={1.8}
+              className="size-4 text-ink/60"
+            />
+            Continue draft
+            <span className="text-ink/50">{draftPeriod}</span>
+          </Link>
+        ) : null}
+      </header>
 
       {membership.role === "admin" ? (
-        <div className="mt-4 rounded-2xl border border-hairline border-dashed p-4">
+        <div className="mt-5 rounded-xl border border-hairline border-dashed p-4">
           <p className="text-[13.5px] text-ink">Admins monitor Reports</p>
           <p className="mt-1 max-w-[56ch] text-[12.5px] text-ink/60 leading-[1.6]">
-            Workspace Admins review Reports and don't submit them. Switch to a
+            Workspace Admins review Reports and do not submit them. Switch to a
             Staff or Head of Space Membership to see authored Reports here.
           </p>
         </div>
       ) : null}
 
-      <div className="mt-4 flex flex-wrap gap-1.5">
+      <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {(["all", "pending", "approved", "rejected"] as const).map((key) => (
           <button
             key={key}
@@ -651,33 +732,25 @@ export function ReportList() {
             onClick={() => setFilter(key)}
             aria-pressed={filter === key}
             className={cn(
-              "min-h-11 rounded-md border px-3 text-[12.5px] sm:min-h-9",
+              "rounded-xl border px-4 py-3 text-left transition-colors",
               filter === key
-                ? "border-ink bg-ink text-surface"
-                : "border-hairline text-ink/70 hover:bg-surface-muted",
+                ? "border-ink bg-surface-alt"
+                : "border-hairline bg-surface-alt hover:bg-surface-muted",
             )}
           >
-            {FILTER_LABEL[key]} ({counts[key]})
+            <dt className="text-[12px] text-ink/55">
+              {key === "rejected" ? "Changes requested" : FILTER_LABEL[key]}
+            </dt>
+            <dd className="mt-1 font-bold text-[24px] text-ink leading-none tracking-[-0.02em] tabular-nums">
+              {counts[key]}
+            </dd>
           </button>
         ))}
-      </div>
+      </dl>
 
-      <div className="mt-5 flex flex-col gap-2">
-        {draftPeriod && membership.role !== "admin" ? (
-          <Link
-            href="/dashboard/reports/new"
-            className="flex min-h-11 flex-wrap items-center gap-2.5 rounded-2xl border border-dashed border-hairline px-3.5 py-3 hover:bg-surface-muted"
-          >
-            <span className="text-[13px] text-ink">Draft, continue</span>
-            <span className="text-[12px] text-ink/50">{draftPeriod}</span>
-          </Link>
-        ) : null}
-
+      <div className="mt-4 overflow-hidden rounded-xl border border-hairline bg-surface-alt">
         {failure ? (
-          <div
-            role="alert"
-            className="rounded-2xl border border-hairline border-dashed p-6 text-center"
-          >
+          <div role="alert" className="px-4 py-10 text-center">
             <p className="text-[13.5px] text-ink">{failure}</p>
             <button
               type="button"
@@ -688,49 +761,134 @@ export function ReportList() {
             </button>
           </div>
         ) : rows === null ? (
-          <div className="h-24 animate-pulse rounded-2xl bg-surface-muted" />
-        ) : rows.length === 0 ? (
-          <div className="rounded-2xl border border-hairline border-dashed p-6 text-center">
-            <p className="text-[13.5px] text-ink">
-              {filter === "all"
-                ? "No reports yet."
-                : `Nothing is ${filter} right now.`}
-            </p>
-            <button
-              type="button"
-              onClick={() => setFilter("all")}
-              className="mt-2 text-[12.5px] text-ink/60 underline"
-            >
-              Show all
-            </button>
+          <div aria-busy="true" className="divide-y divide-hairline">
+            {[0, 1, 2, 3].map((n) => (
+              <div key={n} className="h-[52px] animate-pulse bg-ink/[0.03]" />
+            ))}
           </div>
+        ) : rows.length === 0 ? (
+          <PanelEmpty
+            title={
+              filter === "all"
+                ? "No reports yet"
+                : `Nothing is ${filter === "rejected" ? "marked changes requested" : filter} right now`
+            }
+            body={
+              filter === "all"
+                ? canAuthor
+                  ? "Submit your first report and it will appear here with its review status."
+                  : undefined
+                : "Try another filter to see the rest."
+            }
+            action={
+              filter === "all" ? (
+                canAuthor ? (
+                  <Link
+                    href="/dashboard/reports/new"
+                    className="inline-flex h-9 items-center rounded-2xl bg-ink px-4 text-[13px] text-surface"
+                  >
+                    Submit report
+                  </Link>
+                ) : undefined
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setFilter("all")}
+                  className="min-h-9 text-[12.5px] text-ink/70 underline"
+                >
+                  Show all
+                </button>
+              )
+            }
+          />
         ) : (
-          rows.map((report) => (
-            <Link
-              key={report.id}
-              href={`/dashboard/reports/${report.id}`}
-              className="grid gap-x-3 gap-y-1 rounded-2xl border border-hairline px-3.5 py-3 hover:bg-surface-muted sm:grid-cols-[minmax(0,1fr)_150px_170px] sm:items-center"
-            >
-              <span className="text-[13.5px] text-ink">
-                {labels[report.periodId] ?? "Earlier period"}
-                {report.revisions.length > 0 ? (
-                  <span className="ml-2 rounded-full bg-surface-muted px-2 py-0.5 text-[11px] text-ink/60">
-                    Edited
-                  </span>
-                ) : null}
-              </span>
-              <StatePill
-                status={report.reviewStatus}
-                submission={SUBMISSION_STATUS[report.submissionStatus].label}
-              />
-              <span className="tabular-nums text-[12px] text-ink/45">
-                {formatWhen(report.submittedAt, workspace.timeZone)}
-              </span>
-            </Link>
-          ))
+          <>
+            <Table className="hidden md:table">
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className="h-10 pl-4 text-[12px] text-ink/55">
+                    Period
+                  </TableHead>
+                  <TableHead className="h-10 text-[12px] text-ink/55">
+                    Submission
+                  </TableHead>
+                  <TableHead className="h-10 text-[12px] text-ink/55">
+                    Review
+                  </TableHead>
+                  <TableHead className="h-10 text-[12px] text-ink/55">
+                    Submitted
+                  </TableHead>
+                  <TableHead className="h-10 w-10" />
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {rows.map((report) => (
+                  <TableRow
+                    key={report.id}
+                    onClick={() => open(report.id)}
+                    className="h-[52px] cursor-pointer"
+                  >
+                    <TableCell className="pl-4">
+                      <Link
+                        href={`/dashboard/reports/${report.id}`}
+                        onClick={(e) => e.stopPropagation()}
+                        className="font-medium text-[13.5px] text-ink hover:underline"
+                      >
+                        {nameOf(report)}
+                      </Link>
+                      {report.revisions.length > 0 ? (
+                        <span className="ml-2 rounded-md bg-ink/[0.06] px-1.5 py-0.5 text-[11px] text-ink/60">
+                          Edited
+                        </span>
+                      ) : null}
+                    </TableCell>
+                    <TableCell>
+                      <SubmissionBadge status={report.submissionStatus} />
+                    </TableCell>
+                    <TableCell>
+                      <ReviewBadge status={report.reviewStatus} />
+                    </TableCell>
+                    <TableCell className="text-[13px] text-ink/65 tabular-nums">
+                      {formatWhen(report.submittedAt, workspace.timeZone)}
+                    </TableCell>
+                    <TableCell>
+                      <HugeiconsIcon
+                        icon={ArrowRight01Icon}
+                        strokeWidth={1.8}
+                        className="size-4 text-ink/30"
+                      />
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+            <ul className="m-0 list-none divide-y divide-hairline p-0 md:hidden">
+              {rows.map((report) => (
+                <li key={report.id}>
+                  <Link
+                    href={`/dashboard/reports/${report.id}`}
+                    className="block px-4 py-3.5 active:bg-surface-muted"
+                  >
+                    <span className="flex items-center justify-between gap-3">
+                      <span className="font-medium text-[14px] text-ink">
+                        {nameOf(report)}
+                      </span>
+                      <ReviewBadge status={report.reviewStatus} />
+                    </span>
+                    <span className="mt-1.5 flex items-center justify-between gap-3 text-[12.5px] text-ink/55">
+                      <SubmissionBadge status={report.submissionStatus} />
+                      <span className="tabular-nums">
+                        {formatWhen(report.submittedAt, workspace.timeZone)}
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
       </div>
-    </Shell>
+    </div>
   );
 }
 

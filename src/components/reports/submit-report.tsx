@@ -755,11 +755,12 @@ export function SubmitReport() {
       </TopBarAction>
 
       <header className="flex flex-col gap-1.5">
-        <h1 className="font-bold text-[24px] text-ink leading-[1.15] tracking-[-0.03em]">
+        <p className="text-[12.5px] text-ink/55">{period?.label}</p>
+        <h1 className="font-bold text-[26px] text-ink leading-[1.15] tracking-[-0.03em]">
           {editTarget ? "Edit report" : "Submit report"}
         </h1>
-        <p className="max-w-[60ch] text-[14px] text-ink/60 leading-[1.6]">
-          {period?.label} · due{" "}
+        <p className="max-w-[60ch] text-[13.5px] text-ink/60 leading-[1.6]">
+          Due{" "}
           {new Intl.DateTimeFormat("en-GB", {
             dateStyle: "medium",
             timeStyle: "short",
@@ -853,7 +854,7 @@ export function SubmitReport() {
       />
 
       <form
-        className="mt-6 flex flex-col gap-4"
+        className="mt-6 flex flex-col gap-5"
         onBlur={flush}
         onSubmit={(event) => {
           event.preventDefault();
@@ -902,6 +903,11 @@ export function SubmitReport() {
 
         <Card title="KPIs">
           <div ref={kpiRef} tabIndex={-1} className="flex flex-col gap-2">
+            {form.rows.length === 0 ? (
+              <p className="text-[13px] text-ink/55">
+                No KPIs are set for this Workspace.
+              </p>
+            ) : null}
             {form.rows.map((row, index) => {
               const problem = kpiProblems.find(
                 (entry) => entry.index === index,
@@ -911,7 +917,7 @@ export function SubmitReport() {
                   key={row.id ?? `${row.name}-${index}`}
                   className="flex flex-wrap items-center gap-2"
                 >
-                  <span className="min-h-11 w-full min-w-0 content-center rounded-xl bg-surface-muted px-3 text-[13px] text-ink sm:w-auto sm:flex-1">
+                  <span className="min-h-11 w-full min-w-0 content-center rounded-lg border border-hairline bg-surface-muted/50 px-3 text-[13.5px] text-ink sm:w-auto sm:flex-1">
                     {row.name}
                   </span>
                   <input
@@ -927,7 +933,7 @@ export function SubmitReport() {
                     }}
                     inputMode="decimal"
                     placeholder="Not provided"
-                    className="min-h-11 w-28 rounded-xl border border-transparent bg-surface-muted px-3 text-[13px] text-ink outline-none focus-visible:border-ink/30"
+                    className="min-h-11 w-28 rounded-lg border border-hairline bg-surface px-3 text-[13.5px] text-ink outline-none focus-visible:border-ink/40"
                   />
                   <span className="w-16 text-[12px] text-ink/60">
                     {row.unit}
@@ -1047,7 +1053,7 @@ export function SubmitReport() {
               }}
               aria-label="Search colleagues"
               placeholder="Type a name"
-              className="min-h-11 min-w-0 flex-1 rounded-xl border border-transparent bg-surface-muted px-3 text-[13px] text-ink outline-none focus-visible:border-ink/30"
+              className="min-h-11 min-w-0 flex-1 rounded-lg border border-hairline bg-surface px-3 text-[13.5px] text-ink outline-none focus-visible:border-ink/40"
             />
             <Button
               type="button"
@@ -1195,11 +1201,11 @@ export function SubmitReport() {
           </Card>
         ) : null}
 
-        <div className="flex items-center justify-between gap-3">
+        <div className="z-10 -mx-4 md:sticky md:bottom-0 flex items-center justify-between gap-3 bg-surface/90 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
           <output aria-live="polite" className="text-[12.5px] text-ink/60">
             {saveLabel}
           </output>
-          <span className="text-[12px] text-ink/45">
+          <span className="rounded-md bg-ink/[0.06] px-2 py-1 text-[12px] text-ink/65">
             {
               SUBMISSION_STATUS[
                 submissionStatusFor(
@@ -1245,7 +1251,7 @@ export function SubmitReport() {
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mx-auto w-full max-w-[900px] px-4 py-6 sm:px-6">
+    <div className="mx-auto w-full max-w-[820px] px-4 py-6 sm:px-6 lg:py-8">
       {children}
     </div>
   );
@@ -1272,9 +1278,11 @@ function Card({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-2xl border border-hairline bg-surface p-4">
-      <h2 className="font-medium text-[14px] text-ink">{title}</h2>
-      <div className="mt-1">{children}</div>
+    <section className="overflow-hidden rounded-xl border border-hairline bg-surface-alt">
+      <h2 className="border-hairline border-b px-5 py-3.5 font-bold text-[14px] text-ink">
+        {title}
+      </h2>
+      <div className="p-5">{children}</div>
     </section>
   );
 }
@@ -1293,9 +1301,14 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-2xl border border-hairline bg-surface p-4">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className="font-medium text-[14px] text-ink">{title}</h2>
+    <section className="overflow-hidden rounded-xl border border-hairline bg-surface-alt">
+      <div className="flex items-baseline justify-between gap-3 border-hairline border-b px-5 py-3.5">
+        <div>
+          <h2 className="font-bold text-[14px] text-ink">{title}</h2>
+          {hint ? (
+            <p className="mt-0.5 text-[12.5px] text-ink/55">{hint}</p>
+          ) : null}
+        </div>
         <span
           className={cn(
             "tabular-nums text-[12px]",
@@ -1305,16 +1318,17 @@ function Section({
           {count} / 5,000
         </span>
       </div>
-      {hint ? <p className="mt-1 text-[12px] text-ink/60">{hint}</p> : null}
-      <div className="mt-2">{children}</div>
-      {problems.map((problem) => (
-        <p
-          key={problem.message}
-          className="mt-2 text-[12.5px] text-destructive"
-        >
-          {problem.message}
-        </p>
-      ))}
+      <div className="p-5">
+        {children}
+        {problems.map((problem) => (
+          <p
+            key={problem.message}
+            className="mt-2 text-[12.5px] text-destructive"
+          >
+            {problem.message}
+          </p>
+        ))}
+      </div>
     </section>
   );
 }

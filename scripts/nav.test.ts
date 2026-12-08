@@ -30,10 +30,7 @@ test("each role's sidebar is exactly its own list, in order", () => {
       group.label,
       group.items.map((item) => item.label),
     ]),
-    [
-      ["Work", ["Home", "My reports", "Tasks"]],
-      ["Insight", ["My record"]],
-    ],
+    [["Work", ["Overview", "My reports", "Tasks"]]],
   );
   assert.deepEqual(
     navFor("head").groups.map((group) => [
@@ -41,10 +38,9 @@ test("each role's sidebar is exactly its own list, in order", () => {
       group.items.map((item) => item.label),
     ]),
     [
-      ["Work", ["Home", "My reports", "Tasks"]],
+      ["Work", ["Overview", "My reports", "Tasks"]],
       ["Review", ["Review"]],
       ["People", ["My Space"]],
-      ["Insight", ["Space analytics"]],
     ],
   );
   assert.deepEqual(
@@ -56,7 +52,7 @@ test("each role's sidebar is exactly its own list, in order", () => {
       ["Work", ["Overview", "Tasks"]],
       ["Review", ["Review"]],
       ["People", ["Spaces", "Members"]],
-      ["Insight", ["Analytics", "Assistant"]],
+      ["Insight", ["Assistant"]],
       ["Manage", ["Settings"]],
     ],
   );
@@ -77,15 +73,15 @@ test("group labels come only from the five the design allows", () => {
 test("phone tabs are their own list of five, not a smaller sidebar", () => {
   assert.deepEqual(
     navFor("staff").tabs.map((tab) => tab.label),
-    ["Home", "Reports", "Tasks", "Search", "Menu"],
+    ["Overview", "Reports", "Tasks", "Search", "Menu"],
   );
   assert.deepEqual(
     navFor("head").tabs.map((tab) => tab.label),
-    ["Home", "Review", "Reports", "Search", "Menu"],
+    ["Overview", "Review", "Reports", "Search", "Menu"],
   );
   assert.deepEqual(
     navFor("admin").tabs.map((tab) => tab.label),
-    ["Home", "Review", "Spaces", "Assistant", "Menu"],
+    ["Overview", "Review", "Spaces", "Assistant", "Menu"],
   );
 
   for (const role of ROLES) {

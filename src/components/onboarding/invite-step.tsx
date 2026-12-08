@@ -11,6 +11,8 @@ type InviteStepProps = {
   rows: InviteRow[];
   /** Indexes the flow rejected on the last attempt. */
   invalid: number[];
+  /** The server's message per email address, kept until that row changes. */
+  errors?: Record<string, string>;
   onRow: (index: number, patch: Partial<InviteRow>) => void;
   onAdd: () => void;
   onRemove: (index: number) => void;
@@ -34,7 +36,10 @@ function RoleField({
   const id = `invite-role-${index}`;
   return (
     <div className="flex w-[132px] shrink-0 flex-col gap-2">
-      <label htmlFor={id} className="font-medium text-[13.5px] text-ink/80 leading-none">
+      <label
+        htmlFor={id}
+        className="font-medium text-[13.5px] text-ink/80 leading-none"
+      >
         Role
       </label>
       <select
@@ -53,7 +58,14 @@ function RoleField({
   );
 }
 
-export function InviteStep({ rows, invalid, onRow, onAdd, onRemove }: InviteStepProps) {
+export function InviteStep({
+  rows,
+  invalid,
+  errors,
+  onRow,
+  onAdd,
+  onRemove,
+}: InviteStepProps) {
   return (
     <>
       {rows.map((row, index) => (
@@ -69,11 +81,17 @@ export function InviteStep({ rows, invalid, onRow, onAdd, onRemove }: InviteStep
               value={row.email}
               onChange={(event) => onRow(index, { email: event.target.value })}
               error={
-                invalid.includes(index) ? "That does not look like an email address." : undefined
+                invalid.includes(index)
+                  ? "That does not look like an email address."
+                  : errors?.[row.email.trim().toLowerCase()]
               }
             />
           </div>
-          <RoleField index={index} value={row.role} onChange={(role) => onRow(index, { role })} />
+          <RoleField
+            index={index}
+            value={row.role}
+            onChange={(role) => onRow(index, { role })}
+          />
           {index > 0 ? (
             <button
               type="button"
@@ -81,7 +99,11 @@ export function InviteStep({ rows, invalid, onRow, onAdd, onRemove }: InviteStep
               aria-label={`Remove invitation ${index + 1}`}
               className="mb-[1px] grid size-11 shrink-0 place-items-center rounded-[12px] text-muted-foreground transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink/50"
             >
-              <HugeiconsIcon icon={Delete02Icon} strokeWidth={1.8} className="size-[18px]" />
+              <HugeiconsIcon
+                icon={Delete02Icon}
+                strokeWidth={1.8}
+                className="size-[18px]"
+              />
             </button>
           ) : null}
         </div>

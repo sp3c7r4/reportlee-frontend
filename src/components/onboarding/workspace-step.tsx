@@ -9,6 +9,8 @@ type WorkspaceStepProps = {
   /** True once the user has edited the slug, after which the name stops rewriting it. */
   slugTouched: boolean;
   error?: string;
+  /** The address check's answer, or nothing while it is unknown. */
+  hint?: string;
   onOrgName: (value: string) => void;
   onSlug: (value: string) => void;
 };
@@ -18,6 +20,7 @@ export function WorkspaceStep({
   slug,
   slugTouched,
   error,
+  hint,
   onOrgName,
   onSlug,
 }: WorkspaceStepProps) {
@@ -39,7 +42,12 @@ export function WorkspaceStep({
         placeholder="arthurite"
         value={slug}
         onChange={(event) => onSlug(event.target.value)}
-        hint={slugTouched ? "You set this, so it no longer follows the name." : undefined}
+        hint={
+          hint ??
+          (slugTouched
+            ? "You set this, so it no longer follows the name."
+            : undefined)
+        }
         suffix={`.${SLUG_DOMAIN}`}
       />
     </>

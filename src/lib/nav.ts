@@ -1,11 +1,9 @@
 import {
-  Analytics01Icon,
   CheckmarkCircle02Icon,
   DashboardSquare01Icon,
   File01Icon,
   Folder01Icon,
   Grid02Icon,
-  Home01Icon,
   Menu01Icon,
   Search01Icon,
   Settings02Icon,
@@ -61,9 +59,8 @@ export type Nav = {
   tabs: NavTab[];
 };
 
-const HOME = { label: "Home", href: "/dashboard", icon: Home01Icon } as const;
-const HOME_STAFF = HOME;
-const HOME_HEAD = HOME;
+/* @info - One Overview for every role: what needs you, and how reporting is going. It replaces
+   Home and the three Analytics pages (My record, Space analytics, Analytics). */
 const OVERVIEW: NavItem = {
   label: "Overview",
   href: "/dashboard",
@@ -76,24 +73,14 @@ const NAV: Record<Role, Nav> = {
       {
         label: "Work",
         items: [
-          HOME_STAFF,
+          OVERVIEW,
           { label: "My reports", href: "/dashboard/reports", icon: File01Icon },
           { label: "Tasks", href: "/dashboard/tasks", icon: Task01Icon },
         ],
       },
-      {
-        label: "Insight",
-        items: [
-          {
-            label: "My record",
-            href: "/dashboard/my-record",
-            icon: Analytics01Icon,
-          },
-        ],
-      },
     ],
     tabs: [
-      { label: "Home", href: "/dashboard", icon: Home01Icon },
+      { label: "Overview", href: "/dashboard", icon: DashboardSquare01Icon },
       { label: "Reports", href: "/dashboard/reports", icon: File01Icon },
       { label: "Tasks", href: "/dashboard/tasks", icon: Task01Icon },
       { label: "Search", href: "/dashboard/search", icon: Search01Icon },
@@ -105,7 +92,7 @@ const NAV: Record<Role, Nav> = {
       {
         label: "Work",
         items: [
-          HOME_HEAD,
+          OVERVIEW,
           { label: "My reports", href: "/dashboard/reports", icon: File01Icon },
           { label: "Tasks", href: "/dashboard/tasks", icon: Task01Icon },
         ],
@@ -126,19 +113,9 @@ const NAV: Record<Role, Nav> = {
           { label: "My Space", href: "/dashboard/space", icon: Folder01Icon },
         ],
       },
-      {
-        label: "Insight",
-        items: [
-          {
-            label: "Space analytics",
-            href: "/dashboard/analytics",
-            icon: Analytics01Icon,
-          },
-        ],
-      },
     ],
     tabs: [
-      { label: "Home", href: "/dashboard", icon: Home01Icon },
+      { label: "Overview", href: "/dashboard", icon: DashboardSquare01Icon },
       {
         label: "Review",
         href: "/dashboard/review",
@@ -179,11 +156,6 @@ const NAV: Record<Role, Nav> = {
         label: "Insight",
         items: [
           {
-            label: "Analytics",
-            href: "/dashboard/analytics",
-            icon: Analytics01Icon,
-          },
-          {
             label: "Assistant",
             href: "/dashboard/assistant",
             icon: SparklesIcon,
@@ -203,7 +175,7 @@ const NAV: Record<Role, Nav> = {
       },
     ],
     tabs: [
-      { label: "Home", href: "/dashboard", icon: Home01Icon },
+      { label: "Overview", href: "/dashboard", icon: DashboardSquare01Icon },
       {
         label: "Review",
         href: "/dashboard/review",

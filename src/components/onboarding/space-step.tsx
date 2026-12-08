@@ -7,6 +7,8 @@ import { SPACE_LIMIT } from "@/lib/onboarding";
 
 type SpaceStepProps = {
   rows: string[];
+  /** The server's message per row name, kept until that row changes. */
+  errors?: Record<string, string>;
   onRow: (index: number, value: string) => void;
   onAdd: () => void;
   onRemove: (index: number) => void;
@@ -17,7 +19,13 @@ type SpaceStepProps = {
  * row is a text link rather than a button so it never competes with Continue, and
  * removal only appears once there is something to remove.
  */
-export function SpaceStep({ rows, onRow, onAdd, onRemove }: SpaceStepProps) {
+export function SpaceStep({
+  rows,
+  errors,
+  onRow,
+  onAdd,
+  onRemove,
+}: SpaceStepProps) {
   return (
     <>
       {rows.map((value, index) => (
@@ -30,6 +38,7 @@ export function SpaceStep({ rows, onRow, onAdd, onRemove }: SpaceStepProps) {
               placeholder={index === 0 ? "Engineering" : "Design"}
               value={value}
               onChange={(event) => onRow(index, event.target.value)}
+              error={errors?.[value.trim()]}
             />
           </div>
           {index > 0 ? (
@@ -39,7 +48,11 @@ export function SpaceStep({ rows, onRow, onAdd, onRemove }: SpaceStepProps) {
               aria-label={`Remove Space ${index + 1}`}
               className="mb-[1px] grid size-11 shrink-0 place-items-center rounded-[12px] text-muted-foreground transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink/50"
             >
-              <HugeiconsIcon icon={Delete02Icon} strokeWidth={1.8} className="size-[18px]" />
+              <HugeiconsIcon
+                icon={Delete02Icon}
+                strokeWidth={1.8}
+                className="size-[18px]"
+              />
             </button>
           ) : null}
         </div>

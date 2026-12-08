@@ -32,6 +32,7 @@ OpenSpec changes under `openspec/changes/`; there is no other spec location.
 | earlier | Landing page: hero, features, how it works, pricing, testimonials, FAQ, footer | browser |
 | earlier | Auth screens: sign in, OTP, sign up, verify (3 flows), forgot and reset password. Simulated, no backend | browser |
 | earlier | Onboarding: Workspace, Spaces, Team steps. Local state only, nothing is saved | browser |
+| 2026-12-01 | `overview-and-tables` (uncommitted): one Overview replaces Home and Analytics, recharts charts with table views, My reports and Review as tables, report page and submit page restyled, `periodLabel` on the report DTO (backend commit c2ed5dc). Overview rebuilt as one board with a who-has-reported ledger | `tsc` + `npm test` 320/320 + build + `openspec validate --strict` + browser (Admin, Head, Staff, 390px, light) |
 
 ## In progress
 
@@ -95,6 +96,14 @@ Nothing. Every UI task from UI-1 to UI-17 and the ai-drafting change is built; `
 - `/dashboard` logs a dev-only Next error: "Could not validate that a segment in your UI has instant
   navigation". The frame renders its children only after it knows the person, which trips the check.
   The suggested fix (`export const instant = false` on a `"use client"` page) answers 500, so it stays.
+- The invitation email links to `/invite/<token>`, which is a 404: the route does not exist. `POST
+  /api/v1/invitations/accept` works when called directly, so the page is the missing half. Scheduled right
+  after `report-submit-live`.
+- The local dev database holds battle-test data that must not be read as product data: users
+  `e2e.signup.1`, `e2e.signup.2`, `e2e.writes.1`, `e2e.writes.2`, `preview-check-1` and `teammate@example.com`
+  (all `@example.com`), Workspaces `Writes Through` (`e2etestorg`, 5 Spaces, one of them past the new limit),
+  `Skip Test` (`skiptest1`), `E2E Test Org` and the older `E2E Test Org` from the console checks, plus report
+  1 authored by Teammate One. Rebuilding the local database clears all of it.
 
 
 ## Not v1

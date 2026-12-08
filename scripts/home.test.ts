@@ -114,3 +114,22 @@ test("a read-only Workspace offers no submit nudge and no decision list", () => 
   );
   assert.deepEqual(home.decisions, []);
 });
+
+test("an author whose Report came back with changes requested is told to act, first", () => {
+  const sent = SAMPLE_REPORTS.find(
+    (report) =>
+      report.periodId === SAMPLE_PERIOD.id &&
+      report.submissionStatus !== "draft",
+  );
+  assert.ok(sent);
+  const own = {
+    ...sent,
+    authorMembershipId: author.membershipId,
+    reviewStatus: "rejected" as const,
+  };
+  const home = homeFor({ ...base, viewer: author, own });
+  assert.equal(home.attention[0].kind, "changes");
+  assert.equal(home.attention[0].href, `/dashboard/reports/${own.id}`);
+  const readOnly = homeFor({ ...base, viewer: author, own, readOnly: true });
+  assert.ok(readOnly.attention.every((item) => item.kind !== "changes"));
+});

@@ -212,6 +212,8 @@ export type Comment = {
 };
 
 export type Report = ReportDraft & {
+  /** The period's name, from the server. Absent on older stored copies. */
+  periodLabel?: string;
   submittedAt: string;
   /** Permanent once set. The only thing that governs Delete. */
   firstSeenAt: string | null;
@@ -306,7 +308,11 @@ export const SAMPLE_REPORTS: Report[] = [
     windowStartedAt: null,
     updatedAt: at(-240),
     events: [
-      { kind: "submitted", at: at(-240), actorMembershipId: "mem_head_platform" },
+      {
+        kind: "submitted",
+        at: at(-240),
+        actorMembershipId: "mem_head_platform",
+      },
     ],
   },
   {

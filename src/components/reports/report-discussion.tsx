@@ -60,19 +60,21 @@ export function ReportDiscussion({
   };
 
   return (
-    <section className="mt-6">
-      <h2 className="font-medium text-[14px] text-ink">Discussion</h2>
-      <p className="mt-1 text-[12.5px] text-ink/60">
-        {isAuthor
-          ? "A reviewer starts a thread. You reply here."
-          : "You can start a thread. The author replies."}
-      </p>
+    <section className="rounded-xl border border-hairline bg-surface-alt">
+      <header className="border-hairline border-b px-5 py-3.5">
+        <h2 className="font-bold text-[14px] text-ink">Discussion</h2>
+        <p className="mt-0.5 text-[12.5px] text-ink/55">
+          {isAuthor
+            ? "A reviewer starts a thread. You reply here."
+            : "You can start a thread. The author replies."}
+        </p>
+      </header>
 
-      <div className="mt-3 flex flex-col gap-3">
+      <div className="flex flex-col gap-3 px-5 pt-4">
         {threads.map((thread) => (
           <article
             key={thread.opener.id}
-            className="rounded-lg border border-hairline p-3.5"
+            className="rounded-lg border border-hairline bg-surface p-3.5"
           >
             <p className="text-[12px] text-ink/50">
               {nameOf(thread.opener.authorMembershipId)} ·{" "}
@@ -99,16 +101,16 @@ export function ReportDiscussion({
         ))}
 
         {threads.length === 0 ? (
-          <p className="rounded-lg border border-hairline border-dashed px-3.5 py-4 text-[13px] text-ink/60">
+          <p className="rounded-lg border border-hairline border-dashed px-3.5 py-5 text-center text-[13px] text-ink/55">
             No discussion yet.
           </p>
         ) : null}
       </div>
 
       {guard.allowed || !isAuthor ? (
-        <div className="mt-4">
+        <div className="px-5 pt-4 pb-5">
           <label
-            className="block text-[12px] text-ink/60"
+            className="block font-medium text-[12.5px] text-ink/70"
             htmlFor="comment-body"
           >
             {isAuthor ? "Reply" : "Start a thread"}
@@ -118,7 +120,7 @@ export function ReportDiscussion({
             value={body}
             onChange={(event) => setBody(event.target.value)}
             rows={3}
-            className="mt-1 w-full rounded-md border border-transparent bg-surface-muted px-3 py-2 text-[13px] text-ink outline-none focus-visible:border-ink/30"
+            className="mt-1 w-full rounded-lg border border-hairline bg-surface px-3 py-2 text-[13.5px] text-ink outline-none focus-visible:border-ink/40"
           />
           {problem ? (
             <p role="alert" className="mt-1 text-[12.5px] text-destructive">
@@ -137,7 +139,9 @@ export function ReportDiscussion({
             <p className="mt-1 text-[11.5px] text-ink/45">{guard.reason}</p>
           ) : null}
         </div>
-      ) : null}
+      ) : (
+        <div className="pb-4" />
+      )}
     </section>
   );
 }

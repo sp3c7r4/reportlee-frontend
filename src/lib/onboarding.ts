@@ -7,6 +7,9 @@
  * here reads a step out of the address without checking it against the table.
  */
 
+/* @info - The same number the server enforces (`MAX_SPACES` in the backend's
+ * space.message.ts). This one decides what the screen offers; the server decides what
+ * exists. */
 export const SPACE_LIMIT = 4;
 export const INVITE_LIMIT = 5;
 /** The address a workspace lives at: <slug>.reportlee.app */
@@ -76,7 +79,7 @@ export const STEPS: readonly OnboardingStep[] = [
     label: "Team",
     heading: "Invite your team",
     supporting:
-      "Add the people who will report. Nothing is sent in this build.",
+      "Add the people who will report. We will email each one an invitation.",
     skippable: true,
     continueLabel: "Go to dashboard",
   },

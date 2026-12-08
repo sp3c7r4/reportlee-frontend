@@ -10,6 +10,8 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { DataPage } from "@/components/dashboard/page-wrappers";
 import { useShell } from "@/components/dashboard/shell-context";
+import { PanelEmpty } from "@/components/data/panel";
+import { ReviewBadge, SubmissionBadge } from "@/components/data/status-badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -19,10 +21,18 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import type { RosterMember } from "@/data/members";
 import type { ReportingPeriod } from "@/data/reports";
 import { members } from "@/lib/members";
-import { reportsApi } from "@/lib/reports";
+import { type ReviewReportDto, reportsApi } from "@/lib/reports";
 import {
   canDecide,
   type Decision,
@@ -32,7 +42,6 @@ import {
   type ReviewRow,
   type ReviewViewer,
 } from "@/lib/review";
-import { REPORT_STATUS, SUBMISSION_STATUS } from "@/lib/status";
 import { cn } from "@/lib/utils";
 
 /* @info - A queue row is not an open: the clocks start when the Report page is
@@ -54,7 +63,7 @@ const DECISION_LABEL: Record<Decision, string> = {
 };
 
 export function ReviewQueue() {
-  const { membership, workspace, user } = useShell();
+  const { membership, workspace } = useShell();
   /* @info - Stable, so the two useMemos below do not rebuild on every render of the shell. */
   const viewer: ReviewViewer = useMemo(
     () => ({
@@ -65,7 +74,7 @@ export function ReviewQueue() {
     [membership.id, membership.role, membership.space],
   );
 
-  const [reports, setReports] = useState<ReviewRow[]>([]);
+  const [reports, setReports] = useState<ReviewReportDto[]>([]);
   const [roster, setRoster] = useState<RosterMember[]>([]);
   const [period, setPeriod] = useState<ReportingPeriod | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -145,6 +154,16 @@ export function ReviewQueue() {
     roster.find((member) => member.membershipId === membershipId)?.name ??
     "Former member";
 
+  /* @info - The queue rows are the trimmed shape the rules need; the Space comes from the full row. */
+  const meta = useMemo(
+    () => new Map(reports.map((report) => [report.id, report])),
+    [reports],
+  );
+  const toggle = (id: string, checked: boolean) =>
+    setSelected((current) =>
+      checked ? current.filter((x) => x !== id) : [...current, id],
+    );
+
   const guard = (report: ReviewRow) =>
     canDecide({
       report,
@@ -184,55 +203,62 @@ export function ReviewQueue() {
 
   return (
     <DataPage>
-      <header className="flex flex-wrap items-start justify-between gap-3">
+      <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="font-bold text-[24px] text-ink tracking-[-0.03em]">
+          <h1 className="font-bold text-[26px] text-ink leading-[1.15] tracking-[-0.03em]">
             Review
           </h1>
-          <p className="mt-1 text-[13px] text-ink/60">
-            {period?.label ?? "No open period"} · {counts.pending} waiting ·{" "}
-            {counts.missing} not submitted
+          <p className="mt-1.5 text-[13px] text-ink/60">
+            {period?.label ?? "No open period"}. Decide on reports for your
+            scope, in {workspace.timeZone}.
           </p>
         </div>
-        <p className="text-[12px] text-ink/50">{user.name}</p>
       </header>
 
       {workspace.readOnly ? (
-        <p className="mt-3 rounded-md border border-hairline bg-surface-muted px-3 py-2 text-[12.5px] text-ink">
+        <p className="mt-4 rounded-lg border border-hairline bg-surface-muted px-3 py-2 text-[12.5px] text-ink">
           This Workspace is read-only, so no decisions can be recorded.
         </p>
       ) : null}
 
-      <div className="mt-4 flex flex-wrap gap-1.5">
+      <div
+        role="tablist"
+        aria-label="Review queue"
+        className="mt-5 flex gap-1 overflow-x-auto border-hairline border-b [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
         {TABS.map(([key, label]) => (
           <button
             key={key}
             type="button"
+            role="tab"
+            aria-selected={tab === key}
             onClick={() => {
               setTab(key);
               setSelected([]);
             }}
-            aria-pressed={tab === key}
             className={cn(
-              "min-h-11 rounded-md border px-3 text-[12.5px] sm:min-h-9",
+              "-mb-px inline-flex min-h-11 items-center gap-2 whitespace-nowrap border-b-2 px-3 text-[13px] sm:min-h-10",
               tab === key
-                ? "border-ink bg-ink text-surface"
-                : "border-hairline text-ink/70 hover:bg-surface-muted",
+                ? "border-ink font-medium text-ink"
+                : "border-transparent text-ink/55 hover:text-ink",
             )}
           >
-            {label} ({counts[key]})
+            {label}
+            <span className="rounded-md bg-ink/[0.06] px-1.5 py-0.5 text-[11.5px] text-ink/65 tabular-nums">
+              {counts[key]}
+            </span>
           </button>
         ))}
       </div>
 
       {notice ? (
-        <p className="mt-3 rounded-md border border-hairline bg-surface-muted px-3 py-2 text-[12.5px] text-ink">
+        <output className="mt-3 block rounded-lg border border-hairline bg-surface-muted px-3 py-2 text-[12.5px] text-ink">
           {notice}
-        </p>
+        </output>
       ) : null}
 
       {bulkRows.length > 0 ? (
-        <div className="mt-3 flex flex-wrap items-center gap-2 rounded-md border border-hairline bg-surface-muted px-3 py-2">
+        <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-ink/15 bg-surface-alt px-3 py-2">
           <p className="text-[12.5px] text-ink">
             {bulkRows.length} selected. Approving notifies each author once.
           </p>
@@ -255,129 +281,246 @@ export function ReviewQueue() {
       {failed ? (
         <p
           role="alert"
-          className="mt-3 rounded-md border border-hairline bg-destructive/10 px-3 py-2 text-[12.5px] text-destructive"
+          className="mt-3 rounded-lg border border-hairline bg-destructive/10 px-3 py-2 text-[12.5px] text-destructive"
         >
           {failed}
         </p>
       ) : null}
 
       {!loaded ? (
-        <div className="mt-4 h-24 animate-pulse rounded-lg bg-surface-muted" />
+        <div
+          aria-busy="true"
+          className="mt-4 divide-y divide-hairline overflow-hidden rounded-xl border border-hairline bg-surface-alt"
+        >
+          {[0, 1, 2, 3].map((n) => (
+            <div key={n} className="h-[52px] animate-pulse bg-ink/[0.03]" />
+          ))}
+        </div>
       ) : null}
 
       {loaded && tab !== "missing" ? (
-        <div className="mt-4 overflow-hidden rounded-lg border border-hairline">
-          <div className="hidden bg-surface-muted px-3.5 py-2 font-medium text-[11.5px] text-ink/55 uppercase tracking-wide sm:grid sm:grid-cols-[28px_minmax(0,1fr)_150px_180px] sm:gap-3">
-            <span />
-            <span>Author</span>
-            <span>State</span>
-            <span className="text-right">Actions</span>
-          </div>
-          {visible.map((report) => {
-            const allowed = guard(report);
-            const checked = selected.includes(report.id);
-            return (
-              <div
-                key={report.id}
-                className="grid gap-2 border-hairline border-t px-3.5 py-3 sm:grid-cols-[28px_minmax(0,1fr)_150px_180px] sm:items-center sm:gap-3"
-              >
-                <input
-                  type="checkbox"
-                  aria-label={`Select ${nameOf(report.authorMembershipId)}'s Report`}
-                  checked={checked}
-                  disabled={!allowed.allowed}
-                  onChange={() =>
-                    setSelected((current) =>
-                      checked
-                        ? current.filter((id) => id !== report.id)
-                        : [...current, report.id],
-                    )
-                  }
-                  className="size-4 accent-ink"
-                />
-                <div className="min-w-0">
-                  <Link
-                    href={`/dashboard/reports/${report.id}`}
-                    className="truncate text-[13.5px] text-ink hover:underline"
-                  >
-                    {nameOf(report.authorMembershipId)}
-                  </Link>
-                  <p className="text-[11.5px] text-ink/50">
-                    {SUBMISSION_STATUS[report.submissionStatus].label}
-                  </p>
-                </div>
-                <p className="text-[12.5px] text-ink/70">
-                  {REPORT_STATUS[report.reviewStatus].label}
-                </p>
-                <div className="flex flex-wrap items-center gap-1 sm:justify-end">
-                  {report.reviewStatus === "pending" ? (
-                    <>
-                      <DecisionButton
-                        allowed={allowed}
-                        tone="success"
-                        onClick={() =>
-                          setDeciding({ report, decision: "approve" })
-                        }
-                      >
-                        Approve
-                      </DecisionButton>
-                      <DecisionButton
-                        allowed={allowed}
-                        tone="danger"
-                        onClick={() =>
-                          setDeciding({ report, decision: "reject" })
-                        }
-                      >
-                        Request changes
-                      </DecisionButton>
-                    </>
-                  ) : (
-                    <span className="text-[11.5px] text-ink/45">Decided</span>
-                  )}
-                </div>
-                {allowed.allowed ? null : (
-                  <p className="text-[11.5px] text-ink/45 sm:col-start-2 sm:col-span-3">
-                    {allowed.reason}
-                  </p>
-                )}
-              </div>
-            );
-          })}
+        <div className="mt-4 overflow-hidden rounded-xl border border-hairline bg-surface-alt">
           {visible.length === 0 ? (
-            <p className="border-hairline border-t px-3.5 py-6 text-center text-[13px] text-ink/60">
-              Nothing here. {tab === "pending" ? "The queue is clear." : ""}
-            </p>
-          ) : null}
+            <PanelEmpty
+              title={tab === "pending" ? "The queue is clear" : "Nothing here"}
+              body={
+                tab === "pending"
+                  ? "No report is waiting for a decision."
+                  : "Reports appear here once they have this decision."
+              }
+            />
+          ) : (
+            <>
+              <Table className="hidden md:table">
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead className="h-10 w-10 pl-4" />
+                    <TableHead className="h-10 text-[12px] text-ink/55">
+                      Author
+                    </TableHead>
+                    <TableHead className="h-10 text-[12px] text-ink/55">
+                      Space
+                    </TableHead>
+                    <TableHead className="h-10 text-[12px] text-ink/55">
+                      Submission
+                    </TableHead>
+                    <TableHead className="h-10 text-[12px] text-ink/55">
+                      Review
+                    </TableHead>
+                    <TableHead className="h-10 pr-4 text-right text-[12px] text-ink/55">
+                      Actions
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {visible.map((report) => {
+                    const allowed = guard(report);
+                    const checked = selected.includes(report.id);
+                    return (
+                      <TableRow
+                        key={report.id}
+                        data-state={checked ? "selected" : undefined}
+                        className="h-[56px]"
+                      >
+                        <TableCell className="pl-4">
+                          <input
+                            type="checkbox"
+                            aria-label={`Select ${nameOf(report.authorMembershipId)} report`}
+                            checked={checked}
+                            disabled={!allowed.allowed}
+                            onChange={() => toggle(report.id, checked)}
+                            className="size-4 accent-ink"
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <Link
+                            href={`/dashboard/reports/${report.id}`}
+                            className="font-medium text-[13.5px] text-ink hover:underline"
+                          >
+                            {nameOf(report.authorMembershipId)}
+                          </Link>
+                          {allowed.allowed ? null : (
+                            <p className="mt-0.5 text-[11.5px] text-ink/50">
+                              {allowed.reason}
+                            </p>
+                          )}
+                        </TableCell>
+                        <TableCell className="text-[13px] text-ink/65">
+                          {meta.get(report.id)?.space ?? "No Space"}
+                        </TableCell>
+                        <TableCell>
+                          <SubmissionBadge status={report.submissionStatus} />
+                        </TableCell>
+                        <TableCell>
+                          <ReviewBadge status={report.reviewStatus} />
+                        </TableCell>
+                        <TableCell className="pr-4">
+                          <div className="flex items-center justify-end gap-1">
+                            {report.reviewStatus === "pending" ? (
+                              <>
+                                <DecisionButton
+                                  allowed={allowed}
+                                  tone="success"
+                                  onClick={() =>
+                                    setDeciding({ report, decision: "approve" })
+                                  }
+                                >
+                                  Approve
+                                </DecisionButton>
+                                <DecisionButton
+                                  allowed={allowed}
+                                  tone="danger"
+                                  onClick={() =>
+                                    setDeciding({ report, decision: "reject" })
+                                  }
+                                >
+                                  Request changes
+                                </DecisionButton>
+                              </>
+                            ) : (
+                              <span className="text-[12px] text-ink/45">
+                                Decided
+                              </span>
+                            )}
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+
+              <ul className="m-0 list-none divide-y divide-hairline p-0 md:hidden">
+                {visible.map((report) => {
+                  const allowed = guard(report);
+                  const checked = selected.includes(report.id);
+                  return (
+                    <li key={report.id} className="px-4 py-3.5">
+                      <div className="flex items-start gap-3">
+                        <input
+                          type="checkbox"
+                          aria-label={`Select ${nameOf(report.authorMembershipId)} report`}
+                          checked={checked}
+                          disabled={!allowed.allowed}
+                          onChange={() => toggle(report.id, checked)}
+                          className="mt-1 size-5 accent-ink"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <Link
+                            href={`/dashboard/reports/${report.id}`}
+                            className="font-medium text-[14px] text-ink hover:underline"
+                          >
+                            {nameOf(report.authorMembershipId)}
+                          </Link>
+                          <p className="mt-0.5 text-[12.5px] text-ink/55">
+                            {meta.get(report.id)?.space ?? "No Space"}
+                          </p>
+                          <div className="mt-2 flex flex-wrap gap-1.5">
+                            <SubmissionBadge status={report.submissionStatus} />
+                            <ReviewBadge status={report.reviewStatus} />
+                          </div>
+                          {allowed.allowed ? null : (
+                            <p className="mt-2 text-[11.5px] text-ink/50">
+                              {allowed.reason}
+                            </p>
+                          )}
+                          {report.reviewStatus === "pending" ? (
+                            <div className="mt-3 flex flex-wrap gap-1.5">
+                              <DecisionButton
+                                allowed={allowed}
+                                tone="success"
+                                onClick={() =>
+                                  setDeciding({ report, decision: "approve" })
+                                }
+                              >
+                                Approve
+                              </DecisionButton>
+                              <DecisionButton
+                                allowed={allowed}
+                                tone="danger"
+                                onClick={() =>
+                                  setDeciding({ report, decision: "reject" })
+                                }
+                              >
+                                Request changes
+                              </DecisionButton>
+                            </div>
+                          ) : null}
+                        </div>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
+          )}
         </div>
       ) : null}
 
       {loaded && tab === "missing" ? (
-        <div className="mt-4 overflow-hidden rounded-lg border border-hairline">
-          <div className="bg-surface-muted px-3.5 py-2 font-medium text-[11.5px] text-ink/55 uppercase tracking-wide">
-            Not submitted this period
-          </div>
-          {missing.map((row) => (
-            <div
-              key={row.membershipId}
-              className="flex flex-wrap items-center justify-between gap-2 border-hairline border-t px-3.5 py-3"
-            >
-              <div className="min-w-0">
-                <p className="truncate text-[13.5px] text-ink">{row.name}</p>
-                <p className="text-[11.5px] text-ink/50">
-                  {row.space ?? "No Space"} ·{" "}
-                  {row.hasDraft ? "Draft, not sent" : "Not submitted"}
-                </p>
-              </div>
-              <span className="rounded-md border border-hairline px-2 py-0.5 text-[11px] text-ink/50">
-                Not submitted
-              </span>
-            </div>
-          ))}
+        <div className="mt-4 overflow-hidden rounded-xl border border-hairline bg-surface-alt">
           {missing.length === 0 ? (
-            <p className="border-hairline border-t px-3.5 py-6 text-center text-[13px] text-ink/60">
-              Everyone expected to report has submitted.
-            </p>
-          ) : null}
+            <PanelEmpty
+              title="Everyone has submitted"
+              body="Everyone expected to report this period has sent a report."
+            />
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className="h-10 pl-4 text-[12px] text-ink/55">
+                    Person
+                  </TableHead>
+                  <TableHead className="hidden h-10 text-[12px] text-ink/55 sm:table-cell">
+                    Space
+                  </TableHead>
+                  <TableHead className="h-10 pr-4 text-right text-[12px] text-ink/55">
+                    State
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {missing.map((row) => (
+                  <TableRow key={row.membershipId} className="h-[52px]">
+                    <TableCell className="pl-4 font-medium text-[13.5px] text-ink">
+                      {row.name}
+                    </TableCell>
+                    <TableCell className="hidden text-[13px] text-ink/65 sm:table-cell">
+                      {row.space ?? "No Space"}
+                    </TableCell>
+                    <TableCell className="pr-4 text-right">
+                      <SubmissionBadge status="missing" />
+                      {row.hasDraft ? (
+                        <span className="ml-2 text-[12px] text-ink/50">
+                          Draft, not sent
+                        </span>
+                      ) : null}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
         </div>
       ) : null}
 

@@ -4,11 +4,11 @@ import { PlusSignIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
 import { TopBarAction, useShell } from "@/components/dashboard/shell-context";
-import { HomeScreen } from "@/components/home/home-screen";
+import { OverviewScreen } from "@/components/overview/overview-screen";
 import { SubmittedNotice } from "@/components/reports/submitted-notice";
 
 /**
- * Home. The page owns its one action, so the top bar never guesses: Staff and a Head of
+ * Overview. The page owns its one action, so the top bar never guesses: Staff and a Head of
  * Space author Reports and get Submit report; a Workspace Admin never does.
  */
 export default function DashboardHome() {
@@ -29,7 +29,7 @@ export default function DashboardHome() {
         </TopBarAction>
       ) : null}
       <SubmittedNotice />
-      <HomeScreen />
+      <OverviewScreen />
     </>
   );
 }

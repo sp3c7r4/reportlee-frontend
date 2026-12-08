@@ -1,11 +1,6 @@
-import type { Metadata } from "next";
-import { AnalyticsScreen } from "@/components/analytics/analytics-screen";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "My record | Reportlee",
-  description: "Your own submission record for the current period.",
-};
-
+/* @info - Analytics now lives in the Overview. The old address still works for bookmarks. */
 export default function MyRecordPage() {
-  return <AnalyticsScreen scope="me" />;
+  redirect("/dashboard");
 }
