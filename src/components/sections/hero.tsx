@@ -139,7 +139,7 @@ export function Hero() {
       {/* @info - Phones go plain, like a document page: the grid is desktop only. */}
       <Mosaic className="max-sm:hidden" />
 
-      <div className="relative z-10 flex w-full max-w-4xl flex-col items-start gap-7 text-left sm:items-center sm:gap-6 sm:text-center">
+      <div className="relative z-10 flex w-full max-w-4xl flex-col items-center gap-7 text-center sm:gap-6">
         <div
           data-hero-badge
           className="inline-flex items-center gap-3 rounded-4xl bg-surface-alt/90 py-1.5 pr-1.5 pl-1.5 shadow-card sm:py-2 sm:pr-2 sm:pl-2"
