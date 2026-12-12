@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  ArrowRight01Icon,
   CheckmarkCircle02Icon,
   SparklesIcon,
 } from "@hugeicons/core-free-icons";
@@ -141,8 +140,11 @@ export function Hero() {
       <Mosaic className="max-sm:hidden" />
 
       <div className="relative z-10 flex w-full max-w-4xl flex-col items-start gap-7 text-left sm:items-center sm:gap-6 sm:text-center">
-        <div data-hero-badge className="flex items-center gap-3">
-          <span className="relative inline-flex items-center gap-2 rounded-4xl bg-surface-alt/90 py-1.5 pr-3.5 pl-1.5 shadow-card sm:gap-2.5 sm:py-2 sm:pr-4 sm:pl-2">
+        <div
+          data-hero-badge
+          className="inline-flex items-center gap-3 rounded-4xl bg-surface-alt/90 py-1.5 pr-1.5 pl-1.5 shadow-card sm:py-2 sm:pr-2 sm:pl-2"
+        >
+          <span className="relative inline-flex items-center gap-2 sm:gap-2.5">
             <span
               className={cn(
                 "grid size-5.5 place-items-center rounded-full transition-colors sm:size-6",
@@ -167,7 +169,7 @@ export function Hero() {
             {ai ? null : (
               <span
                 aria-hidden="true"
-                className="absolute inset-y-1/2 right-3.5 left-2.5 h-[1.5px] -translate-y-1/2 rounded-full bg-ink/55 sm:right-4"
+                className="absolute inset-y-1/2 right-0 left-1 h-[1.5px] -translate-y-1/2 rounded-full bg-ink/55"
               />
             )}
           </span>
@@ -192,7 +194,7 @@ export function Hero() {
           </button>
         </div>
 
-        <h1 className="font-normal text-[40px] text-ink leading-[1.15] tracking-[-0.03em] sm:text-balance sm:font-bold sm:text-[54px] sm:leading-[1.04] sm:tracking-[-0.035em] lg:text-[72px]">
+        <h1 className="font-bold text-[40px] text-ink leading-[1.06] tracking-[-0.035em] sm:text-balance sm:text-[54px] sm:leading-[1.04] lg:text-[72px]">
           <span className="-mb-[0.22em] block overflow-hidden pb-[0.22em]">
             <span data-hero-line className="block">
               Reporting on Your Schedule<span className="sm:hidden">.</span>
@@ -227,25 +229,20 @@ export function Hero() {
 
         <div
           data-hero-rest
-          className="flex w-auto flex-row items-center gap-3 sm:mt-4"
+          className="flex w-full flex-row items-center gap-2.5 sm:mt-4 sm:w-auto sm:gap-3"
         >
           <Button
             render={<Link href="/signup" />}
             nativeButton={false}
-            className="h-11 gap-1.5 rounded-4xl bg-ink pr-4 pl-5 font-medium text-[14px] text-white transition-colors hover:bg-charcoal sm:h-12 sm:bg-brand sm:px-7 sm:text-[15px] sm:hover:bg-brand-hover"
+            className="h-12 rounded-4xl bg-brand px-7 font-medium text-[15px] text-white transition-colors hover:bg-brand-hover max-sm:flex-1 max-sm:px-3"
           >
             Get started
-            <HugeiconsIcon
-              icon={ArrowRight01Icon}
-              strokeWidth={2}
-              className="size-4 sm:hidden"
-            />
           </Button>
           <Button
             render={<Link href="#how-it-works" />}
             nativeButton={false}
             variant="outline"
-            className="h-12 justify-center rounded-4xl border-hairline bg-surface-alt px-7 font-medium text-[15px] text-ink transition-colors hover:bg-surface-muted max-sm:hidden"
+            className="h-12 justify-center rounded-4xl border-hairline bg-surface-alt px-7 font-medium text-[15px] text-ink transition-colors hover:bg-surface-muted max-sm:flex-1 max-sm:px-3"
           >
             See how it works
           </Button>
