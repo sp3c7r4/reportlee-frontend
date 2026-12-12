@@ -3,8 +3,10 @@
 import {
   ArchiveIcon,
   CheckmarkCircle02Icon,
+  Delete02Icon,
   PlusSignIcon,
   UserAdd01Icon,
+  UserBlock01Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
@@ -74,9 +76,9 @@ function PersonAvatar({ name }: { name: string }) {
 const ACTION_TONE = {
   neutral:
     "bg-white text-ink/75 hover:bg-[#eef0f3] dark:bg-[#212226] dark:hover:bg-[#34363c]",
-  danger: "bg-destructive/10 text-destructive hover:bg-destructive/15",
+  danger: "bg-[#d42a2f] text-white hover:bg-[#bd2428]",
   success: "bg-success/10 text-success hover:bg-success/15",
-  info: "bg-info/10 text-info hover:bg-info/15",
+  info: "bg-[#5558f0] text-white hover:bg-[#4649dc]",
 } as const;
 
 function RowAction({
@@ -99,7 +101,7 @@ function RowAction({
       disabled={disabled}
       title={title}
       className={cn(
-        "min-h-11 whitespace-nowrap rounded-lg px-2.5 text-[12px] disabled:opacity-40 sm:min-h-8",
+        "min-h-11 whitespace-nowrap rounded-xl px-3 text-[12.5px] disabled:opacity-40 sm:min-h-9",
         ACTION_TONE[tone],
       )}
     >
@@ -307,7 +309,7 @@ export function MembersScreen() {
               <TableHead className="hidden h-11 w-[132px] px-[18px] font-normal text-[12.5px] text-ink/55 sm:table-cell">
                 Role
               </TableHead>
-              <TableHead className="h-11 w-auto px-[18px] text-right font-normal text-[12.5px] text-ink/55 sm:w-[340px]">
+              <TableHead className="h-11 w-auto px-[18px] text-right font-normal text-[12.5px] text-ink/55 sm:w-[420px]">
                 Actions
               </TableHead>
             </TableRow>
@@ -419,7 +421,17 @@ export function MembersScreen() {
                           );
                         }}
                       >
-                        {member.active ? "Deactivate" : "Reactivate"}
+                        {member.active ? (
+                          <span className="inline-flex items-center gap-1.5">
+                            <HugeiconsIcon
+                              icon={UserBlock01Icon}
+                              className="size-3.5"
+                            />
+                            Deactivate
+                          </span>
+                        ) : (
+                          "Reactivate"
+                        )}
                       </RowAction>
                     </div>
                   </TableCell>
@@ -471,7 +483,13 @@ export function MembersScreen() {
                         );
                       }}
                     >
-                      Revoke
+                      <span className="inline-flex items-center gap-1.5">
+                        <HugeiconsIcon
+                          icon={Delete02Icon}
+                          className="size-3.5"
+                        />
+                        Revoke
+                      </span>
                     </RowAction>
                   </div>
                 </TableCell>

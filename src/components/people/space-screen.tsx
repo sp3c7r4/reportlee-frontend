@@ -401,7 +401,7 @@ function TemplateEditor({
               onClick={() =>
                 setRows((current) => current.filter((_, i) => i !== index))
               }
-              className="grid size-11 place-items-center rounded-md bg-destructive/10 text-destructive disabled:opacity-40"
+              className="grid size-11 place-items-center rounded-xl bg-[#d42a2f] text-white hover:bg-[#bd2428] disabled:opacity-40"
             >
               <HugeiconsIcon icon={Delete02Icon} className="size-4" />
             </button>
@@ -417,12 +417,12 @@ function TemplateEditor({
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <Button
-          variant="ghost"
+          variant="blue"
           disabled={!guard.allowed}
           onClick={() =>
             setRows((current) => [...current, { name: "", unit: "count" }])
           }
-          className="min-h-11 gap-1.5 rounded-md px-3 text-[12.5px] text-ink/75"
+          className="min-h-11 gap-1.5 px-3.5 text-[13px]"
         >
           <HugeiconsIcon icon={PlusSignIcon} className="size-3.5" />
           Add field

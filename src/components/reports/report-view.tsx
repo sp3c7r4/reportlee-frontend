@@ -534,8 +534,10 @@ export function ReportView({ reportId }: { reportId: string }) {
                   <div className="mt-2 flex gap-2">
                     <Button
                       onClick={remove}
-                      className="min-h-11 rounded-xl bg-destructive px-3 text-surface"
+                      variant="destructive"
+                      className="min-h-11 gap-2 px-3.5"
                     >
+                      <HugeiconsIcon icon={Delete02Icon} className="size-4" />
                       Delete
                     </Button>
                     <Button
@@ -549,9 +551,9 @@ export function ReportView({ reportId }: { reportId: string }) {
                 </div>
               ) : (
                 <Button
-                  variant="ghost"
+                  variant="destructive"
                   onClick={() => setConfirmDelete(true)}
-                  className="min-h-11 justify-start gap-2 rounded-xl bg-destructive px-3 text-[13px] text-surface hover:bg-destructive/90"
+                  className="min-h-11 justify-start gap-2 px-3.5 text-[13px]"
                 >
                   <HugeiconsIcon icon={Delete02Icon} className="size-4" />
                   Delete report

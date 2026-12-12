@@ -604,7 +604,7 @@ function DecisionButton({
 }) {
   const tones = {
     success: "bg-success/10 text-success hover:bg-success/15",
-    danger: "bg-destructive/10 text-destructive hover:bg-destructive/15",
+    danger: "bg-[#d42a2f] text-white hover:bg-[#bd2428]",
     notice: "bg-notice/10 text-notice hover:bg-notice/15",
   } as const;
 
