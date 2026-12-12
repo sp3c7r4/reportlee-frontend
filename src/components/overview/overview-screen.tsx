@@ -209,9 +209,12 @@ export function OverviewScreen() {
   /* @info - Workspace Admins get the floating overview, built only from what this screen loaded.
    * Export and New task are not passed: the app has neither flow yet, so their buttons stay hidden. */
   if (role === "admin") {
+    /* @info - The sidebar's 12px padding plus 6px here is the gap to the panel (half of the old 36px), and the
+     * min height ends the panel level with the sidebar's bottom edge (header 3.5rem + 0.75rem above it). */
     return (
-      <div className="p-4 sm:p-6">
+      <div className="flex min-h-[calc(100dvh-4.25rem)] flex-col pt-3 pr-3 pb-3 pl-1.5">
         <AdminOverview
+          className="flex-1"
           data={adminOverviewFrom({
             firstName: user.name.split(" ")[0] ?? user.name,
             period: {

@@ -17,11 +17,11 @@ import { sidebarCookie, type Theme, themeCookie } from "@/lib/theme";
 import { hasSession } from "@/lib/tokens";
 import { cn } from "@/lib/utils";
 import { ShellDrawer } from "./drawer";
+import { ConnectedFloatingHeader } from "./header/connected-floating-header";
 import { ConnectedRailSidebar } from "./rail/connected-rail-sidebar";
 import { SetupBanner } from "./setup-banner";
 import { ShellContext, type ShellContextValue } from "./shell-context";
 import { TabBar } from "./tab-bar";
-import { TopBar } from "./top-bar";
 
 /** Never drawn: only a fallback while the switcher resolves an unknown workspace. */
 const EMPTY_WORKSPACE: Workspace = {
@@ -195,8 +195,10 @@ export function DashboardShell({
       className={cn(
         // `dark` re-declares the surface, ink and hairline tokens, so the one class
         // carries the theme for the frame and for every portal rendered inside it.
-        "min-h-dvh bg-surface text-ink tabular-nums",
-        theme === "dark" && "dark",
+        /* @info - A soft grey, not the surface white or near-black, so the three floating panels (rail, header, overview) sit on one calm ground. */
+        "min-h-dvh text-ink tabular-nums",
+        /* The `dark:` variant only matches inside `.dark`, never the element carrying it, so the ground is chosen here. */
+        theme === "dark" ? "dark bg-[#2b2c31]" : "bg-[#e4e7ed]",
       )}
     >
       {state.kind !== "ready" ? (
@@ -287,7 +289,9 @@ function Frame({
 
         <div className="flex min-w-0 flex-1 flex-col">
           <SetupBanner />
-          <TopBar />
+          <div className="pt-3 pr-3 pl-1.5">
+            <ConnectedFloatingHeader />
+          </div>
           <main
             id="main"
             tabIndex={-1}
