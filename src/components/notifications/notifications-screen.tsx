@@ -170,7 +170,7 @@ export function NotificationsScreen() {
       ) : null}
 
       {/* @info - Only this area scrolls, so the panel stays level with the sidebar. */}
-      <div className="mt-4 min-h-0 flex-1 overflow-y-auto">
+      <div className="mt-4 min-h-0 flex-1 lg:overflow-y-auto">
         {!loaded ? (
           <div className="h-24 animate-pulse rounded-2xl bg-ink/[0.05]" />
         ) : shown.length === 0 && !failure ? (

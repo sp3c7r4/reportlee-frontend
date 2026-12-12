@@ -206,10 +206,16 @@ export function MembersScreen() {
   const area = useRef<HTMLDivElement>(null);
   const [pageSize, setPageSize] = useState(FALLBACK_PAGE_SIZE);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the list mounts when loading ends, so the observer must attach then
   useEffect(() => {
     const node = area.current;
     if (!node) return;
     const fit = () => {
+      /* @info - Below lg the page itself scrolls, so the card is as tall as its rows and cannot size the page. */
+      if (!window.matchMedia("(min-width: 1024px)").matches) {
+        setPageSize(FALLBACK_PAGE_SIZE);
+        return;
+      }
       const head =
         node.querySelector("thead")?.getBoundingClientRect().height ?? 44;
       const row =
@@ -342,7 +348,7 @@ export function MembersScreen() {
       ) : null}
 
       <div className="mt-4 flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl bg-[#f6f7f9] dark:bg-[#2a2b30]">
-        <div ref={area} className="min-h-0 flex-1 overflow-y-auto">
+        <div ref={area} className="min-h-0 flex-1 lg:overflow-y-auto">
           <Table className="sm:table-fixed">
             <TableHeader>
               <TableRow className="border-ink/[0.06] hover:bg-transparent">

@@ -12,6 +12,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { TopBarAction, useShell } from "@/components/dashboard/shell-context";
+import { SpacePanel } from "@/components/people/space-screen";
 import { Button } from "@/components/ui/button";
 import {
   type Attachment,
@@ -59,7 +60,6 @@ import {
   takeHandoff,
   writeEditCopy,
 } from "@/lib/reports";
-import { SUBMISSION_STATUS } from "@/lib/status";
 import { cn } from "@/lib/utils";
 import { RichTextSection } from "./rich-text-section";
 
@@ -697,7 +697,7 @@ export function SubmitReport() {
           <Button
             type="button"
             onClick={() => setReloadTick((tick) => tick + 1)}
-            className="mt-4 min-h-11 rounded-xl bg-ink px-3 text-[13px] text-surface"
+            className="mt-4 min-h-11 rounded-[10px] bg-[#111114] px-3.5 text-[13px] text-white dark:bg-white dark:text-[#111114]"
           >
             Try again
           </Button>
@@ -726,7 +726,7 @@ export function SubmitReport() {
           />
           <Link
             href={`/dashboard/reports/${ownVisible[0]?.id ?? ""}`}
-            className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-ink px-3 text-[13px] text-surface"
+            className="mt-4 inline-flex min-h-11 items-center rounded-[10px] bg-[#111114] px-3.5 text-[13px] text-white dark:bg-white dark:text-[#111114]"
           >
             Open report
           </Link>
@@ -742,7 +742,7 @@ export function SubmitReport() {
           size="sm"
           onClick={onSubmit}
           disabled={submitting}
-          className="hidden h-8 gap-1.5 rounded-2xl bg-ink px-3 text-surface md:inline-flex"
+          className="hidden h-[34px] gap-1.5 rounded-[10px] bg-[#111114] px-3.5 text-[13px] text-white hover:bg-black md:inline-flex dark:bg-white dark:text-[#111114] dark:hover:bg-[#f1f2f5]"
         >
           {submitting
             ? "Saving"
@@ -755,11 +755,13 @@ export function SubmitReport() {
       </TopBarAction>
 
       <header className="flex flex-col gap-1.5">
-        <p className="text-[12.5px] text-ink/55">{period?.label}</p>
-        <h1 className="font-bold text-[26px] text-ink leading-[1.15] tracking-[-0.03em]">
+        <p className="font-light text-[#5b5d63] text-[13px] dark:text-[#a6a8ae]">
+          {period?.label}
+        </p>
+        <h1 className="text-[34px] leading-[1.1] tracking-[-0.02em]">
           {editTarget ? "Edit report" : "Submit report"}
         </h1>
-        <p className="max-w-[60ch] text-[13.5px] text-ink/60 leading-[1.6]">
+        <p className="max-w-[60ch] font-light text-[#5b5d63] text-[14px] leading-[1.6] dark:text-[#a6a8ae]">
           Due{" "}
           {new Intl.DateTimeFormat("en-GB", {
             dateStyle: "medium",
@@ -770,6 +772,9 @@ export function SubmitReport() {
           {editTarget
             ? "Nothing about the Report changes until you save."
             : `${user.name}, your draft saves as you type.`}
+          <output aria-live="polite" className="ml-2 text-[13px]">
+            {saveLabel}
+          </output>
         </p>
       </header>
 
@@ -917,7 +922,7 @@ export function SubmitReport() {
                   key={row.id ?? `${row.name}-${index}`}
                   className="flex flex-wrap items-center gap-2"
                 >
-                  <span className="min-h-11 w-full min-w-0 content-center rounded-lg border border-hairline bg-surface-muted/50 px-3 text-[13.5px] text-ink sm:w-auto sm:flex-1">
+                  <span className="min-h-11 w-full min-w-0 content-center rounded-lg bg-white px-3 dark:bg-[#212226] text-[13.5px] text-ink sm:w-auto sm:flex-1">
                     {row.name}
                   </span>
                   <input
@@ -933,7 +938,7 @@ export function SubmitReport() {
                     }}
                     inputMode="decimal"
                     placeholder="Not provided"
-                    className="min-h-11 w-28 rounded-lg border border-hairline bg-surface px-3 text-[13.5px] text-ink outline-none focus-visible:border-ink/40"
+                    className="min-h-11 w-28 rounded-lg border border-transparent bg-white px-3 dark:bg-[#212226] text-[13.5px] text-ink outline-none focus-visible:border-ink/40"
                   />
                   <span className="w-16 text-[12px] text-ink/60">
                     {row.unit}
@@ -1002,9 +1007,9 @@ export function SubmitReport() {
               {form.attachments.map((file, index) => (
                 <li
                   key={`${file.name}-${index}`}
-                  className="flex items-center gap-3 rounded-xl border border-hairline bg-surface-muted/60 px-3 py-2"
+                  className="flex items-center gap-3 rounded-xl bg-white px-3 dark:bg-[#212226] py-2"
                 >
-                  <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-surface text-ink/60">
+                  <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-[#f6f7f9] text-ink/60 dark:bg-[#2a2b30]">
                     <HugeiconsIcon icon={File01Icon} className="size-4" />
                   </span>
                   <span className="min-w-0 flex-1">
@@ -1053,12 +1058,12 @@ export function SubmitReport() {
               }}
               aria-label="Search colleagues"
               placeholder="Type a name"
-              className="min-h-11 min-w-0 flex-1 rounded-lg border border-hairline bg-surface px-3 text-[13.5px] text-ink outline-none focus-visible:border-ink/40"
+              className="min-h-11 min-w-0 flex-1 rounded-lg border border-transparent bg-white px-3 dark:bg-[#212226] text-[13.5px] text-ink outline-none focus-visible:border-ink/40"
             />
             <Button
               type="button"
               onClick={runSearch}
-              className="min-h-11 gap-1.5 rounded-xl bg-ink px-3 text-surface"
+              className="min-h-11 gap-1.5 rounded-[10px] bg-[#111114] px-3.5 text-white dark:bg-white dark:text-[#111114]"
             >
               <HugeiconsIcon icon={Search01Icon} className="size-4" />
               Search
@@ -1179,7 +1184,7 @@ export function SubmitReport() {
                 type="button"
                 onClick={captureLocation}
                 disabled={geo === "asking"}
-                className="mt-3 min-h-11 gap-2 rounded-xl bg-ink px-3 text-surface"
+                className="mt-3 min-h-11 gap-2 rounded-[10px] bg-[#111114] px-3.5 text-white dark:bg-white dark:text-[#111114]"
               >
                 <HugeiconsIcon icon={Location01Icon} className="size-4" />
                 {geo === "asking"
@@ -1201,27 +1206,11 @@ export function SubmitReport() {
           </Card>
         ) : null}
 
-        <div className="z-10 -mx-4 md:sticky md:bottom-0 flex items-center justify-between gap-3 bg-surface/90 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
-          <output aria-live="polite" className="text-[12.5px] text-ink/60">
-            {saveLabel}
-          </output>
-          <span className="rounded-md bg-ink/[0.06] px-2 py-1 text-[12px] text-ink/65">
-            {
-              SUBMISSION_STATUS[
-                submissionStatusFor(
-                  period ?? { dueAt: new Date().toISOString() },
-                  new Date().toISOString(),
-                )
-              ].label
-            }
-          </span>
-        </div>
-
         {/* The phone's copy of the one action: it arrives at the end of the page. */}
         <Button
           onClick={onSubmit}
           disabled={submitting}
-          className="h-12 w-full rounded-2xl bg-ink text-[15px] text-surface md:hidden"
+          className="h-12 w-full rounded-xl bg-[#111114] text-[15px] text-white md:hidden dark:bg-white dark:text-[#111114]"
         >
           {submitting
             ? "Saving"
@@ -1251,9 +1240,9 @@ export function SubmitReport() {
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mx-auto w-full max-w-[820px] px-4 py-6 sm:px-6 lg:py-8">
-      {children}
-    </div>
+    <SpacePanel>
+      <div className="mx-auto w-full max-w-[860px]">{children}</div>
+    </SpacePanel>
   );
 }
 
@@ -1278,11 +1267,9 @@ function Card({
   children: React.ReactNode;
 }) {
   return (
-    <section className="overflow-hidden rounded-xl border border-hairline bg-surface-alt">
-      <h2 className="border-hairline border-b px-5 py-3.5 font-bold text-[14px] text-ink">
-        {title}
-      </h2>
-      <div className="p-5">{children}</div>
+    <section className="rounded-2xl bg-[#f6f7f9] p-5 dark:bg-[#2a2b30]">
+      <h2 className="text-[17px]">{title}</h2>
+      <div className="mt-3">{children}</div>
     </section>
   );
 }
@@ -1301,12 +1288,14 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className="overflow-hidden rounded-xl border border-hairline bg-surface-alt">
-      <div className="flex items-baseline justify-between gap-3 border-hairline border-b px-5 py-3.5">
+    <section className="rounded-2xl bg-[#f6f7f9] p-5 dark:bg-[#2a2b30]">
+      <div className="flex items-baseline justify-between gap-3">
         <div>
-          <h2 className="font-bold text-[14px] text-ink">{title}</h2>
+          <h2 className="text-[17px]">{title}</h2>
           {hint ? (
-            <p className="mt-0.5 text-[12.5px] text-ink/55">{hint}</p>
+            <p className="mt-0.5 font-light text-[#5b5d63] text-[13.5px] dark:text-[#a6a8ae]">
+              {hint}
+            </p>
           ) : null}
         </div>
         <span
@@ -1318,7 +1307,7 @@ function Section({
           {count} / 5,000
         </span>
       </div>
-      <div className="p-5">
+      <div className="mt-3">
         {children}
         {problems.map((problem) => (
           <p

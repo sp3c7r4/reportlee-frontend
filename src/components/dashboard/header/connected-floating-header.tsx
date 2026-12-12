@@ -85,7 +85,8 @@ export function ConnectedFloatingHeader({
       onBack={() => router.back()}
       onForward={() => router.forward()}
       onOpenMenu={openDrawer}
-      report={report}
+      /* @info - The form page is where Continue report leads, so it would only point at itself. */
+      report={pathname === "/dashboard/reports/new" ? null : report}
       actionSlotRef={assignActionSlot}
       /* Only the Overview and My reports carry a Submit report that duplicates Continue report; other pages keep their action. */
       hideActionSlot={

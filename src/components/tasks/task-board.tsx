@@ -324,7 +324,7 @@ export function TaskBoard() {
           }
         />
 
-        <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="min-h-0 flex-1 lg:overflow-y-auto">
           {notice ? (
             <KanbanNotice className="mt-5">{notice}</KanbanNotice>
           ) : null}

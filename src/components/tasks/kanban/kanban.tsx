@@ -262,12 +262,14 @@ export function AddTaskRow({ onClick }: { onClick: () => void }) {
 
 /* ------------------------------------------------------------------ cards */
 
-/* Solid badges with white text; every shade passes contrast for small text. */
+/* @info - Same pill as the status badges everywhere else: solid, no icon, amber takes dark text. */
+const PILL =
+  "inline-flex h-7 shrink-0 items-center whitespace-nowrap rounded-lg px-3 text-[13px] leading-none";
 const PRIORITY_STYLE: Record<Priority, string> = {
-  critical: "bg-[#7f1d1d]",
-  high: "bg-[#dc2626]",
-  medium: "bg-[#b45309]",
-  low: "bg-[#5b5d63] dark:bg-[#5f6168]",
+  critical: "bg-[#d42a2f] text-white",
+  high: "bg-[#f24e1e] text-white",
+  medium: "bg-[#ffa500] text-[#111114]",
+  low: "bg-[#6b6f78] text-white dark:bg-[#4a4c53]",
 };
 const PRIORITY_TEXT: Record<Priority, string> = {
   critical: "Critical",
@@ -337,12 +339,7 @@ export function TaskCard({
         <span className="truncate text-[#6f7177] text-[11.5px] tracking-[0.02em] dark:text-[#8f9198]">
           {context ?? ""}
         </span>
-        <span
-          className={cn(
-            "inline-flex h-5 shrink-0 items-center rounded-md px-[7px] text-[11px] text-white",
-            PRIORITY_STYLE[priority],
-          )}
-        >
+        <span className={cn(PILL, PRIORITY_STYLE[priority])}>
           {PRIORITY_TEXT[priority]}
         </span>
       </div>
@@ -428,18 +425,14 @@ function DateLabel({
 }) {
   if (overdue && !done) {
     return (
-      <span className="flex items-center gap-1.5 whitespace-nowrap text-[#dc2626] text-[12px] dark:text-[#f87171]">
-        <span className="size-1.5 rounded-full bg-current" />
+      <span className={cn(PILL, "bg-[#f24e1e] text-white")}>
         {label} · overdue
       </span>
     );
   }
   if (soon && !done) {
     return (
-      <span className="flex items-center gap-1.5 whitespace-nowrap text-[12px]">
-        <span className="size-1.5 rounded-full bg-[#f2a600]" />
-        {label}
-      </span>
+      <span className={cn(PILL, "bg-[#ffa500] text-[#111114]")}>{label}</span>
     );
   }
   return (

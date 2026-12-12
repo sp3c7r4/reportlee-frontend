@@ -39,12 +39,15 @@ export function SpacePanel({
 }) {
   return (
     <div
-      className={cn("pt-3 pr-3 pb-3 pl-1.5", fit && "h-[calc(100dvh-4.25rem)]")}
+      className={cn(
+        "pt-3 pr-3 pb-3 pl-1.5",
+        fit && "lg:h-[calc(100dvh-4.25rem)]",
+      )}
     >
       <KanbanPage
         className={
           fit
-            ? "flex h-full flex-col overflow-hidden"
+            ? "flex flex-col lg:h-full lg:overflow-hidden"
             : "min-h-[calc(100dvh-4.25rem)]"
         }
       >
@@ -269,7 +272,7 @@ export function SpaceScreen({ id }: { id: string }) {
       ) : null}
 
       {/* @info - Only this area scrolls, so the panel stays level with the sidebar. */}
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="min-h-0 flex-1 lg:overflow-y-auto">
         {tab === "reports" ? (
           <div className="mt-4 overflow-hidden rounded-2xl bg-[#f6f7f9] dark:bg-[#2a2b30]">
             <div className="px-[18px] pt-4 pb-2 text-[15px]">

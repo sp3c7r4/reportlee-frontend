@@ -175,7 +175,7 @@ export function SettingsScreen({
     <div
       className={cn(
         kanbanFont.className,
-        "flex h-[calc(100dvh-4.25rem)] flex-col pt-3 pr-3 pb-3 pl-1.5 text-[#111114] antialiased dark:text-white",
+        "flex flex-col lg:h-[calc(100dvh-4.25rem)] pt-3 pr-3 pb-3 pl-1.5 text-[#111114] antialiased dark:text-white",
       )}
     >
       <header className="px-2 pt-2">
@@ -239,7 +239,7 @@ export function SettingsScreen({
 
         <section
           aria-label={TITLES[active]}
-          className="min-h-0 min-w-0 flex-1 overflow-y-auto rounded-3xl bg-white p-7 dark:bg-[#212226]"
+          className="min-h-0 min-w-0 flex-1 rounded-3xl lg:overflow-y-auto bg-white p-7 dark:bg-[#212226]"
         >
           <h2 className="text-[22px] tracking-[-0.01em]">{TITLES[active]}</h2>
           <p className="mt-1 mb-6 max-w-[640px] font-light text-[#5b5d63] text-[14px] dark:text-[#a6a8ae]">

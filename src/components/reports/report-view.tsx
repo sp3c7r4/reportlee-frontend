@@ -278,7 +278,7 @@ export function ReportView({ reportId }: { reportId: string }) {
         <TopBarAction>
           <Button
             onClick={startEdit}
-            className="hidden h-8 rounded-2xl bg-ink px-3 text-surface md:inline-flex"
+            className="hidden h-[34px] rounded-[10px] bg-[#111114] px-3.5 text-[13px] text-white hover:bg-black md:inline-flex dark:bg-white dark:text-[#111114] dark:hover:bg-[#f1f2f5]"
           >
             {action.label}
           </Button>
@@ -682,7 +682,7 @@ export function ReportList() {
       <TopBarAction>
         <Link
           href="/dashboard/reports/new"
-          className="hidden h-8 items-center rounded-2xl bg-ink px-3 text-[13px] text-surface md:inline-flex"
+          className="hidden h-[34px] items-center rounded-[10px] bg-[#111114] px-3.5 text-[13px] text-white hover:bg-black md:inline-flex dark:bg-white dark:text-[#111114] dark:hover:bg-[#f1f2f5]"
         >
           Submit report
         </Link>
@@ -722,7 +722,7 @@ export function ReportList() {
         ) : null}
       </header>
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="min-h-0 flex-1 lg:overflow-y-auto">
         {membership.role === "admin" ? (
           <div className="mt-5 rounded-2xl bg-[#f6f7f9] p-[18px] dark:bg-[#2a2b30]">
             <p className="text-[13.5px] text-ink">Admins monitor Reports</p>
@@ -846,7 +846,7 @@ export function ReportList() {
                           {nameOf(report)}
                         </Link>
                         {report.revisions.length > 0 ? (
-                          <span className="ml-2 rounded-md bg-ink/[0.06] px-1.5 py-0.5 text-[11px] text-ink/60">
+                          <span className="ml-2 inline-flex h-7 items-center rounded-lg bg-[#6b6f78] px-3 text-[13px] text-white leading-none dark:bg-[#4a4c53]">
                             Edited
                           </span>
                         ) : null}
