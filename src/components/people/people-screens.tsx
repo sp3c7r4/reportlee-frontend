@@ -48,6 +48,7 @@ import {
   type Viewer,
 } from "@/lib/people";
 import { cn } from "@/lib/utils";
+import { SpacePanel } from "./space-screen";
 
 /* @info - Every control here is tidy, not a guard: the server repeats each rule. The
    disabled states carry their sentence so nobody is left guessing. */
@@ -776,20 +777,20 @@ export function SpacesScreen() {
   }
 
   return (
-    <DataPage>
-      <header className="flex flex-wrap items-start justify-between gap-3">
+    <SpacePanel>
+      <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="font-bold text-[24px] text-ink tracking-[-0.03em]">
+          <h1 className="text-[34px] leading-[1.1] tracking-[-0.02em]">
             Spaces
           </h1>
-          <p className="mt-1 text-[13px] text-ink/60">
+          <p className="mt-2 max-w-[640px] font-light text-[#5b5d63] text-[14px] dark:text-[#a6a8ae]">
             Each Space reports on its own. A Space with no Head sends its
             Reports to Admins. A Workspace can have up to 50 Spaces.
           </p>
         </div>
         <Button
           onClick={() => setCreating(true)}
-          className="min-h-11 gap-1.5 rounded-md bg-ink px-3 text-[13px] text-surface sm:min-h-9"
+          className="flex h-10 items-center gap-2 rounded-xl bg-[#111114] px-4 text-[13.5px] text-white hover:bg-black dark:bg-white dark:text-[#111114] dark:hover:bg-[#f1f2f5]"
         >
           <HugeiconsIcon icon={PlusSignIcon} className="size-4" />
           Create space
@@ -816,7 +817,7 @@ export function SpacesScreen() {
       ) : null}
 
       {notice ? (
-        <p className="mt-3 rounded-md border border-hairline bg-surface-muted px-3 py-2 text-[12.5px] text-ink">
+        <p className="mt-5 rounded-xl bg-[#f6f7f9] px-4 py-3 text-[13px] dark:bg-[#2a2b30]">
           {notice}
         </p>
       ) : null}
@@ -827,7 +828,7 @@ export function SpacesScreen() {
         </p>
       ) : null}
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="mt-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {spaces.map((space) => {
           const membersHere = roster.filter(
             (member) => member.space === space.name && member.active,
@@ -841,13 +842,13 @@ export function SpacesScreen() {
             <section
               key={space.id}
               className={cn(
-                "rounded-lg border border-hairline p-4",
+                "rounded-2xl bg-[#f6f7f9] p-[18px] dark:bg-[#2a2b30]",
                 space.archived && "opacity-70",
               )}
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <h2 className="truncate font-medium text-[14px] text-ink">
+                  <h2 className="truncate text-[16px]">
                     <Link
                       href={`/dashboard/spaces/${space.id}`}
                       className="hover:underline"
@@ -855,7 +856,7 @@ export function SpacesScreen() {
                       {space.name}
                     </Link>
                   </h2>
-                  <p className="mt-0.5 flex items-center gap-1.5 truncate text-[12px] text-ink/50">
+                  <p className="mt-1 flex items-center gap-1.5 truncate font-light text-[#5b5d63] text-[13px] dark:text-[#a6a8ae]">
                     {head ? (
                       <>
                         <PersonAvatar name={head.name} />
@@ -867,13 +868,13 @@ export function SpacesScreen() {
                   </p>
                 </div>
                 {space.archived ? (
-                  <span className="rounded-md border border-hairline px-2 py-0.5 text-[11px] text-ink/50">
+                  <span className="rounded-md bg-white px-2 py-0.5 text-[11px] text-ink/55 dark:bg-[#212226]">
                     Archived
                   </span>
                 ) : null}
               </div>
 
-              <p className="mt-3 text-[12.5px] text-ink/60">
+              <p className="mt-4 text-[13px] text-ink/65">
                 {membersHere.length}{" "}
                 {membersHere.length === 1 ? "member" : "members"}
               </p>
@@ -936,57 +937,43 @@ export function SpacesScreen() {
           <DialogHeader>
             <DialogTitle>Create space</DialogTitle>
             <DialogDescription>
-              A Space groups the people who report together. Naming a Head is
-              optional: without one, its Reports go to the Workspace Admins.
+              A Space groups the people who report together. Until you appoint a
+              Head, its Reports go to the Workspace Admins.
             </DialogDescription>
           </DialogHeader>
           <CreateSpaceForm
             spaces={spaces}
-            roster={roster}
-            onCreate={(name, headMembershipId) => {
-              void write(
-                async () => {
-                  const created = await membersApi.createSpace(
-                    workspace.id,
-                    name,
-                  );
-                  if (!created.ok) return created;
-                  /* A Head is a second write on the Space the API just made. */
-                  if (headMembershipId) {
-                    const headed = await membersApi.updateSpace(
-                      workspace.id,
-                      created.data.id,
-                      { headMembershipId },
-                    );
-                    if (!headed.ok) return headed;
-                  }
-                  return { ok: true };
+            onCreate={(name) => {
+              void write(async () => {
+                const created = await membersApi.createSpace(
+                  workspace.id,
+                  name,
+                );
+                if (!created.ok) return created;
+                return { ok: true };
+              }, `${name} created. Add people to it, then appoint a Head so its Reports have an owner.`).then(
+                (ok) => {
+                  if (ok) setCreating(false);
                 },
-                headMembershipId
-                  ? `${name} created with its Head.`
-                  : `${name} created. Appoint a Head so its Reports have an owner.`,
-              ).then((ok) => {
-                if (ok) setCreating(false);
-              });
+              );
             }}
           />
         </DialogContent>
       </Dialog>
-    </DataPage>
+    </SpacePanel>
   );
 }
 
+/* @info - No Head field. The server accepts a Head only from the Space's own Members, and a new Space has none,
+ * so offering one here always failed with HEAD_INVALID. A Head is appointed on the Space once people are in it. */
 function CreateSpaceForm({
   spaces,
-  roster,
   onCreate,
 }: {
   spaces: SpaceSummary[];
-  roster: RosterMember[];
-  onCreate: (name: string, headMembershipId: string | null) => void;
+  onCreate: (name: string) => void;
 }) {
   const [name, setName] = useState("");
-  const [head, setHead] = useState<string>("");
   const [problem, setProblem] = useState<string | null>(null);
 
   return (
@@ -1002,28 +989,6 @@ function CreateSpaceForm({
         className="min-h-11 w-full rounded-md border border-transparent bg-surface-muted px-3 text-[13px] text-ink outline-none focus-visible:border-ink/30"
       />
 
-      <div>
-        <label className="block text-[12px] text-ink/60" htmlFor="space-head">
-          Head of Space <span className="text-ink/40">(optional)</span>
-        </label>
-        <select
-          id="space-head"
-          value={head}
-          onChange={(event) => setHead(event.target.value)}
-          className="mt-1 min-h-11 w-full rounded-md border border-transparent bg-surface-muted px-3 text-[13px] text-ink outline-none focus-visible:border-ink/30"
-        >
-          <option value="">No Head for now</option>
-          {roster
-            .filter((member) => member.active && member.role !== "admin")
-            .map((member) => (
-              <option key={member.membershipId} value={member.membershipId}>
-                {member.name} ({ROLE_LABEL[member.role]}
-                {member.space ? `, ${member.space}` : ""})
-              </option>
-            ))}
-        </select>
-      </div>
-
       {problem ? (
         <p className="text-[12.5px] text-destructive">{problem}</p>
       ) : null}
@@ -1036,7 +1001,7 @@ function CreateSpaceForm({
               setProblem(nameError);
               return;
             }
-            onCreate(name.trim(), head === "" ? null : head);
+            onCreate(name.trim());
           }}
           className="min-h-11 rounded-md bg-ink px-3 text-[13px] text-surface"
         >

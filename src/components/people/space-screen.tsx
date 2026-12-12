@@ -28,7 +28,7 @@ import {
    never the Workspace, because a Head must not be handed the Workspace totals. */
 
 /* @info - The same floating panel the Dashboard and Tasks use, so every page reads as one family. */
-function SpacePanel({ children }: { children: React.ReactNode }) {
+export function SpacePanel({ children }: { children: React.ReactNode }) {
   return (
     <div className="pt-3 pr-3 pb-3 pl-1.5">
       <KanbanPage className="min-h-[calc(100dvh-4.25rem)]">
