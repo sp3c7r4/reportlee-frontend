@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 560" width="1440" height="560" fill="none" role="img" aria-labelledby="wt wd">
   <title id="wt">Reportlee coverage map</title>
-  <desc id="wd">A dotted world map marking three regions of activity.</desc>
+  <desc id="wd">A dotted world map.</desc>
   <defs>
     <pattern id="grid" width="11" height="11" patternUnits="userSpaceOnUse">
       <circle cx="5.5" cy="5.5" r="3.4" fill="#0F0F0F" fill-opacity="0.16"/>
@@ -16,16 +16,4 @@
     </mask>
   </defs>
   <rect width="1440" height="560" fill="url(#grid)" mask="url(#continents)"/>
-  <g class="marker">
-    <circle cx="733.6" cy="298.8" r="26" fill="url(#glow)"/>
-    <circle cx="733.6" cy="298.8" r="8" fill="#FF6B2C"/>
-  </g>
-  <g class="marker">
-    <circle cx="719.6" cy="110.7" r="26" fill="url(#glow)"/>
-    <circle cx="719.6" cy="110.7" r="8" fill="#FF6B2C"/>
-  </g>
-  <g class="marker">
-    <circle cx="941.2" cy="220.2" r="26" fill="url(#glow)"/>
-    <circle cx="941.2" cy="220.2" r="8" fill="#FF6B2C"/>
-  </g>
 </svg>
