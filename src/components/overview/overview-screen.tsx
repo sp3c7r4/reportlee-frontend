@@ -12,12 +12,14 @@ import {
 import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { AdminOverview } from "@/components/dashboard/overview/admin-overview";
 import { useShell } from "@/components/dashboard/shell-context";
 import { Panel, PanelEmpty } from "@/components/data/panel";
 import { ReviewBadge, StatusBadge } from "@/components/data/status-badge";
 import type { RosterMember } from "@/data/members";
 import type { Report, ReportingPeriod } from "@/data/reports";
 import { SAMPLE_TASKS, type Task } from "@/data/tasks";
+import { adminOverviewFrom } from "@/lib/admin-overview";
 import { type HomeReport, type HomeViewer, homeFor } from "@/lib/home";
 import { members } from "@/lib/members";
 import {
@@ -27,7 +29,6 @@ import {
   type LedgerRow,
   ledger,
   outcomesByPeriod,
-  outcomesBySpace,
   rowsFromReports,
   rowsFromReview,
   submissionsByPeriod,
@@ -178,7 +179,6 @@ export function OverviewScreen() {
         periodId: period.id,
       }),
       series: submissionsByPeriod(rows),
-      bySpace: outcomesBySpace(rows),
       byPeriod: outcomesByPeriod(rows),
     };
   }, [
@@ -203,6 +203,30 @@ export function OverviewScreen() {
         message={message}
         onRetry={() => setTick((n) => n + 1)}
       />
+    );
+  }
+
+  /* @info - Workspace Admins get the floating overview, built only from what this screen loaded.
+   * Export and New task are not passed: the app has neither flow yet, so their buttons stay hidden. */
+  if (role === "admin") {
+    return (
+      <div className="p-4 sm:p-6">
+        <AdminOverview
+          data={adminOverviewFrom({
+            firstName: user.name.split(" ")[0] ?? user.name,
+            period: {
+              id: period?.id ?? "",
+              dueAt: model.home.period.dueAt,
+            },
+            timeZone: workspace.timeZone,
+            rows: model.rows,
+            expected: roster.filter((p) => p.active && p.role !== "admin")
+              .length,
+            activeMembers: roster.filter((p) => p.active).length,
+            now,
+          })}
+        />
+      </div>
     );
   }
 
@@ -366,19 +390,11 @@ export function OverviewScreen() {
             </Panel>
             <div className="grid min-h-0 divide-y divide-hairline lg:flex-[6] lg:grid-cols-2 lg:divide-x lg:divide-y-0">
               <SubmissionsChart bare data={series} />
-              {role === "admin" ? (
-                <OutcomesChart
-                  bare
-                  data={model.bySpace}
-                  title="Outcomes by Space"
-                />
-              ) : (
-                <OutcomesChart
-                  bare
-                  data={model.byPeriod}
-                  title="Outcomes by period"
-                />
-              )}
+              <OutcomesChart
+                bare
+                data={model.byPeriod}
+                title="Outcomes by period"
+              />
             </div>
           </div>
         </div>
