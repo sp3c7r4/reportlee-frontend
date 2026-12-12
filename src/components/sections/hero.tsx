@@ -220,7 +220,7 @@ export function Hero() {
 
         <p
           data-hero-rest
-          className="max-w-none text-[16px] text-muted-foreground leading-[1.7] sm:max-w-[520px] sm:text-[16px]"
+          className="max-w-[330px] text-[16px] text-muted-foreground leading-[1.7] sm:max-w-[520px] sm:text-[16px]"
         >
           One workspace to draft, review, and track every report, on the
           schedule your organization runs.
@@ -228,12 +228,12 @@ export function Hero() {
 
         <div
           data-hero-rest
-          className="flex w-full flex-row items-center gap-2.5 sm:mt-4 sm:w-auto sm:gap-3"
+          className="flex flex-row items-center gap-2.5 sm:mt-4 sm:gap-3"
         >
           <Button
             render={<Link href="/signup" />}
             nativeButton={false}
-            className="h-12 rounded-4xl bg-brand px-7 font-medium text-[15px] text-white transition-colors hover:bg-brand-hover max-sm:flex-1 max-sm:px-3"
+            className="h-12 rounded-4xl bg-brand px-7 font-medium text-[15px] text-white transition-colors hover:bg-brand-hover max-sm:px-6"
           >
             Get started
           </Button>
@@ -241,7 +241,7 @@ export function Hero() {
             render={<Link href="#how-it-works" />}
             nativeButton={false}
             variant="outline"
-            className="h-12 justify-center rounded-4xl border-hairline bg-surface-alt px-7 font-medium text-[15px] text-ink transition-colors hover:bg-surface-muted max-sm:flex-1 max-sm:px-3"
+            className="h-12 justify-center rounded-4xl border-0 bg-surface-alt px-7 font-medium text-[15px] text-ink transition-colors hover:bg-surface-muted max-sm:px-6"
           >
             See how it works
           </Button>
