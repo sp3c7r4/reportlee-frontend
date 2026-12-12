@@ -4,8 +4,8 @@ import { Delete02Icon, PlusSignIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
 import { use, useEffect, useMemo, useState } from "react";
-import { DataPage } from "@/components/dashboard/page-wrappers";
 import { useShell } from "@/components/dashboard/shell-context";
+import { KanbanPage, SegmentedControl } from "@/components/tasks/kanban/kanban";
 import { Button } from "@/components/ui/button";
 import type { RosterMember, SpaceSummary } from "@/data/members";
 import { type KpiTemplateField, periodLabel } from "@/data/reports";
@@ -23,10 +23,20 @@ import {
   reportsInSpace,
   spaceStats,
 } from "@/lib/spaces";
-import { cn } from "@/lib/utils";
 
 /* @info - One Space, three tabs. Every figure here counts the people in this Space,
    never the Workspace, because a Head must not be handed the Workspace totals. */
+
+/* @info - The same floating panel the Dashboard and Tasks use, so every page reads as one family. */
+function SpacePanel({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="pt-3 pr-3 pb-3 pl-1.5">
+      <KanbanPage className="min-h-[calc(100dvh-4.25rem)]">
+        {children}
+      </KanbanPage>
+    </div>
+  );
+}
 
 type Tab = "reports" | "members" | "template";
 
@@ -116,12 +126,12 @@ export function SpaceScreen({ id }: { id: string }) {
 
   if (loadError) {
     return (
-      <DataPage>
+      <SpacePanel>
         <h1 className="font-bold text-[24px] text-ink tracking-[-0.03em]">
           This Space could not be loaded.
         </h1>
         <p className="mt-2 text-[13px] text-ink/60">{loadError}</p>
-      </DataPage>
+      </SpacePanel>
     );
   }
 
@@ -129,17 +139,17 @@ export function SpaceScreen({ id }: { id: string }) {
    * a not-found, not an empty Space. */
   if (!loaded) {
     return (
-      <DataPage>
+      <SpacePanel>
         <output className="text-[13px] text-ink/60">
           Loading this Space...
         </output>
-      </DataPage>
+      </SpacePanel>
     );
   }
 
   if (!space || !stats) {
     return (
-      <DataPage>
+      <SpacePanel>
         <h1 className="font-bold text-[24px] text-ink tracking-[-0.03em]">
           That Space could not be found.
         </h1>
@@ -149,7 +159,7 @@ export function SpaceScreen({ id }: { id: string }) {
             Back to Spaces
           </Link>
         </p>
-      </DataPage>
+      </SpacePanel>
     );
   }
 
@@ -178,20 +188,20 @@ export function SpaceScreen({ id }: { id: string }) {
   };
 
   return (
-    <DataPage>
-      <header className="flex flex-wrap items-start justify-between gap-3">
+    <SpacePanel>
+      <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <h1 className="font-bold text-[24px] text-ink tracking-[-0.03em]">
+            <h1 className="text-[34px] leading-[1.1] tracking-[-0.02em]">
               {space.name}
             </h1>
             {space.archived ? (
-              <span className="rounded-md border border-hairline px-2 py-0.5 text-[11px] text-ink/50">
+              <span className="rounded-md bg-[#f6f7f9] px-2 py-0.5 text-[11px] text-ink/55 dark:bg-[#2a2b30]">
                 Archived
               </span>
             ) : null}
           </div>
-          <p className="mt-1 text-[13px] text-ink/60">
+          <p className="mt-2 font-light text-[#5b5d63] text-[14px] dark:text-[#a6a8ae]">
             {head
               ? `Head of Space: ${head.name}`
               : "No Head, reviewed by Workspace Admins"}{" "}
@@ -200,13 +210,13 @@ export function SpaceScreen({ id }: { id: string }) {
         </div>
         <Link
           href="/dashboard/spaces"
-          className="min-h-11 rounded-md border border-hairline px-3 text-[12.5px] text-ink/70 leading-[2.75] hover:bg-surface-muted sm:min-h-9 sm:leading-[2.25]"
+          className="flex h-10 items-center rounded-xl bg-[#f6f7f9] px-3.5 text-[13px] hover:bg-[#eef0f3] dark:bg-[#2a2b30] dark:hover:bg-[#303137]"
         >
           All Spaces
         </Link>
       </header>
 
-      <dl className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <dl className="mt-7 grid grid-cols-2 gap-4 lg:grid-cols-4">
         {[
           [
             "Submitted this period",
@@ -218,46 +228,33 @@ export function SpaceScreen({ id }: { id: string }) {
         ].map(([label, value]) => (
           <div
             key={label}
-            className="rounded-lg border border-hairline px-3 py-2"
+            className="rounded-2xl bg-[#f6f7f9] px-[18px] pt-4 pb-4 dark:bg-[#2a2b30]"
           >
-            <dt className="text-[11.5px] text-ink/50 uppercase tracking-wide">
+            <dd className="text-[28px] leading-none tabular-nums">{value}</dd>
+            <dt className="mt-2 font-light text-[#5b5d63] text-[13px] dark:text-[#a6a8ae]">
               {label}
             </dt>
-            <dd className="mt-0.5 font-medium text-[16px] text-ink tabular-nums">
-              {value}
-            </dd>
           </div>
         ))}
       </dl>
 
-      <div className="mt-4 flex flex-wrap gap-1.5">
-        {TABS.map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => setTab(key)}
-            aria-pressed={tab === key}
-            className={cn(
-              "min-h-11 rounded-md border px-3 text-[12.5px] sm:min-h-9",
-              tab === key
-                ? "border-ink bg-ink text-surface"
-                : "border-hairline text-ink/70 hover:bg-surface-muted",
-            )}
-          >
-            {label}
-          </button>
-        ))}
+      <div className="mt-6 flex">
+        <SegmentedControl
+          value={tab}
+          onChange={setTab}
+          options={TABS.map(([value, label]) => ({ value, label }))}
+        />
       </div>
 
       {notice ? (
-        <p className="mt-3 rounded-md border border-hairline bg-surface-muted px-3 py-2 text-[12.5px] text-ink">
+        <p className="mt-4 rounded-xl bg-[#f6f7f9] px-4 py-3 text-[13px] dark:bg-[#2a2b30]">
           {notice}
         </p>
       ) : null}
 
       {tab === "reports" ? (
-        <div className="mt-4 overflow-hidden rounded-lg border border-hairline">
-          <div className="bg-surface-muted px-3.5 py-2 font-medium text-[11.5px] text-ink/55 uppercase tracking-wide">
+        <div className="mt-4 overflow-hidden rounded-2xl bg-[#f6f7f9] dark:bg-[#2a2b30]">
+          <div className="px-[18px] pt-4 pb-2 text-[15px]">
             Reports in {space.name}
           </div>
           {reports.map((report) => {
@@ -268,7 +265,7 @@ export function SpaceScreen({ id }: { id: string }) {
             return (
               <div
                 key={report.id}
-                className="flex flex-wrap items-center justify-between gap-2 border-hairline border-t px-3.5 py-3"
+                className="flex flex-wrap items-center justify-between gap-2 border-ink/[0.06] border-t px-[18px] py-3.5"
               >
                 <div className="min-w-0">
                   <p className="truncate text-[13.5px] text-ink">
@@ -281,7 +278,7 @@ export function SpaceScreen({ id }: { id: string }) {
                 </div>
                 <Link
                   href={`/dashboard/reports/${report.id}`}
-                  className="min-h-11 rounded-md bg-surface-muted px-3 text-[11.5px] text-ink/75 leading-[2.75] hover:bg-surface-muted/70 sm:min-h-8 sm:leading-[2]"
+                  className="flex h-8 items-center rounded-lg bg-white px-3 text-[12.5px] hover:bg-[#eef0f3] dark:bg-[#212226] dark:hover:bg-[#34363c]"
                 >
                   Open report
                 </Link>
@@ -289,7 +286,7 @@ export function SpaceScreen({ id }: { id: string }) {
             );
           })}
           {reports.length === 0 ? (
-            <p className="border-hairline border-t px-3.5 py-6 text-center text-[13px] text-ink/60">
+            <p className="border-ink/[0.06] border-t px-[18px] py-8 text-center text-[13px] text-ink/60">
               Nobody in this Space has submitted a Report yet.
             </p>
           ) : null}
@@ -297,8 +294,8 @@ export function SpaceScreen({ id }: { id: string }) {
       ) : null}
 
       {tab === "members" ? (
-        <div className="mt-4 overflow-hidden rounded-lg border border-hairline">
-          <div className="bg-surface-muted px-3.5 py-2 font-medium text-[11.5px] text-ink/55 uppercase tracking-wide">
+        <div className="mt-4 overflow-hidden rounded-2xl bg-[#f6f7f9] dark:bg-[#2a2b30]">
+          <div className="px-[18px] pt-4 pb-2 text-[15px]">
             Members of {space.name}
           </div>
           {roster
@@ -306,7 +303,7 @@ export function SpaceScreen({ id }: { id: string }) {
             .map((member) => (
               <div
                 key={member.membershipId}
-                className="flex flex-wrap items-center justify-between gap-2 border-hairline border-t px-3.5 py-3"
+                className="flex flex-wrap items-center justify-between gap-2 border-ink/[0.06] border-t px-[18px] py-3.5"
               >
                 <p className="text-[13.5px] text-ink">
                   {member.name}
@@ -322,7 +319,7 @@ export function SpaceScreen({ id }: { id: string }) {
               </div>
             ))}
           {roster.some((member) => member.space === space.name) ? null : (
-            <p className="border-hairline border-t px-3.5 py-6 text-center text-[13px] text-ink/60">
+            <p className="border-ink/[0.06] border-t px-[18px] py-8 text-center text-[13px] text-ink/60">
               Nobody is in this Space. A member joins one through Change Space.
             </p>
           )}
@@ -337,7 +334,7 @@ export function SpaceScreen({ id }: { id: string }) {
           sampleRow={applyTemplate(template, [])[0] ?? null}
         />
       ) : null}
-    </DataPage>
+    </SpacePanel>
   );
 }
 
@@ -355,8 +352,8 @@ function TemplateEditor({
   const [rows, setRows] = useState<KpiTemplateField[]>(template);
 
   return (
-    <section className="mt-4 rounded-lg border border-hairline p-4">
-      <h2 className="font-medium text-[14px] text-ink">KPI template</h2>
+    <section className="mt-4 rounded-2xl bg-[#f6f7f9] p-[18px] dark:bg-[#2a2b30]">
+      <h2 className="text-[15px]">KPI template</h2>
       <p className="mt-1 text-[12.5px] text-ink/60">
         Suggested fields, prefilled when someone in this Space starts a Report.
         Never required, and a blank figure is "not provided", never zero.
@@ -382,7 +379,7 @@ function TemplateEditor({
                   ),
                 )
               }
-              className="min-h-11 min-w-0 flex-1 rounded-md border border-transparent bg-surface-muted px-3 text-[13px] text-ink outline-none focus-visible:border-ink/30"
+              className="min-h-11 min-w-0 flex-1 rounded-md border border-transparent bg-white px-3 text-[13px] text-ink outline-none focus-visible:border-ink/30 dark:bg-[#212226]"
             />
             <input
               aria-label={`KPI unit ${index + 1}`}
@@ -395,7 +392,7 @@ function TemplateEditor({
                   ),
                 )
               }
-              className="min-h-11 w-28 rounded-md border border-transparent bg-surface-muted px-3 text-[13px] text-ink outline-none focus-visible:border-ink/30"
+              className="min-h-11 w-28 rounded-md border border-transparent bg-white px-3 text-[13px] text-ink outline-none focus-visible:border-ink/30 dark:bg-[#212226]"
             />
             <button
               type="button"
