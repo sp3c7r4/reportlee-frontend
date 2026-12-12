@@ -23,12 +23,10 @@ export function FinalCta() {
             className="self-end lg:absolute lg:right-0 lg:bottom-0"
           >
             <Button
-              render={
-                <Link href="mailto:hello@reportlee.app?subject=Reportlee%20demo" />
-              }
+              render={<Link href="/signup" />}
               nativeButton={false}
               size="icon-lg"
-              aria-label="Request a demo"
+              aria-label="Create a workspace"
               className="group/cta grid size-20 place-items-center rounded-full bg-brand text-white transition-transform duration-300 hover:scale-105 hover:bg-brand-hover sm:size-28 lg:size-40"
             >
               <HugeiconsIcon

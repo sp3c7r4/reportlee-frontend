@@ -6,7 +6,6 @@ import {
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Logo } from "@/components/brand/logo";
-import { Separator } from "@/components/ui/separator";
 
 /* @info - Only pages that exist are linked. The rest of the old footer (company, careers, blog,
    docs, status, changelog, security, data processing, cookies) pointed at 404s. */
@@ -99,8 +98,6 @@ export function SiteFooter() {
           </nav>
         </div>
 
-        <Separator className="bg-hairline" />
-
         <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
             <p className="text-[12.5px] text-muted-foreground">
@@ -127,7 +124,7 @@ export function SiteFooter() {
                   <a
                     href={social.href}
                     aria-label={social.label}
-                    className="grid size-9 place-items-center rounded-4xl border border-hairline text-ink/55 transition-colors hover:border-brand/40 hover:bg-brand-soft hover:text-brand"
+                    className="grid size-9 place-items-center rounded-full bg-[#eceef2] text-ink/60 transition-colors hover:bg-[#111114] hover:text-white"
                   >
                     <HugeiconsIcon
                       icon={social.icon}

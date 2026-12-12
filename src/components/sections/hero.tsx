@@ -12,9 +12,17 @@ import { Button } from "@/components/ui/button";
 import { gsap, MOTION_OK, useGSAP } from "@/lib/gsap";
 
 /** Rounded-square mark that sits inline with the headline. */
-function InlineMark({ icon }: { icon: typeof SparklesIcon }) {
+function InlineMark({
+  icon,
+  className = "",
+}: {
+  icon: typeof SparklesIcon;
+  className?: string;
+}) {
   return (
-    <span className="mx-[0.12em] inline-grid size-[0.86em] translate-y-[0.06em] place-items-center rounded-[0.26em] bg-brand align-middle sm:size-[0.9em]">
+    <span
+      className={`mx-[0.12em] inline-grid size-[0.86em] translate-y-[0.06em] place-items-center rounded-[0.26em] bg-brand align-middle sm:size-[0.9em] ${className}`}
+    >
       <HugeiconsIcon
         icon={icon}
         strokeWidth={2.4}
@@ -127,7 +135,7 @@ export function Hero() {
     >
       <Mosaic />
 
-      <div className="relative z-10 flex w-full max-w-4xl flex-col items-center gap-5 text-center sm:gap-6">
+      <div className="relative z-10 flex w-full max-w-4xl flex-col items-start gap-5 text-left sm:items-center sm:gap-6 sm:text-center">
         <span
           data-hero-badge
           className="inline-flex items-center gap-2 rounded-4xl bg-surface-alt/90 py-1.5 pr-3.5 pl-1.5 shadow-card sm:gap-2.5 sm:py-2 sm:pr-4 sm:pl-2"
@@ -152,7 +160,7 @@ export function Hero() {
           </span>
           <span className="-mb-[0.26em] block overflow-hidden pb-[0.26em]">
             <span data-hero-line className="block sm:whitespace-nowrap">
-              <InlineMark icon={SparklesIcon} />
+              <InlineMark icon={SparklesIcon} className="max-sm:hidden" />
               Accountability at{" "}
               <span className="relative inline-block">
                 Scale
@@ -176,21 +184,19 @@ export function Hero() {
           className="mt-2 flex w-full flex-col items-stretch gap-2.5 sm:mt-4 sm:w-auto sm:flex-row sm:items-center sm:gap-3"
         >
           <Button
-            render={
-              <Link href="mailto:hello@reportlee.app?subject=Reportlee%20demo" />
-            }
+            render={<Link href="/signup" />}
             nativeButton={false}
             className="h-[52px] w-full rounded-4xl bg-brand px-7 font-medium text-[15px] text-white transition-colors hover:bg-brand-hover sm:h-12 sm:w-auto"
           >
-            Request A Demo
+            Get started
           </Button>
           <Button
-            render={<Link href="/signup" />}
+            render={<Link href="#how-it-works" />}
             nativeButton={false}
             variant="outline"
             className="h-[52px] w-full justify-center rounded-4xl border-hairline bg-surface-alt px-7 font-medium text-[15px] text-ink transition-colors hover:bg-surface-muted sm:h-12 sm:w-auto"
           >
-            Create a workspace
+            See how it works
           </Button>
         </div>
       </div>
