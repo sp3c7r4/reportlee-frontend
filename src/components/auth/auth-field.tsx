@@ -62,12 +62,16 @@ export function AuthField({
         className={cn(
           "relative",
           affixed &&
-            "flex items-center rounded-[12px] border border-hairline bg-surface-alt transition-colors focus-within:border-ink",
-          affixed && error ? "border-destructive focus-within:border-destructive" : ""
+            "flex items-center rounded-xl border border-transparent bg-[#f6f7f9] transition-colors focus-within:border-ink dark:bg-[#2a2b30]",
+          affixed && error
+            ? "border-destructive focus-within:border-destructive"
+            : "",
         )}
       >
         {prefix ? (
-          <span className="pl-3.5 text-[15px] text-muted-foreground select-none">{prefix}</span>
+          <span className="pl-3.5 text-[15px] text-muted-foreground select-none">
+            {prefix}
+          </span>
         ) : null}
 
         <Input
@@ -76,7 +80,7 @@ export function AuthField({
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : hint ? hintId : undefined}
           className={cn(
-            "h-11 rounded-[12px] border-hairline bg-surface-alt px-3.5 text-[15px] text-ink shadow-none",
+            "h-12 rounded-xl border-transparent bg-[#f6f7f9] px-3.5 dark:bg-[#2a2b30] text-[15px] text-ink shadow-none",
             "transition-colors placeholder:text-ink/60",
             // Focus and error are a border colour, never a halo: a ring outside the
             // border draws a second outline, which reads as a ghost rather than as
@@ -88,13 +92,15 @@ export function AuthField({
               "flex-1 border-0 bg-transparent focus-visible:border-transparent focus-visible:ring-0",
             affixed && prefix ? "pl-2" : "",
             affixed && suffix ? "pr-2" : "",
-            className
+            className,
           )}
           {...props}
         />
 
         {suffix ? (
-          <span className="pr-3.5 text-[15px] text-muted-foreground select-none">{suffix}</span>
+          <span className="pr-3.5 text-[15px] text-muted-foreground select-none">
+            {suffix}
+          </span>
         ) : null}
 
         {reveal ? (
@@ -103,7 +109,7 @@ export function AuthField({
             onClick={() => setRevealed((value) => !value)}
             aria-label={revealed ? "Hide password" : "Show password"}
             aria-pressed={revealed}
-            className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-r-[12px] text-ink/50 transition-colors hover:text-ink focus-visible:text-ink focus-visible:outline-2 focus-visible:outline-ink/50 focus-visible:-outline-offset-2"
+            className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-r-xl text-ink/50 transition-colors hover:text-ink focus-visible:text-ink focus-visible:outline-2 focus-visible:outline-ink/50 focus-visible:-outline-offset-2"
           >
             <HugeiconsIcon
               icon={revealed ? ViewOffIcon : ViewIcon}

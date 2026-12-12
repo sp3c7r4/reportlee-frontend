@@ -87,6 +87,7 @@ export function VerifyForm({ flow, email }: VerifyFormProps) {
   function handleDigits(next: string[]) {
     setDigits(next);
     setInvalid(false);
+    setFormError(null);
     if (status) setStatus(null);
   }
 
@@ -165,6 +166,8 @@ export function VerifyForm({ flow, email }: VerifyFormProps) {
     if (!result.ok) {
       setInvalid(true);
       setRejection(result.message);
+      /* @info - The dialog is dismissible and the boxes stay red, so the reason also stays as text. */
+      setFormError(result.message);
       return;
     }
 
@@ -197,7 +200,7 @@ export function VerifyForm({ flow, email }: VerifyFormProps) {
       </Link>
 
       <header className="flex flex-col gap-2">
-        <h1 className="font-bold text-[26px] text-ink leading-[1.15] tracking-[-0.03em]">
+        <h1 className="text-[34px] text-ink leading-[1.1] tracking-[-0.02em]">
           {flow.heading}
         </h1>
         <p
@@ -271,7 +274,7 @@ export function VerifyForm({ flow, email }: VerifyFormProps) {
         <DialogContent
           showCloseButton={false}
           overlayClassName="bg-photo-scrim/60"
-          className="gap-5 rounded-[20px] border border-hairline bg-surface-alt p-6 ring-0 sm:max-w-[380px]"
+          className="gap-5 rounded-3xl bg-white p-6 dark:bg-[#212226] ring-0 sm:max-w-[380px]"
         >
           <DialogHeader className="gap-2.5">
             <DialogTitle className="font-bold text-[17px] text-ink leading-[1.25] tracking-[-0.02em]">
@@ -285,7 +288,7 @@ export function VerifyForm({ flow, email }: VerifyFormProps) {
             <Button
               type="button"
               onClick={dismissRejection}
-              className="h-11 w-full rounded-4xl bg-ink text-[15px] text-on-ink hover:bg-charcoal"
+              className="h-11 w-full rounded-xl bg-[#111114] text-white hover:bg-black dark:bg-white dark:text-[#111114] dark:hover:bg-[#f1f2f5] text-[15px]"
             >
               Try again
             </Button>

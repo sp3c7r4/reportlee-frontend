@@ -58,7 +58,7 @@ export function LoginForm() {
   return (
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-7">
       <header className="flex flex-col gap-2">
-        <h1 className="font-bold text-[26px] text-ink leading-[1.15] tracking-[-0.03em]">
+        <h1 className="text-[34px] text-ink leading-[1.1] tracking-[-0.02em]">
           Sign in
         </h1>
         <p className="text-[15px] text-muted-foreground">
@@ -103,7 +103,7 @@ export function LoginForm() {
 
       <Link
         href="/login/otp"
-        className="inline-flex h-12 w-full items-center justify-center rounded-4xl border border-hairline bg-surface-alt font-medium text-[15px] text-ink transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink/50"
+        className="inline-flex h-12 w-full items-center justify-center rounded-xl bg-[#f6f7f9] font-medium text-[15px] text-ink transition-colors hover:bg-[#eef0f3] dark:bg-[#2a2b30] dark:hover:bg-[#303137] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink/50"
       >
         Login with OTP
       </Link>

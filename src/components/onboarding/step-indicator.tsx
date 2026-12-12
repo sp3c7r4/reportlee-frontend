@@ -23,7 +23,11 @@ export function StepIndicator({ current }: { current: OnboardingStep }) {
               key={step.id}
               className={cn(
                 "h-1.5 rounded-full transition-[width,background-color] duration-300",
-                active ? "w-8 bg-ink" : done ? "w-4 bg-ink/40" : "w-4 bg-hairline"
+                active
+                  ? "w-8 bg-[#5558f0]"
+                  : done
+                    ? "w-4 bg-[#5558f0]/40"
+                    : "w-4 bg-hairline",
               )}
             />
           );

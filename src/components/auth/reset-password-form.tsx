@@ -70,7 +70,7 @@ export function ResetPasswordForm() {
     return (
       <div className="flex flex-col gap-6">
         <header className="flex flex-col gap-2">
-          <h1 className="font-bold text-[26px] text-ink leading-[1.15] tracking-[-0.03em]">
+          <h1 className="text-[34px] text-ink leading-[1.1] tracking-[-0.02em]">
             Password updated
           </h1>
           <p className="text-[15px] text-muted-foreground leading-[1.6]">
@@ -79,11 +79,13 @@ export function ResetPasswordForm() {
         </header>
         <Link
           href="/login"
-          className="inline-flex h-12 w-full items-center justify-center rounded-4xl bg-ink font-medium text-[15px] text-on-ink transition-colors hover:bg-charcoal"
+          className="inline-flex h-12 w-full items-center justify-center rounded-xl bg-[#111114] text-white hover:bg-black dark:bg-white dark:text-[#111114] dark:hover:bg-[#f1f2f5] font-medium text-[15px] transition-colors"
         >
           Back to sign in
         </Link>
-        <output className="block text-[13px] text-muted-foreground">Taking you to sign in.</output>
+        <output className="block text-[13px] text-muted-foreground">
+          Taking you to sign in.
+        </output>
       </div>
     );
   }
@@ -95,12 +97,16 @@ export function ResetPasswordForm() {
         onClick={() => clearFlow()}
         className="inline-flex w-fit items-center gap-1.5 font-medium text-[13.5px] text-muted-foreground transition-colors hover:text-ink"
       >
-        <HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={2} className="size-4" />
+        <HugeiconsIcon
+          icon={ArrowLeft01Icon}
+          strokeWidth={2}
+          className="size-4"
+        />
         Back to sign in
       </Link>
 
       <header className="flex flex-col gap-2">
-        <h1 className="font-bold text-[26px] text-ink leading-[1.15] tracking-[-0.03em]">
+        <h1 className="text-[34px] text-ink leading-[1.1] tracking-[-0.02em]">
           Set a new password
         </h1>
         <p className="text-[15px] text-muted-foreground leading-[1.6]">
@@ -133,7 +139,11 @@ export function ResetPasswordForm() {
         />
       </div>
 
-      <AuthSubmit label="Reset password" pendingLabel="Resetting" pending={pending} />
+      <AuthSubmit
+        label="Reset password"
+        pendingLabel="Resetting"
+        pending={pending}
+      />
     </form>
   );
 }

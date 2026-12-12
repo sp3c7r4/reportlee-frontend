@@ -85,7 +85,10 @@ export function OtpInput({
     focusBox(nextFocusAfterInput(index));
   };
 
-  const handleKeyDown = (index: number, event: KeyboardEvent<HTMLInputElement>) => {
+  const handleKeyDown = (
+    index: number,
+    event: KeyboardEvent<HTMLInputElement>,
+  ) => {
     if (event.key === "Backspace") {
       event.preventDefault();
       const filled = value[index] !== "";
@@ -121,7 +124,11 @@ export function OtpInput({
   };
 
   return (
-    <fieldset disabled={disabled} aria-describedby={describedBy} className="min-w-0 border-0 p-0">
+    <fieldset
+      disabled={disabled}
+      aria-describedby={describedBy}
+      className="min-w-0 border-0 p-0"
+    >
       <legend className="sr-only">Verification code</legend>
       <div className="grid grid-cols-6 gap-3">
         {Array.from({ length: CODE_LENGTH }, (_, index) => (
@@ -144,11 +151,11 @@ export function OtpInput({
             aria-invalid={invalid ? true : undefined}
             maxLength={1}
             className={cn(
-              "h-14 w-full rounded-[12px] border border-hairline bg-surface-alt text-center font-semibold text-[24px] text-ink",
+              "h-14 w-full rounded-xl border border-transparent bg-[#f6f7f9] dark:bg-[#2a2b30] text-center font-semibold text-[24px] text-ink",
               "transition-colors placeholder:text-ink/40",
               "focus-visible:border-ink focus-visible:ring-0 focus-visible:outline-none",
               invalid && "border-destructive",
-              "disabled:opacity-60"
+              "disabled:opacity-60",
             )}
           />
         ))}

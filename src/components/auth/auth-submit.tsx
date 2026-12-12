@@ -15,7 +15,7 @@ export function AuthSubmit({ label, pendingLabel, pending }: AuthSubmitProps) {
     <Button
       type="submit"
       disabled={pending}
-      className="h-12 w-full rounded-4xl bg-ink font-medium text-[15px] text-on-ink transition-colors hover:bg-charcoal"
+      className="h-12 w-full rounded-xl bg-[#111114] text-white hover:bg-black dark:bg-white dark:text-[#111114] dark:hover:bg-[#f1f2f5] font-medium text-[15px] transition-colors"
     >
       {pending ? (
         <>

@@ -46,7 +46,7 @@ function RoleField({
         id={id}
         value={value}
         onChange={(event) => onChange(event.target.value as InviteRole)}
-        className="h-11 w-full appearance-none rounded-[12px] border border-hairline bg-surface-alt px-3.5 text-[15px] text-ink transition-colors focus-visible:border-ink focus-visible:ring-0 focus-visible:outline-none"
+        className="h-12 w-full appearance-none rounded-xl border border-transparent bg-[#f6f7f9] dark:bg-[#2a2b30] px-3.5 text-[15px] text-ink transition-colors focus-visible:border-ink focus-visible:ring-0 focus-visible:outline-none"
       >
         {ROLES.map((role) => (
           <option key={role.value} value={role.value}>
@@ -97,7 +97,7 @@ export function InviteStep({
               type="button"
               onClick={() => onRemove(index)}
               aria-label={`Remove invitation ${index + 1}`}
-              className="mb-[1px] grid size-11 shrink-0 place-items-center rounded-[12px] text-muted-foreground transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink/50"
+              className="mb-[1px] grid size-12 shrink-0 place-items-center rounded-xl text-muted-foreground transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink/50"
             >
               <HugeiconsIcon
                 icon={Delete02Icon}
@@ -113,7 +113,7 @@ export function InviteStep({
         <button
           type="button"
           onClick={onAdd}
-          className="inline-flex w-fit items-center gap-1.5 font-medium text-[13.5px] text-ink transition-colors hover:text-charcoal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink/50"
+          className="inline-flex h-10 w-fit items-center gap-1.5 rounded-xl bg-[#f6f7f9] px-3.5 font-medium text-[13.5px] text-ink transition-colors hover:bg-[#eef0f3] dark:bg-[#2a2b30] dark:hover:bg-[#303137] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink/50"
         >
           <HugeiconsIcon icon={Add01Icon} strokeWidth={2} className="size-4" />
           Add another person

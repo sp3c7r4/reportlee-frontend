@@ -66,7 +66,7 @@ export function ForgotPasswordForm() {
       </Link>
 
       <header className="flex flex-col gap-2">
-        <h1 className="font-bold text-[26px] text-ink leading-[1.15] tracking-[-0.03em]">
+        <h1 className="text-[34px] text-ink leading-[1.1] tracking-[-0.02em]">
           Reset your password
         </h1>
         <p className="text-[15px] text-muted-foreground">

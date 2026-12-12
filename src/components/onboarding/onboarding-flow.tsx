@@ -376,7 +376,7 @@ export function OnboardingFlow({ initialStep }: OnboardingFlowProps) {
             <h1
               ref={heading}
               tabIndex={-1}
-              className="font-bold text-[26px] text-ink leading-[1.15] tracking-[-0.03em] focus-visible:outline-none"
+              className="text-[34px] text-ink leading-[1.1] tracking-[-0.02em] focus-visible:outline-none"
             >
               {step.heading}
             </h1>
