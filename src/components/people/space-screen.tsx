@@ -23,15 +23,31 @@ import {
   reportsInSpace,
   spaceStats,
 } from "@/lib/spaces";
+import { cn } from "@/lib/utils";
 
 /* @info - One Space, three tabs. Every figure here counts the people in this Space,
    never the Workspace, because a Head must not be handed the Workspace totals. */
 
 /* @info - The same floating panel the Dashboard and Tasks use, so every page reads as one family. */
-export function SpacePanel({ children }: { children: React.ReactNode }) {
+export function SpacePanel({
+  children,
+  fit = false,
+}: {
+  children: React.ReactNode;
+  /** The panel is exactly as tall as the sidebar, so a long list scrolls inside it, never the page. */
+  fit?: boolean;
+}) {
   return (
-    <div className="pt-3 pr-3 pb-3 pl-1.5">
-      <KanbanPage className="min-h-[calc(100dvh-4.25rem)]">
+    <div
+      className={cn("pt-3 pr-3 pb-3 pl-1.5", fit && "h-[calc(100dvh-4.25rem)]")}
+    >
+      <KanbanPage
+        className={
+          fit
+            ? "flex h-full flex-col overflow-hidden"
+            : "min-h-[calc(100dvh-4.25rem)]"
+        }
+      >
         {children}
       </KanbanPage>
     </div>
@@ -188,7 +204,7 @@ export function SpaceScreen({ id }: { id: string }) {
   };
 
   return (
-    <SpacePanel>
+    <SpacePanel fit>
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
@@ -252,88 +268,92 @@ export function SpaceScreen({ id }: { id: string }) {
         </p>
       ) : null}
 
-      {tab === "reports" ? (
-        <div className="mt-4 overflow-hidden rounded-2xl bg-[#f6f7f9] dark:bg-[#2a2b30]">
-          <div className="px-[18px] pt-4 pb-2 text-[15px]">
-            Reports in {space.name}
+      {/* @info - Only this area scrolls, so the panel stays level with the sidebar. */}
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        {tab === "reports" ? (
+          <div className="mt-4 overflow-hidden rounded-2xl bg-[#f6f7f9] dark:bg-[#2a2b30]">
+            <div className="px-[18px] pt-4 pb-2 text-[15px]">
+              Reports in {space.name}
+            </div>
+            {reports.map((report) => {
+              const author = roster.find(
+                (member) => member.membershipId === report.authorMembershipId,
+              );
+              const row = reviewRows.find((item) => item.id === report.id);
+              return (
+                <div
+                  key={report.id}
+                  className="flex flex-wrap items-center justify-between gap-2 border-ink/[0.06] border-t px-[18px] py-3.5"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-[13.5px] text-ink">
+                      {author?.name ?? "Former member"}
+                    </p>
+                    <p className="text-[11.5px] text-ink/50">
+                      {row?.periodLabel ?? periodLabel(report.periodId)} ·{" "}
+                      {report.reviewStatus}
+                    </p>
+                  </div>
+                  <Link
+                    href={`/dashboard/reports/${report.id}`}
+                    className="flex h-8 items-center rounded-lg bg-white px-3 text-[12.5px] hover:bg-[#eef0f3] dark:bg-[#212226] dark:hover:bg-[#34363c]"
+                  >
+                    Open report
+                  </Link>
+                </div>
+              );
+            })}
+            {reports.length === 0 ? (
+              <p className="border-ink/[0.06] border-t px-[18px] py-8 text-center text-[13px] text-ink/60">
+                Nobody in this Space has submitted a Report yet.
+              </p>
+            ) : null}
           </div>
-          {reports.map((report) => {
-            const author = roster.find(
-              (member) => member.membershipId === report.authorMembershipId,
-            );
-            const row = reviewRows.find((item) => item.id === report.id);
-            return (
-              <div
-                key={report.id}
-                className="flex flex-wrap items-center justify-between gap-2 border-ink/[0.06] border-t px-[18px] py-3.5"
-              >
-                <div className="min-w-0">
-                  <p className="truncate text-[13.5px] text-ink">
-                    {author?.name ?? "Former member"}
+        ) : null}
+
+        {tab === "members" ? (
+          <div className="mt-4 overflow-hidden rounded-2xl bg-[#f6f7f9] dark:bg-[#2a2b30]">
+            <div className="px-[18px] pt-4 pb-2 text-[15px]">
+              Members of {space.name}
+            </div>
+            {roster
+              .filter((member) => member.space === space.name)
+              .map((member) => (
+                <div
+                  key={member.membershipId}
+                  className="flex flex-wrap items-center justify-between gap-2 border-ink/[0.06] border-t px-[18px] py-3.5"
+                >
+                  <p className="text-[13.5px] text-ink">
+                    {member.name}
+                    {member.active ? null : (
+                      <span className="ml-2 text-[11.5px] text-ink/45">
+                        Deactivated
+                      </span>
+                    )}
                   </p>
-                  <p className="text-[11.5px] text-ink/50">
-                    {row?.periodLabel ?? periodLabel(report.periodId)} ·{" "}
-                    {report.reviewStatus}
+                  <p className="text-[12px] text-ink/60">
+                    {ROLE_LABEL[member.role]}
                   </p>
                 </div>
-                <Link
-                  href={`/dashboard/reports/${report.id}`}
-                  className="flex h-8 items-center rounded-lg bg-white px-3 text-[12.5px] hover:bg-[#eef0f3] dark:bg-[#212226] dark:hover:bg-[#34363c]"
-                >
-                  Open report
-                </Link>
-              </div>
-            );
-          })}
-          {reports.length === 0 ? (
-            <p className="border-ink/[0.06] border-t px-[18px] py-8 text-center text-[13px] text-ink/60">
-              Nobody in this Space has submitted a Report yet.
-            </p>
-          ) : null}
-        </div>
-      ) : null}
-
-      {tab === "members" ? (
-        <div className="mt-4 overflow-hidden rounded-2xl bg-[#f6f7f9] dark:bg-[#2a2b30]">
-          <div className="px-[18px] pt-4 pb-2 text-[15px]">
-            Members of {space.name}
+              ))}
+            {roster.some((member) => member.space === space.name) ? null : (
+              <p className="border-ink/[0.06] border-t px-[18px] py-8 text-center text-[13px] text-ink/60">
+                Nobody is in this Space. A member joins one through Change
+                Space.
+              </p>
+            )}
           </div>
-          {roster
-            .filter((member) => member.space === space.name)
-            .map((member) => (
-              <div
-                key={member.membershipId}
-                className="flex flex-wrap items-center justify-between gap-2 border-ink/[0.06] border-t px-[18px] py-3.5"
-              >
-                <p className="text-[13.5px] text-ink">
-                  {member.name}
-                  {member.active ? null : (
-                    <span className="ml-2 text-[11.5px] text-ink/45">
-                      Deactivated
-                    </span>
-                  )}
-                </p>
-                <p className="text-[12px] text-ink/60">
-                  {ROLE_LABEL[member.role]}
-                </p>
-              </div>
-            ))}
-          {roster.some((member) => member.space === space.name) ? null : (
-            <p className="border-ink/[0.06] border-t px-[18px] py-8 text-center text-[13px] text-ink/60">
-              Nobody is in this Space. A member joins one through Change Space.
-            </p>
-          )}
-        </div>
-      ) : null}
+        ) : null}
 
-      {tab === "template" ? (
-        <TemplateEditor
-          template={template}
-          guard={guard}
-          onSave={saveTemplate}
-          sampleRow={applyTemplate(template, [])[0] ?? null}
-        />
-      ) : null}
+        {tab === "template" ? (
+          <TemplateEditor
+            template={template}
+            guard={guard}
+            onSave={saveTemplate}
+            sampleRow={applyTemplate(template, [])[0] ?? null}
+          />
+        ) : null}
+      </div>
     </SpacePanel>
   );
 }

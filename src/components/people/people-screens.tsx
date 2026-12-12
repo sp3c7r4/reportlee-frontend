@@ -110,6 +110,8 @@ function RowAction({
   );
 }
 
+const PAGE_SIZE = 8;
+
 type Filter = "all" | "staff" | "head" | "admin" | "invited";
 
 export function MembersScreen() {
@@ -195,6 +197,10 @@ export function MembersScreen() {
     invitations: pending,
   });
 
+  /* @info - The card never grows with the list: rows are paged, and the page size is fixed so the panel
+     stays level with the sidebar. */
+  const [page, setPage] = useState(0);
+
   const rows = useMemo(() => {
     const people = members.filter((member) => {
       if (filter === "all") return true;
@@ -204,6 +210,16 @@ export function MembersScreen() {
     const invites = filter === "all" || filter === "invited" ? invitations : [];
     return { people, invites };
   }, [filter, invitations, members]);
+
+  const total = rows.people.length + rows.invites.length;
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const current = Math.min(page, pageCount - 1);
+  const from = current * PAGE_SIZE;
+  const pagePeople = rows.people.slice(from, from + PAGE_SIZE);
+  const pageInvites = rows.invites.slice(
+    Math.max(0, from - rows.people.length),
+    Math.max(0, from + PAGE_SIZE - rows.people.length),
+  );
 
   if (noAccess) {
     return (
@@ -220,7 +236,7 @@ export function MembersScreen() {
   }
 
   return (
-    <SpacePanel>
+    <SpacePanel fit>
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <h1 className="text-[34px] leading-[1.1] tracking-[-0.02em]">
@@ -282,7 +298,10 @@ export function MembersScreen() {
       <div className="mt-6 flex">
         <SegmentedControl
           value={filter}
-          onChange={setFilter}
+          onChange={(next) => {
+            setFilter(next);
+            setPage(0);
+          }}
           options={[
             { value: "all", label: "All" },
             { value: "staff", label: "Staff" },
@@ -299,215 +318,250 @@ export function MembersScreen() {
         </p>
       ) : null}
 
-      <div className="mt-4 overflow-hidden rounded-2xl bg-[#f6f7f9] dark:bg-[#2a2b30]">
-        <Table className="sm:table-fixed">
-          <TableHeader>
-            <TableRow className="border-ink/[0.06] hover:bg-transparent">
-              <TableHead className="h-11 px-[18px] font-normal text-[12.5px] text-ink/55">
-                Member
-              </TableHead>
-              <TableHead className="hidden h-11 w-[132px] px-[18px] font-normal text-[12.5px] text-ink/55 sm:table-cell">
-                Role
-              </TableHead>
-              <TableHead className="h-11 w-auto px-[18px] text-right font-normal text-[12.5px] text-ink/55 sm:w-[420px]">
-                Actions
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.people.map((member) => {
-              const isSelf = member.membershipId === membership.id;
-              const demote = roleChangeGuard({
-                target: member,
-                nextRole: member.role === "admin" ? "staff" : "admin",
-                activeAdmins,
-              });
-              const deactivate = deactivateGuard({
-                target: member,
-                activeAdmins,
-              });
+      <div className="mt-4 flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl bg-[#f6f7f9] dark:bg-[#2a2b30]">
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <Table className="sm:table-fixed">
+            <TableHeader>
+              <TableRow className="border-ink/[0.06] hover:bg-transparent">
+                <TableHead className="h-11 px-[18px] font-normal text-[12.5px] text-ink/55">
+                  Member
+                </TableHead>
+                <TableHead className="hidden h-11 w-[132px] px-[18px] font-normal text-[12.5px] text-ink/55 sm:table-cell">
+                  Role
+                </TableHead>
+                <TableHead className="h-11 w-auto px-[18px] text-right font-normal text-[12.5px] text-ink/55 sm:w-[420px]">
+                  Actions
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {pagePeople.map((member) => {
+                const isSelf = member.membershipId === membership.id;
+                const demote = roleChangeGuard({
+                  target: member,
+                  nextRole: member.role === "admin" ? "staff" : "admin",
+                  activeAdmins,
+                });
+                const deactivate = deactivateGuard({
+                  target: member,
+                  activeAdmins,
+                });
 
-              return (
+                return (
+                  <TableRow
+                    key={member.membershipId}
+                    className="border-ink/[0.06]"
+                  >
+                    <TableCell className="px-[18px] py-3">
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <PersonAvatar name={member.name} />
+                        <div className="min-w-0">
+                          <p className="truncate text-[13.5px] text-ink">
+                            {member.name}
+                            {isSelf ? (
+                              <span className="ml-2 text-[11.5px] text-ink/45">
+                                You
+                              </span>
+                            ) : null}
+                            {member.active ? null : (
+                              <span className="ml-2 text-[11.5px] text-ink/45">
+                                Deactivated
+                              </span>
+                            )}
+                          </p>
+                          <p className="truncate text-[11.5px] text-ink/50">
+                            {member.space ?? "No Space"}
+                          </p>
+                        </div>
+                      </div>
+                    </TableCell>
+
+                    <TableCell className="hidden px-[18px] py-3 text-[12.5px] text-ink/70 sm:table-cell">
+                      {ROLE_LABEL[member.role]}
+                    </TableCell>
+
+                    <TableCell className="px-[18px] py-3">
+                      <div className="flex flex-wrap items-center justify-start gap-1 sm:justify-end">
+                        <RowAction
+                          tone="neutral"
+                          disabled={member.role === "admin"}
+                          title={
+                            member.role === "admin"
+                              ? "An Admin belongs to no Space."
+                              : "Change the Space this person reports into."
+                          }
+                          onClick={() => setMoving(member)}
+                        >
+                          Change Space
+                        </RowAction>
+
+                        <RowAction
+                          tone={member.role === "admin" ? "neutral" : "info"}
+                          disabled={!demote.allowed}
+                          title={demote.reason ?? undefined}
+                          onClick={() => {
+                            const nextRole: Role =
+                              member.role === "admin" ? "staff" : "admin";
+                            void write(
+                              () =>
+                                membersApi.updateMember(
+                                  workspace.id,
+                                  member.membershipId,
+                                  { role: nextRole },
+                                ),
+                              nextRole === "admin"
+                                ? `${member.name} is now an Admin and belongs to no Space.`
+                                : `${member.name} is now Staff.`,
+                            );
+                          }}
+                        >
+                          {member.role === "admin"
+                            ? "Make Staff"
+                            : "Make Admin"}
+                        </RowAction>
+
+                        <RowAction
+                          tone={member.active ? "danger" : "success"}
+                          disabled={!deactivate.allowed || isSelf}
+                          title={
+                            deactivate.reason ??
+                            (isSelf
+                              ? "You cannot deactivate yourself."
+                              : undefined)
+                          }
+                          onClick={() => {
+                            void write(
+                              () =>
+                                membersApi.updateMember(
+                                  workspace.id,
+                                  member.membershipId,
+                                  { active: !member.active },
+                                ),
+                              member.active
+                                ? `${member.name} was deactivated. Their Reports stay attributed.`
+                                : `${member.name} is active again.`,
+                            );
+                          }}
+                        >
+                          {member.active ? (
+                            <span className="inline-flex items-center gap-1.5">
+                              <HugeiconsIcon
+                                icon={UserBlock01Icon}
+                                className="size-3.5"
+                              />
+                              Deactivate
+                            </span>
+                          ) : (
+                            "Reactivate"
+                          )}
+                        </RowAction>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+
+              {pageInvites.map((invitation) => (
                 <TableRow
-                  key={member.membershipId}
-                  className="border-ink/[0.06]"
+                  key={invitation.id}
+                  className="border-ink/[0.06] hover:bg-transparent"
                 >
                   <TableCell className="px-[18px] py-3">
                     <div className="flex min-w-0 items-center gap-2.5">
-                      <PersonAvatar name={member.name} />
+                      <span className="grid size-8 shrink-0 place-items-center rounded-md border border-ink/20 border-dashed text-[11px] text-ink/45">
+                        ?
+                      </span>
                       <div className="min-w-0">
                         <p className="truncate text-[13.5px] text-ink">
-                          {member.name}
-                          {isSelf ? (
-                            <span className="ml-2 text-[11.5px] text-ink/45">
-                              You
-                            </span>
-                          ) : null}
-                          {member.active ? null : (
-                            <span className="ml-2 text-[11.5px] text-ink/45">
-                              Deactivated
-                            </span>
-                          )}
+                          {invitation.email}
                         </p>
                         <p className="truncate text-[11.5px] text-ink/50">
-                          {member.space ?? "No Space"}
+                          {invitation.expired
+                            ? "Invitation expired"
+                            : "Invitation sent"}
+                          {" · "}
+                          {invitation.space ?? "No Space"}
                         </p>
                       </div>
                     </div>
                   </TableCell>
 
                   <TableCell className="hidden px-[18px] py-3 text-[12.5px] text-ink/70 sm:table-cell">
-                    {ROLE_LABEL[member.role]}
+                    {ROLE_LABEL[invitation.role]}
                   </TableCell>
 
                   <TableCell className="px-[18px] py-3">
-                    <div className="flex flex-wrap items-center justify-start gap-1 sm:justify-end">
+                    <div className="flex items-center justify-end">
                       <RowAction
-                        tone="neutral"
-                        disabled={member.role === "admin"}
-                        title={
-                          member.role === "admin"
-                            ? "An Admin belongs to no Space."
-                            : "Change the Space this person reports into."
-                        }
-                        onClick={() => setMoving(member)}
-                      >
-                        Change Space
-                      </RowAction>
-
-                      <RowAction
-                        tone={member.role === "admin" ? "neutral" : "info"}
-                        disabled={!demote.allowed}
-                        title={demote.reason ?? undefined}
-                        onClick={() => {
-                          const nextRole: Role =
-                            member.role === "admin" ? "staff" : "admin";
-                          void write(
-                            () =>
-                              membersApi.updateMember(
-                                workspace.id,
-                                member.membershipId,
-                                { role: nextRole },
-                              ),
-                            nextRole === "admin"
-                              ? `${member.name} is now an Admin and belongs to no Space.`
-                              : `${member.name} is now Staff.`,
-                          );
-                        }}
-                      >
-                        {member.role === "admin" ? "Make Staff" : "Make Admin"}
-                      </RowAction>
-
-                      <RowAction
-                        tone={member.active ? "danger" : "success"}
-                        disabled={!deactivate.allowed || isSelf}
-                        title={
-                          deactivate.reason ??
-                          (isSelf
-                            ? "You cannot deactivate yourself."
-                            : undefined)
-                        }
+                        tone="danger"
                         onClick={() => {
                           void write(
                             () =>
-                              membersApi.updateMember(
+                              membersApi.revokeInvitation(
                                 workspace.id,
-                                member.membershipId,
-                                { active: !member.active },
+                                invitation.id,
                               ),
-                            member.active
-                              ? `${member.name} was deactivated. Their Reports stay attributed.`
-                              : `${member.name} is active again.`,
+                            `Invitation to ${invitation.email} revoked. Its seat is free.`,
                           );
                         }}
                       >
-                        {member.active ? (
-                          <span className="inline-flex items-center gap-1.5">
-                            <HugeiconsIcon
-                              icon={UserBlock01Icon}
-                              className="size-3.5"
-                            />
-                            Deactivate
-                          </span>
-                        ) : (
-                          "Reactivate"
-                        )}
+                        <span className="inline-flex items-center gap-1.5">
+                          <HugeiconsIcon
+                            icon={Delete02Icon}
+                            className="size-3.5"
+                          />
+                          Revoke
+                        </span>
                       </RowAction>
                     </div>
                   </TableCell>
                 </TableRow>
-              );
-            })}
+              ))}
 
-            {rows.invites.map((invitation) => (
-              <TableRow
-                key={invitation.id}
-                className="border-ink/[0.06] hover:bg-transparent"
-              >
-                <TableCell className="px-[18px] py-3">
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <span className="grid size-8 shrink-0 place-items-center rounded-md border border-ink/20 border-dashed text-[11px] text-ink/45">
-                      ?
-                    </span>
-                    <div className="min-w-0">
-                      <p className="truncate text-[13.5px] text-ink">
-                        {invitation.email}
-                      </p>
-                      <p className="truncate text-[11.5px] text-ink/50">
-                        {invitation.expired
-                          ? "Invitation expired"
-                          : "Invitation sent"}
-                        {" · "}
-                        {invitation.space ?? "No Space"}
-                      </p>
-                    </div>
-                  </div>
-                </TableCell>
-
-                <TableCell className="hidden px-[18px] py-3 text-[12.5px] text-ink/70 sm:table-cell">
-                  {ROLE_LABEL[invitation.role]}
-                </TableCell>
-
-                <TableCell className="px-[18px] py-3">
-                  <div className="flex items-center justify-end">
-                    <RowAction
-                      tone="danger"
-                      onClick={() => {
-                        void write(
-                          () =>
-                            membersApi.revokeInvitation(
-                              workspace.id,
-                              invitation.id,
-                            ),
-                          `Invitation to ${invitation.email} revoked. Its seat is free.`,
-                        );
-                      }}
-                    >
-                      <span className="inline-flex items-center gap-1.5">
-                        <HugeiconsIcon
-                          icon={Delete02Icon}
-                          className="size-3.5"
-                        />
-                        Revoke
-                      </span>
-                    </RowAction>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))}
-
-            {rows.people.length === 0 && rows.invites.length === 0 ? (
-              <TableRow className="border-ink/[0.06] hover:bg-transparent">
-                <TableCell
-                  colSpan={3}
-                  className="py-6 text-center text-[13px] text-ink/60"
-                >
-                  Nobody matches this filter.
-                </TableCell>
-              </TableRow>
-            ) : null}
-          </TableBody>
-        </Table>
+              {rows.people.length === 0 && rows.invites.length === 0 ? (
+                <TableRow className="border-ink/[0.06] hover:bg-transparent">
+                  <TableCell
+                    colSpan={3}
+                    className="py-6 text-center text-[13px] text-ink/60"
+                  >
+                    Nobody matches this filter.
+                  </TableCell>
+                </TableRow>
+              ) : null}
+            </TableBody>
+          </Table>
+        </div>
+        <nav
+          aria-label="Members pages"
+          className="flex shrink-0 items-center justify-between gap-3 border-ink/[0.06] border-t px-[18px] py-3 text-[13px]"
+        >
+          <p className="font-light text-[#5b5d63] dark:text-[#a6a8ae]">
+            {total === 0
+              ? "No results"
+              : `${from + 1} to ${Math.min(from + PAGE_SIZE, total)} of ${total}`}
+          </p>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setPage(current - 1)}
+              disabled={current === 0}
+              className="h-9 rounded-xl bg-white px-3.5 hover:bg-[#eef0f3] disabled:opacity-40 dark:bg-[#212226] dark:hover:bg-[#34363c]"
+            >
+              Previous
+            </button>
+            <span className="min-w-[84px] text-center tabular-nums">
+              Page {current + 1} of {pageCount}
+            </span>
+            <button
+              type="button"
+              onClick={() => setPage(current + 1)}
+              disabled={current >= pageCount - 1}
+              className="h-9 rounded-xl bg-white px-3.5 hover:bg-[#eef0f3] disabled:opacity-40 dark:bg-[#212226] dark:hover:bg-[#34363c]"
+            >
+              Next
+            </button>
+          </div>
+        </nav>
       </div>
 
       <Dialog open={inviting} onOpenChange={setInviting}>
