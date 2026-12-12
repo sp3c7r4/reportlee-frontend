@@ -44,7 +44,9 @@ export function SidebarFooter({ collapsed = false }: { collapsed?: boolean }) {
     clearReportStateFor(window.localStorage, membership.id);
     // Ends the session on the server too, then clears the local pair.
     await endSession();
-    router.replace("/login");
+    /* @info - A full load, not router.replace: the client router keeps the last login
+     * page's React state alive, which left the previous person's email and password in the form. */
+    window.location.assign("/login");
   }
 
   const initials = user.name
@@ -128,7 +130,7 @@ export function SidebarFooter({ collapsed = false }: { collapsed?: boolean }) {
 
           <DropdownMenuItem
             className={rowClass}
-            onClick={() => router.push("/dashboard/account/notifications")}
+            onClick={() => router.push("/dashboard/settings/notifications")}
           >
             <HugeiconsIcon
               icon={BellIcon}

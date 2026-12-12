@@ -139,12 +139,20 @@ export function SettingsScreen() {
             {ROLE_LABEL[membership.role]}
           </p>
         </div>
-        <Link
-          href="/dashboard/settings/audit"
-          className="inline-flex min-h-11 items-center rounded-md border border-hairline px-3 text-[12.5px] text-ink/70 hover:bg-surface-muted sm:min-h-9"
-        >
-          Audit log
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/dashboard/settings/notifications"
+            className="inline-flex min-h-11 items-center rounded-md border border-hairline px-3 text-[12.5px] text-ink/70 hover:bg-surface-muted sm:min-h-9"
+          >
+            Notification preferences
+          </Link>
+          <Link
+            href="/dashboard/settings/audit"
+            className="inline-flex min-h-11 items-center rounded-md border border-hairline px-3 text-[12.5px] text-ink/70 hover:bg-surface-muted sm:min-h-9"
+          >
+            Audit log
+          </Link>
+        </div>
       </header>
 
       {banner ? (

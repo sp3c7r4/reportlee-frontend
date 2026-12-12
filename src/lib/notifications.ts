@@ -70,6 +70,7 @@ export type NotificationDto = {
 const KIND_OF: Record<string, NotificationKind> = {
   "report.submitted": "decision",
   "report.decided": "decision",
+  "comment.posted": "comment",
   "invitation.sent": "invitation",
   "member.joined": "invitation",
   "role.changed": "invitation",

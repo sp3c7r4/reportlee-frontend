@@ -1,11 +1,6 @@
-import type { Metadata } from "next";
-import { AnalyticsScreen } from "@/components/overview/analytics-screen";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "Analytics | Reportlee",
-  description: "How reporting is going over time, for your role.",
-};
-
+/* @info - There is no Analytics page any more. The old address still works for bookmarks. */
 export default function AnalyticsPage() {
-  return <AnalyticsScreen />;
+  redirect("/dashboard");
 }

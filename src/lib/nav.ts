@@ -200,7 +200,8 @@ export function navFor(role: Role): Nav {
 /** Routes that exist but are not destinations in the rail (a form, not a place). */
 const PAGE_LABELS: Record<string, string> = {
   "/dashboard/reports/new": "Submit report",
-  "/dashboard/analytics": "Analytics",
+  "/dashboard/notifications": "Notifications",
+  "/dashboard/settings/notifications": "Notification preferences",
 };
 
 /** The label a page can show for itself, taken from the same table the sidebar uses. */

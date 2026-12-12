@@ -16,7 +16,7 @@ import { type ReviewReportDto, reportsApi } from "@/lib/reports";
 export const WINDOW = 100;
 
 /**
- * What the Dashboard and Analytics screens count: the open period, the person's own reports, and for
+ * What the Dashboard counts: the open period, the person's own reports, and for
  * reviewers the review list and roster the server scopes by role. Nothing is estimated here or after it.
  */
 export function useReportFigures() {

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-/* @info - Analytics has its own page. The old address still works for bookmarks. */
+/* @info - There is no Analytics page any more. The old address still works for bookmarks. */
 export default function MyRecordPage() {
-  redirect("/dashboard/analytics");
+  redirect("/dashboard");
 }

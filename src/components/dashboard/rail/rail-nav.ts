@@ -1,7 +1,6 @@
 import type { ComponentType, SVGProps } from "react";
 import type { Role } from "@/lib/nav";
 import {
-  AnalyticsIcon,
   AssistantIcon,
   HomeIcon,
   MembersIcon,
@@ -81,14 +80,7 @@ const RAIL_NAV: Record<Role, RailNavGroup[]> = {
     },
     {
       label: "Insight",
-      items: [
-        {
-          label: "Analytics",
-          href: "/dashboard/analytics",
-          icon: AnalyticsIcon,
-        },
-        ASSISTANT,
-      ],
+      items: [ASSISTANT],
     },
     { label: "Account", items: [NOTIFICATIONS, SETTINGS] },
   ],
@@ -115,14 +107,7 @@ const RAIL_NAV: Record<Role, RailNavGroup[]> = {
     },
     {
       label: "Insight",
-      items: [
-        {
-          label: "Analytics",
-          href: "/dashboard/analytics",
-          icon: AnalyticsIcon,
-        },
-        ASSISTANT,
-      ],
+      items: [ASSISTANT],
     },
     { label: "Account", items: [NOTIFICATIONS, SETTINGS] },
   ],
@@ -142,14 +127,7 @@ const RAIL_NAV: Record<Role, RailNavGroup[]> = {
     },
     {
       label: "Insight",
-      items: [
-        {
-          label: "Analytics",
-          href: "/dashboard/analytics",
-          icon: AnalyticsIcon,
-        },
-        ASSISTANT,
-      ],
+      items: [ASSISTANT],
     },
     { label: "Account", items: [NOTIFICATIONS, SETTINGS] },
   ],

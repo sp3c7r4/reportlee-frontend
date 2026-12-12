@@ -7,8 +7,8 @@ import { Wordmark } from "@/components/brand/wordmark";
 import { ROLE_LABEL } from "@/data/viewer";
 import { notificationsApi } from "@/lib/notifications";
 import { CreateWorkspaceDialog } from "../create-workspace-dialog";
-import { SidebarFooter } from "../sidebar-footer";
 import { useShell } from "../shell-context";
+import { SidebarFooter } from "../sidebar-footer";
 import type { BadgeKey } from "./rail-nav";
 import { type NextDue, RailSidebar, type RailWorkspace } from "./rail-sidebar";
 
@@ -99,7 +99,7 @@ export function ConnectedRailSidebar({
         onAddWorkspace={() => setCreating(true)}
         context={membership.space}
         user={{ name: user.name }}
-        onOpenAccount={() => router.push("/dashboard/account/notifications")}
+        onOpenAccount={() => router.push("/dashboard/settings/notifications")}
         pathname={pathname}
         counts={{ notifications: unread, ...counts }}
         aiFeatures={workspace.aiFeatures}
