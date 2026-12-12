@@ -1,3 +1,5 @@
+"use client";
+
 import {
   CheckmarkCircle02Icon,
   DollarCircleIcon,
@@ -5,12 +7,14 @@ import {
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
+import { useState } from "react";
 import { SectionHeading } from "@/components/brand/section-heading";
 import { Reveal } from "@/components/motion/reveal";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
+/* @info - The Naira prices are placeholders until real ones are decided. Starter has none because it is free. */
 const PLANS = [
   {
     name: "Starter",
@@ -32,6 +36,7 @@ const PLANS = [
     name: "Team",
     description: "For organizations running reporting across Spaces.",
     price: "$12",
+    priceNgn: "₦18,000",
     period: "/user, month",
     cta: "Create a workspace",
     href: "/signup",
@@ -49,6 +54,7 @@ const PLANS = [
     name: "Enterprise",
     description: "For regulated teams with compliance and SSO requirements.",
     price: "$450",
+    priceNgn: "₦675,000",
     period: "/month",
     cta: "Talk to Sales",
     href: "mailto:hello@reportlee.app?subject=Reportlee%20Enterprise",
@@ -64,6 +70,8 @@ const PLANS = [
 ];
 
 export function Pricing() {
+  const [currency, setCurrency] = useState<"usd" | "ngn">("usd");
+
   return (
     <section
       id="pricing"
@@ -77,6 +85,34 @@ export function Pricing() {
           title="Flexible Plans for Every Team and Budget"
           description="Start with a 30-day trial. Upgrade, downgrade, or cancel anytime."
         />
+
+        <div
+          role="group"
+          aria-label="Currency"
+          className="-mt-6 mx-auto flex w-fit gap-1 rounded-full bg-surface-alt p-1 shadow-card"
+        >
+          {(
+            [
+              ["usd", "Dollar ($)"],
+              ["ngn", "Naira (₦)"],
+            ] as const
+          ).map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={currency === value}
+              onClick={() => setCurrency(value)}
+              className={cn(
+                "h-9 rounded-full px-4 font-medium text-[14px] transition-colors",
+                currency === value
+                  ? "bg-ink text-white"
+                  : "text-ink/60 hover:text-ink",
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
 
         <div className="grid items-stretch gap-6 lg:grid-cols-3">
           {PLANS.map((plan, index) => (
@@ -118,7 +154,9 @@ export function Pricing() {
                         plan.featured ? "text-white" : "text-ink",
                       )}
                     >
-                      {plan.price}
+                      {currency === "ngn" && "priceNgn" in plan
+                        ? plan.priceNgn
+                        : plan.price}
                     </span>
                     <span
                       className={cn(
