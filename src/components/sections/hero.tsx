@@ -194,7 +194,7 @@ export function Hero() {
           </button>
         </div>
 
-        <h1 className="font-bold text-[40px] text-ink leading-[1.06] tracking-[-0.035em] sm:text-balance sm:text-[54px] sm:leading-[1.04] lg:text-[72px]">
+        <h1 className="font-bold text-[clamp(34px,11.3vw,44px)] text-ink leading-[1.1] tracking-[-0.02em] sm:text-balance sm:text-[54px] sm:leading-[1.04] sm:tracking-[-0.035em] lg:text-[72px]">
           <span className="-mb-[0.22em] block overflow-hidden pb-[0.22em]">
             <span data-hero-line className="block">
               Reporting on <br className="sm:hidden" />
