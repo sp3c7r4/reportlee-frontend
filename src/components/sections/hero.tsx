@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  Alert02Icon,
   ArrowRight01Icon,
   CheckmarkCircle02Icon,
   SparklesIcon,
@@ -41,7 +40,7 @@ function KeywordUnderline() {
     <svg
       aria-hidden="true"
       viewBox="0 0 200 16"
-      className="absolute top-full left-[-3%] w-[106%] overflow-visible text-brand"
+      className="absolute top-full left-[-3%] w-[106%] overflow-visible text-brand max-sm:hidden"
     >
       <path
         data-hero-swoosh
@@ -52,78 +51,6 @@ function KeywordUnderline() {
         strokeLinecap="round"
       />
     </svg>
-  );
-}
-
-/* @info - Phones get a product glimpse instead of empty grid: a sample report card, so the hero shows what Reportlee is. All values are illustrative. */
-const PREVIEW_ROWS = [
-  {
-    label: "Accomplishments",
-    count: 4,
-    icon: CheckmarkCircle02Icon,
-    tile: "bg-[#16a34a]",
-  },
-  { label: "Challenges", count: 1, icon: Alert02Icon, tile: "bg-[#e08a00]" },
-  {
-    label: "Next plans",
-    count: 3,
-    icon: ArrowRight01Icon,
-    tile: "bg-[#5558f0]",
-  },
-];
-
-function ReportPreview() {
-  return (
-    <div
-      data-hero-rest
-      aria-hidden="true"
-      className="relative mt-4 w-full sm:hidden"
-    >
-      <div className="absolute inset-x-5 -bottom-2.5 h-10 rounded-3xl bg-surface-alt/70 shadow-card" />
-      <div className="relative rounded-3xl bg-surface-alt p-4 shadow-card">
-        <div className="flex items-center gap-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-ink font-semibold text-[13px] text-white">
-            PT
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="truncate font-semibold text-[15px] text-ink">
-              Product team
-            </p>
-            <p className="text-[13px] text-muted-foreground">
-              Report for 1 to 7 Dec
-            </p>
-          </div>
-          <span className="grid h-7 place-items-center rounded-lg bg-[#1b7a5e] px-3 font-medium text-[13px] text-white">
-            Approved
-          </span>
-        </div>
-        <ul className="mt-4 flex flex-col gap-1.5">
-          {PREVIEW_ROWS.map((row) => (
-            <li
-              key={row.label}
-              className="flex items-center gap-3 rounded-2xl bg-surface-muted/70 px-3 py-2.5"
-            >
-              <span
-                className={cn(
-                  "grid size-7 place-items-center rounded-lg text-white",
-                  row.tile,
-                )}
-              >
-                <HugeiconsIcon
-                  icon={row.icon}
-                  strokeWidth={2.2}
-                  className="size-3.5"
-                />
-              </span>
-              <span className="flex-1 text-[14px] text-ink">{row.label}</span>
-              <span className="font-semibold text-[14px] text-ink tabular-nums">
-                {row.count}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </div>
   );
 }
 
@@ -208,23 +135,12 @@ export function Hero() {
     <section
       ref={ref}
       id="home"
-      className="relative flex items-start justify-center overflow-hidden px-5 pt-26 pb-16 sm:min-h-[100dvh] sm:items-center sm:px-6 sm:pt-28 sm:pb-20"
+      className="relative flex items-start justify-center overflow-hidden px-6 pt-32 pb-20 sm:min-h-[100dvh] sm:items-center sm:px-6 sm:pt-28 sm:pb-20"
     >
-      {/* @info - Phones get a finer grid that only dresses the top and fades out, so tiles never sit behind the copy or the buttons as blocks. */}
+      {/* @info - Phones go plain, like a document page: the grid is desktop only. */}
       <Mosaic className="max-sm:hidden" />
-      <Mosaic
-        columns={9}
-        rows={9}
-        fit="slice"
-        fade={false}
-        className="bottom-auto h-[420px] [mask-image:linear-gradient(to_bottom,black,transparent_85%)] sm:hidden [&_g]:fill-ink/[0.05]"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-24 -right-24 size-72 rounded-full bg-brand/15 blur-3xl sm:hidden"
-      />
 
-      <div className="relative z-10 flex w-full max-w-4xl flex-col items-start gap-5 text-left sm:items-center sm:gap-6 sm:text-center">
+      <div className="relative z-10 flex w-full max-w-4xl flex-col items-start gap-7 text-left sm:items-center sm:gap-6 sm:text-center">
         <div data-hero-badge className="flex items-center gap-3">
           <span className="relative inline-flex items-center gap-2 rounded-4xl bg-surface-alt/90 py-1.5 pr-3.5 pl-1.5 shadow-card sm:gap-2.5 sm:py-2 sm:pr-4 sm:pl-2">
             <span
@@ -276,16 +192,16 @@ export function Hero() {
           </button>
         </div>
 
-        <h1 className="font-bold text-[40px] text-ink leading-[1.04] tracking-[-0.035em] sm:text-balance sm:text-[54px] sm:leading-[1.04] lg:text-[72px]">
+        <h1 className="font-normal text-[40px] text-ink leading-[1.15] tracking-[-0.03em] sm:text-balance sm:font-bold sm:text-[54px] sm:leading-[1.04] sm:tracking-[-0.035em] lg:text-[72px]">
           <span className="-mb-[0.22em] block overflow-hidden pb-[0.22em]">
             <span data-hero-line className="block">
-              Reporting on Your Schedule<span className="sm:hidden">,</span>
+              Reporting on Your Schedule<span className="sm:hidden">.</span>
             </span>
           </span>
           <span className="-mb-[0.26em] block overflow-hidden pb-[0.26em]">
             <span
               data-hero-line
-              className="block text-ink/45 sm:whitespace-nowrap sm:text-ink"
+              className="block text-brand sm:whitespace-nowrap sm:text-ink"
             >
               <InlineMark icon={SparklesIcon} className="max-sm:hidden" />
               Accountability at{" "}
@@ -293,14 +209,17 @@ export function Hero() {
                 Scale
                 <KeywordUnderline />
               </span>
-              <InlineMark icon={CheckmarkCircle02Icon} />
+              <InlineMark
+                icon={CheckmarkCircle02Icon}
+                className="max-sm:hidden"
+              />
             </span>
           </span>
         </h1>
 
         <p
           data-hero-rest
-          className="max-w-none text-[17px] text-muted-foreground leading-[1.55] sm:max-w-[520px] sm:text-[16px]"
+          className="max-w-none text-[16px] text-muted-foreground leading-[1.7] sm:max-w-[520px] sm:text-[16px]"
         >
           One workspace to draft, review, and track every report, on the
           schedule your organization runs.
@@ -308,26 +227,29 @@ export function Hero() {
 
         <div
           data-hero-rest
-          className="mt-1 flex w-full flex-row items-stretch gap-2.5 sm:mt-4 sm:w-auto sm:items-center sm:gap-3"
+          className="flex w-auto flex-row items-center gap-3 sm:mt-4"
         >
           <Button
             render={<Link href="/signup" />}
             nativeButton={false}
-            className="h-12 flex-1 rounded-4xl bg-brand px-4 sm:flex-none sm:px-7 font-medium text-[15px] text-white transition-colors hover:bg-brand-hover sm:h-12 sm:w-auto"
+            className="h-11 gap-1.5 rounded-4xl bg-ink pr-4 pl-5 font-medium text-[14px] text-white transition-colors hover:bg-charcoal sm:h-12 sm:bg-brand sm:px-7 sm:text-[15px] sm:hover:bg-brand-hover"
           >
             Get started
+            <HugeiconsIcon
+              icon={ArrowRight01Icon}
+              strokeWidth={2}
+              className="size-4 sm:hidden"
+            />
           </Button>
           <Button
             render={<Link href="#how-it-works" />}
             nativeButton={false}
             variant="outline"
-            className="h-12 flex-1 justify-center rounded-4xl border-hairline bg-surface-alt px-4 sm:flex-none sm:px-7 font-medium text-[15px] text-ink transition-colors hover:bg-surface-muted sm:h-12 sm:w-auto"
+            className="h-12 justify-center rounded-4xl border-hairline bg-surface-alt px-7 font-medium text-[15px] text-ink transition-colors hover:bg-surface-muted max-sm:hidden"
           >
             See how it works
           </Button>
         </div>
-
-        <ReportPreview />
       </div>
     </section>
   );
