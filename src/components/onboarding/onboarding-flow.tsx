@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AuthSubmit } from "@/components/auth/auth-submit";
+import { FieldError, FormAlert } from "@/components/auth/form-alert";
 import {
   type InviteRow,
   InviteStep,
@@ -412,9 +413,9 @@ export function OnboardingFlow({ initialStep }: OnboardingFlowProps) {
                 }}
               />
               {slugError ? (
-                <p role="alert" className="-mt-3 text-[13px] text-destructive">
-                  {slugError}
-                </p>
+                <div className="-mt-3">
+                  <FieldError message={slugError} />
+                </div>
               ) : null}
             </div>
           ) : null}
@@ -464,11 +465,7 @@ export function OnboardingFlow({ initialStep }: OnboardingFlowProps) {
         </div>
 
         <div className="flex flex-col gap-3">
-          {formError ? (
-            <p role="alert" className="text-[13px] text-destructive">
-              {formError}
-            </p>
-          ) : null}
+          {formError ? <FormAlert message={formError} /> : null}
 
           <AuthSubmit
             label={step.continueLabel}

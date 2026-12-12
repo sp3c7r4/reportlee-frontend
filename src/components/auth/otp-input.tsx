@@ -154,7 +154,7 @@ export function OtpInput({
               "h-14 w-full rounded-xl border border-transparent bg-[#f6f7f9] dark:bg-[#2a2b30] text-center font-semibold text-[24px] text-ink",
               "transition-colors placeholder:text-ink/40",
               "focus-visible:border-ink focus-visible:ring-0 focus-visible:outline-none",
-              invalid && "border-destructive",
+              invalid && "border-[#d42a2f]",
               "disabled:opacity-60",
             )}
           />

@@ -3,6 +3,7 @@
 import { ViewIcon, ViewOffIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { type ComponentProps, type ReactNode, useId, useState } from "react";
+import { FieldError } from "@/components/auth/form-alert";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
@@ -64,7 +65,7 @@ export function AuthField({
           affixed &&
             "flex items-center rounded-xl border border-transparent bg-[#f6f7f9] transition-colors focus-within:border-ink dark:bg-[#2a2b30]",
           affixed && error
-            ? "border-destructive focus-within:border-destructive"
+            ? "border-[#d42a2f] focus-within:border-[#d42a2f]"
             : "",
         )}
       >
@@ -86,7 +87,7 @@ export function AuthField({
             // border draws a second outline, which reads as a ghost rather than as
             // the field being active.
             "focus-visible:border-ink focus-visible:ring-0",
-            "aria-invalid:border-destructive aria-invalid:ring-0",
+            "aria-invalid:border-[#d42a2f] aria-invalid:ring-0",
             reveal ? "pr-12" : "",
             affixed &&
               "flex-1 border-0 bg-transparent focus-visible:border-transparent focus-visible:ring-0",
@@ -126,11 +127,7 @@ export function AuthField({
         </p>
       ) : null}
 
-      {error ? (
-        <p id={errorId} role="alert" className="text-[13px] text-destructive">
-          {error}
-        </p>
-      ) : null}
+      {error ? <FieldError id={errorId} message={error} /> : null}
     </div>
   );
 }
