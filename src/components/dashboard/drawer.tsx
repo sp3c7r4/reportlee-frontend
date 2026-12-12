@@ -38,7 +38,7 @@ export function ShellDrawer({
         side="left"
         container={portalContainer}
         showCloseButton={false}
-        className="w-[92%] max-w-[376px] border-0 bg-transparent p-3 shadow-none"
+        className="w-[92%] max-w-[376px] border-0 data-[side=left]:border-r-0 bg-transparent p-3 shadow-none"
       >
         <SheetTitle className="sr-only">Navigation</SheetTitle>
         <ConnectedRailSidebar inDrawer onDone={() => onOpenChange(false)} />
