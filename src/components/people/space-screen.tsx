@@ -414,17 +414,18 @@ function TemplateEditor({
               }
               className="min-h-11 w-28 rounded-md border border-transparent bg-white px-3 text-[13px] text-ink outline-none focus-visible:border-ink/30 dark:bg-[#212226]"
             />
-            <button
-              type="button"
+            <Button
+              variant="destructive"
               aria-label={`Remove KPI ${index + 1}`}
               disabled={!guard.allowed}
               onClick={() =>
                 setRows((current) => current.filter((_, i) => i !== index))
               }
-              className="grid size-11 place-items-center rounded-xl bg-[#d42a2f] text-white hover:bg-[#bd2428] disabled:opacity-40"
+              className="min-h-11 gap-1.5 px-3.5 text-[13px]"
             >
               <HugeiconsIcon icon={Delete02Icon} className="size-4" />
-            </button>
+              Remove
+            </Button>
           </div>
         ))}
       </div>

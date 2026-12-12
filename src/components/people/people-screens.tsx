@@ -10,7 +10,7 @@ import {
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useShell } from "@/components/dashboard/shell-context";
 import { SegmentedControl } from "@/components/tasks/kanban/kanban";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -110,7 +110,10 @@ function RowAction({
   );
 }
 
-const PAGE_SIZE = 8;
+/* @info - Fallback until the card is measured: the page size is then worked out from the room the card has, so no
+   scrollbar appears inside it. */
+const FALLBACK_PAGE_SIZE = 8;
+const MIN_pageSize = 3;
 
 type Filter = "all" | "staff" | "head" | "admin" | "invited";
 
@@ -200,6 +203,26 @@ export function MembersScreen() {
   /* @info - The card never grows with the list: rows are paged, and the page size is fixed so the panel
      stays level with the sidebar. */
   const [page, setPage] = useState(0);
+  const area = useRef<HTMLDivElement>(null);
+  const [pageSize, setPageSize] = useState(FALLBACK_PAGE_SIZE);
+
+  useEffect(() => {
+    const node = area.current;
+    if (!node) return;
+    const fit = () => {
+      const head =
+        node.querySelector("thead")?.getBoundingClientRect().height ?? 44;
+      const row =
+        node.querySelector("tbody tr")?.getBoundingClientRect().height ?? 61;
+      setPageSize(
+        Math.max(MIN_pageSize, Math.floor((node.clientHeight - head) / row)),
+      );
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [loading]);
 
   const rows = useMemo(() => {
     const people = members.filter((member) => {
@@ -212,13 +235,13 @@ export function MembersScreen() {
   }, [filter, invitations, members]);
 
   const total = rows.people.length + rows.invites.length;
-  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const pageCount = Math.max(1, Math.ceil(total / pageSize));
   const current = Math.min(page, pageCount - 1);
-  const from = current * PAGE_SIZE;
-  const pagePeople = rows.people.slice(from, from + PAGE_SIZE);
+  const from = current * pageSize;
+  const pagePeople = rows.people.slice(from, from + pageSize);
   const pageInvites = rows.invites.slice(
     Math.max(0, from - rows.people.length),
-    Math.max(0, from + PAGE_SIZE - rows.people.length),
+    Math.max(0, from + pageSize - rows.people.length),
   );
 
   if (noAccess) {
@@ -319,7 +342,7 @@ export function MembersScreen() {
       ) : null}
 
       <div className="mt-4 flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl bg-[#f6f7f9] dark:bg-[#2a2b30]">
-        <div className="min-h-0 flex-1 overflow-y-auto">
+        <div ref={area} className="min-h-0 flex-1 overflow-y-auto">
           <Table className="sm:table-fixed">
             <TableHeader>
               <TableRow className="border-ink/[0.06] hover:bg-transparent">
@@ -538,7 +561,7 @@ export function MembersScreen() {
           <p className="font-light text-[#5b5d63] dark:text-[#a6a8ae]">
             {total === 0
               ? "No results"
-              : `${from + 1} to ${Math.min(from + PAGE_SIZE, total)} of ${total}`}
+              : `${from + 1} to ${Math.min(from + pageSize, total)} of ${total}`}
           </p>
           <div className="flex items-center gap-2">
             <button
