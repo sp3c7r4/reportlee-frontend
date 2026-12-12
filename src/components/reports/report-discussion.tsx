@@ -59,60 +59,93 @@ export function ReportDiscussion({
     setProblem(null);
   };
 
+  const initials = (name: string) =>
+    name
+      .split(" ")
+      .map((w) => w[0])
+      .join("")
+      .slice(0, 2)
+      .toUpperCase();
+  const Avatar = ({ id }: { id: string }) => (
+    <span
+      aria-hidden
+      className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#5558f0] text-[12.5px] text-white"
+    >
+      {initials(nameOf(id))}
+    </span>
+  );
+
   return (
-    <section className="rounded-xl border border-hairline bg-surface-alt">
-      <header className="border-hairline border-b px-5 py-3.5">
-        <h2 className="font-bold text-[14px] text-ink">Discussion</h2>
-        <p className="mt-0.5 text-[12.5px] text-ink/55">
+    <section className="rounded-2xl bg-[#f6f7f9] p-5 dark:bg-[#2a2b30]">
+      <header>
+        <h2 className="text-[17px]">
+          Discussion
+          {threads.length > 0 ? (
+            <span className="ml-2 font-light text-[#5b5d63] text-[14px] dark:text-[#a6a8ae]">
+              {threads.length} {threads.length === 1 ? "thread" : "threads"}
+            </span>
+          ) : null}
+        </h2>
+        <p className="mt-0.5 font-light text-[#5b5d63] text-[13.5px] dark:text-[#a6a8ae]">
           {isAuthor
             ? "A reviewer starts a thread. You reply here."
             : "You can start a thread. The author replies."}
         </p>
       </header>
 
-      <div className="flex flex-col gap-3 px-5 pt-4">
+      <div className="mt-4 flex flex-col gap-3">
         {threads.map((thread) => (
           <article
             key={thread.opener.id}
-            className="rounded-lg border border-hairline bg-surface p-3.5"
+            className="rounded-2xl bg-white p-4 dark:bg-[#212226]"
           >
-            <p className="text-[12px] text-ink/50">
-              {nameOf(thread.opener.authorMembershipId)} ·{" "}
-              {thread.opener.at.slice(0, 10)}
-            </p>
-            <p className="mt-1 whitespace-pre-line text-[13.5px] text-ink/85 leading-[1.65]">
-              {thread.opener.body}
-            </p>
+            <div className="flex items-start gap-3">
+              <Avatar id={thread.opener.authorMembershipId} />
+              <div className="min-w-0 flex-1">
+                <p className="text-[14px]">
+                  {nameOf(thread.opener.authorMembershipId)}
+                  <span className="ml-2 font-light text-[#5b5d63] text-[12.5px] dark:text-[#a6a8ae]">
+                    {thread.opener.at.slice(0, 10)}
+                  </span>
+                </p>
+                <p className="mt-1 whitespace-pre-line text-[14.5px] leading-[1.65] [overflow-wrap:anywhere]">
+                  {thread.opener.body}
+                </p>
+              </div>
+            </div>
 
             {thread.replies.map((reply) => (
               <div
                 key={reply.id}
-                className="mt-3 border-hairline border-l-2 pl-3"
+                className="mt-3 ml-6 flex items-start gap-3 rounded-xl bg-[#f6f7f9] p-3 dark:bg-[#2a2b30]"
               >
-                <p className="text-[12px] text-ink/50">
-                  {nameOf(reply.authorMembershipId)} · {reply.at.slice(0, 10)}
-                </p>
-                <p className="mt-1 whitespace-pre-line text-[13.5px] text-ink/85 leading-[1.65]">
-                  {reply.body}
-                </p>
+                <Avatar id={reply.authorMembershipId} />
+                <div className="min-w-0 flex-1">
+                  <p className="text-[14px]">
+                    {nameOf(reply.authorMembershipId)}
+                    <span className="ml-2 font-light text-[#5b5d63] text-[12.5px] dark:text-[#a6a8ae]">
+                      {reply.at.slice(0, 10)}
+                    </span>
+                  </p>
+                  <p className="mt-1 whitespace-pre-line text-[14.5px] leading-[1.65] [overflow-wrap:anywhere]">
+                    {reply.body}
+                  </p>
+                </div>
               </div>
             ))}
           </article>
         ))}
 
         {threads.length === 0 ? (
-          <p className="rounded-lg border border-hairline border-dashed px-3.5 py-5 text-center text-[13px] text-ink/55">
+          <p className="rounded-2xl bg-white px-4 py-7 text-center font-light text-[#5b5d63] text-[14px] dark:bg-[#212226] dark:text-[#a6a8ae]">
             No discussion yet.
           </p>
         ) : null}
       </div>
 
-      {guard.allowed || !isAuthor ? (
-        <div className="px-5 pt-4 pb-5">
-          <label
-            className="block font-medium text-[12.5px] text-ink/70"
-            htmlFor="comment-body"
-          >
+      {guard.allowed ? (
+        <div className="mt-4">
+          <label className="block text-[13.5px]" htmlFor="comment-body">
             {isAuthor ? "Reply" : "Start a thread"}
           </label>
           <textarea
@@ -120,28 +153,29 @@ export function ReportDiscussion({
             value={body}
             onChange={(event) => setBody(event.target.value)}
             rows={3}
-            className="mt-1 w-full rounded-lg border border-hairline bg-surface px-3 py-2 text-[13.5px] text-ink outline-none focus-visible:border-ink/40"
+            className="mt-1.5 w-full rounded-xl border border-transparent bg-white px-3.5 py-2.5 text-[14.5px] outline-none focus-visible:border-[#5558f0] dark:bg-[#212226]"
           />
           {problem ? (
-            <p role="alert" className="mt-1 text-[12.5px] text-destructive">
+            <p role="alert" className="mt-1 text-[13px] text-destructive">
               {problem}
             </p>
           ) : null}
           <Button
+            variant="blue"
             disabled={!guard.allowed || posting}
             title={guard.reason ?? undefined}
             onClick={() => void post()}
-            className="mt-2 min-h-11 rounded-md bg-ink px-3 text-[12.5px] text-surface"
+            className="mt-3 h-10 px-4 text-[13.5px]"
           >
             {posting ? "Posting" : "Post comment"}
           </Button>
           {guard.reason ? (
-            <p className="mt-1 text-[11.5px] text-ink/45">{guard.reason}</p>
+            <p className="mt-1 font-light text-[12px] opacity-60">
+              {guard.reason}
+            </p>
           ) : null}
         </div>
-      ) : (
-        <div className="pb-4" />
-      )}
+      ) : null}
     </section>
   );
 }

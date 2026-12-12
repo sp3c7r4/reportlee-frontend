@@ -5,6 +5,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useShell } from "@/components/dashboard/shell-context";
+import { SpacePanel } from "@/components/people/space-screen";
 import {
   dueLabel,
   FilterToggle,
@@ -13,7 +14,6 @@ import {
   KanbanGrid,
   KanbanHeader,
   KanbanNotice,
-  KanbanPage,
   SegmentedControl,
   TaskCard,
 } from "@/components/tasks/kanban/kanban";
@@ -303,8 +303,8 @@ export function TaskBoard() {
   const today = SAMPLE_NOW.slice(0, 10);
 
   return (
-    <div className="pt-3 pr-3 pb-3 pl-1.5">
-      <KanbanPage className="min-h-[calc(100dvh-4.25rem)]">
+    <>
+      <SpacePanel fit>
         <KanbanHeader
           subtitle={`Your follow-ups. They are kept on this device and are not shared with anyone else yet. Due dates are in ${workspace.timeZone}.`}
           controls={
@@ -324,101 +324,105 @@ export function TaskBoard() {
           }
         />
 
-        {notice ? <KanbanNotice className="mt-5">{notice}</KanbanNotice> : null}
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          {notice ? (
+            <KanbanNotice className="mt-5">{notice}</KanbanNotice>
+          ) : null}
 
-        {!loaded ? (
-          <div className="mt-7 h-24 animate-pulse rounded-2xl bg-ink/[0.05]" />
-        ) : null}
+          {!loaded ? (
+            <div className="mt-7 h-24 animate-pulse rounded-2xl bg-ink/[0.05]" />
+          ) : null}
 
-        {loaded ? (
-          <div ref={board}>
-            <KanbanGrid>
-              {columns.map((column) => (
-                <KanbanColumn
-                  key={column.status}
-                  data-column={column.status}
-                  status={column.status}
-                  label={column.label}
-                  count={column.cards.length}
-                  isOver={overColumn === column.status}
-                >
-                  {column.cards.map((task) => {
-                    const problem = assigneeProblem(task, CO_LEAGUE_ROSTER);
-                    const isDone = task.status === "done";
-                    return (
-                      <TaskCard
-                        key={task.id}
-                        data-card={task.id}
-                        onPointerDown={(event) => startDrag(event, task)}
-                        title={task.title}
-                        priority={priorityOf(task)}
-                        people={[{ name: nameOf(task.assigneeMembershipId) }]}
-                        dateLabel={
-                          isDone && task.completedAt
-                            ? `Completed ${shortDate(task.completedAt.slice(0, 10))}`
-                            : dueLabel(task.dueAt)
-                        }
-                        dueSoon={!isDone && isDueSoon(task.dueAt, today)}
-                        overdue={overdue(task, SAMPLE_NOW)}
-                        done={isDone}
-                        movable={canMove(task)}
-                        lifted={dragging === task.id}
-                        extra={
-                          <>
-                            {task.completionNote ? (
-                              <p className="mt-2 text-[11.5px] text-ink/65">
-                                {task.completionNote}
-                              </p>
-                            ) : null}
-                            {problem ? (
-                              <p className="mt-2 text-[11.5px] text-warning">
-                                {problem}
-                              </p>
-                            ) : null}
-                            <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                              <Link
-                                href={`/dashboard/reports/${task.reportId}`}
-                                className="inline-flex min-h-9 items-center justify-center rounded-md bg-brand px-2.5 font-medium text-[11.5px] text-surface hover:bg-brand-hover"
-                              >
-                                Show report
-                              </Link>
-                              <MoveMenu
-                                task={task}
-                                canMove={canMove(task)}
-                                onMove={(status) =>
-                                  status === "done"
-                                    ? setMoving({ task, status })
-                                    : apply(task, status)
-                                }
-                              />
-                            </div>
-                          </>
-                        }
-                      />
-                    );
-                  })}
+          {loaded ? (
+            <div ref={board}>
+              <KanbanGrid>
+                {columns.map((column) => (
+                  <KanbanColumn
+                    key={column.status}
+                    data-column={column.status}
+                    status={column.status}
+                    label={column.label}
+                    count={column.cards.length}
+                    isOver={overColumn === column.status}
+                  >
+                    {column.cards.map((task) => {
+                      const problem = assigneeProblem(task, CO_LEAGUE_ROSTER);
+                      const isDone = task.status === "done";
+                      return (
+                        <TaskCard
+                          key={task.id}
+                          data-card={task.id}
+                          onPointerDown={(event) => startDrag(event, task)}
+                          title={task.title}
+                          priority={priorityOf(task)}
+                          people={[{ name: nameOf(task.assigneeMembershipId) }]}
+                          dateLabel={
+                            isDone && task.completedAt
+                              ? `Completed ${shortDate(task.completedAt.slice(0, 10))}`
+                              : dueLabel(task.dueAt)
+                          }
+                          dueSoon={!isDone && isDueSoon(task.dueAt, today)}
+                          overdue={overdue(task, SAMPLE_NOW)}
+                          done={isDone}
+                          movable={canMove(task)}
+                          lifted={dragging === task.id}
+                          extra={
+                            <>
+                              {task.completionNote ? (
+                                <p className="mt-2 text-[11.5px] text-ink/65">
+                                  {task.completionNote}
+                                </p>
+                              ) : null}
+                              {problem ? (
+                                <p className="mt-2 text-[11.5px] text-warning">
+                                  {problem}
+                                </p>
+                              ) : null}
+                              <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                                <Link
+                                  href={`/dashboard/reports/${task.reportId}`}
+                                  className="inline-flex min-h-9 items-center justify-center rounded-md bg-brand px-2.5 font-medium text-[11.5px] text-surface hover:bg-brand-hover"
+                                >
+                                  Show report
+                                </Link>
+                                <MoveMenu
+                                  task={task}
+                                  canMove={canMove(task)}
+                                  onMove={(status) =>
+                                    status === "done"
+                                      ? setMoving({ task, status })
+                                      : apply(task, status)
+                                  }
+                                />
+                              </div>
+                            </>
+                          }
+                        />
+                      );
+                    })}
 
-                  {column.cards.length === 0 ? (
-                    <p className="grid min-h-[132px] place-items-center px-2 text-center text-[12px] text-ink/45">
-                      Nothing here.
-                    </p>
-                  ) : null}
+                    {column.cards.length === 0 ? (
+                      <p className="grid min-h-[132px] place-items-center px-2 text-center text-[12px] text-ink/45">
+                        Nothing here.
+                      </p>
+                    ) : null}
 
-                  {column.hidden > 0 ? (
-                    <button
-                      type="button"
-                      onClick={() => setShowOlder(true)}
-                      className="min-h-11 rounded-md text-[12px] text-ink/60 underline"
-                    >
-                      Show {column.hidden} older (Done keeps {DONE_DAYS} days)
-                    </button>
-                  ) : null}
-                </KanbanColumn>
-              ))}
-            </KanbanGrid>
-          </div>
-        ) : null}
-      </KanbanPage>
+                    {column.hidden > 0 ? (
+                      <button
+                        type="button"
+                        onClick={() => setShowOlder(true)}
+                        className="min-h-11 rounded-md text-[12px] text-ink/60 underline"
+                      >
+                        Show {column.hidden} older (Done keeps {DONE_DAYS} days)
+                      </button>
+                    ) : null}
+                  </KanbanColumn>
+                ))}
+              </KanbanGrid>
+            </div>
+          ) : null}
+        </div>
+      </SpacePanel>
 
       <Dialog
         open={moving !== null}
@@ -440,7 +444,7 @@ export function TaskBoard() {
           />
         </DialogContent>
       </Dialog>
-    </div>
+    </>
   );
 }
 

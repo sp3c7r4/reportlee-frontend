@@ -1,41 +1,20 @@
 import {
-  Alert02Icon,
-  Cancel01Icon,
-  CheckmarkCircle02Icon,
-  Clock01Icon,
-  FileEditIcon,
-  MinusSignIcon,
-  SentIcon,
-} from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
-import {
   REPORT_STATUS,
   type ReportStatus,
   type StatusEntry,
-  type StatusIcon,
   type StatusTone,
   SUBMISSION_STATUS,
   type SubmissionStatus,
 } from "@/lib/status";
 import { cn } from "@/lib/utils";
 
-/* @info - The icon is half the signal: every badge pairs a tint with a shape, so colour is never
-   the only way to tell Approved from Pending. */
-const ICON: Record<StatusIcon, typeof Clock01Icon> = {
-  clock: Clock01Icon,
-  check: CheckmarkCircle02Icon,
-  cancel: Cancel01Icon,
-  "file-edit": FileEditIcon,
-  sent: SentIcon,
-  alert: Alert02Icon,
-  minus: MinusSignIcon,
-};
-
+/* @info - Solid pill, white text, no icon: the word carries the meaning and the colour groups it.
+   Amber is the one light fill, so it takes dark text to stay readable. */
 const TONE: Record<StatusTone, string> = {
-  success: "bg-success/10 text-success",
-  warning: "bg-warning/10 text-warning",
-  danger: "bg-destructive/10 text-destructive",
-  neutral: "bg-ink/[0.06] text-ink/65",
+  success: "bg-[#1b7a5e] text-white",
+  warning: "bg-[#ffa500] text-[#111114]",
+  danger: "bg-[#f24e1e] text-white",
+  neutral: "bg-[#6b6f78] text-white dark:bg-[#4a4c53]",
 };
 
 export function StatusBadge({
@@ -51,16 +30,11 @@ export function StatusBadge({
   return (
     <span
       className={cn(
-        "inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-md px-2 font-medium text-[12px] leading-none",
+        "inline-flex h-7 items-center whitespace-nowrap rounded-lg px-3 text-[13px] leading-none",
         TONE[entry.tone],
         className,
       )}
     >
-      <HugeiconsIcon
-        icon={ICON[entry.icon]}
-        strokeWidth={2}
-        className="size-3.5 shrink-0"
-      />
       {label ?? entry.label}
     </span>
   );

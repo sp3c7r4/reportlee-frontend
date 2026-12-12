@@ -23,15 +23,15 @@ const TONE: Record<
   TimelineEntry["kind"],
   { wrap: string; icon: typeof CheckmarkCircle02Icon }
 > = {
-  submitted: { wrap: "bg-success", icon: CheckmarkCircle02Icon },
-  seen: { wrap: "bg-success", icon: CheckmarkCircle02Icon },
-  edited: { wrap: "bg-ink/70", icon: PencilEdit01Icon },
-  approved: { wrap: "bg-success", icon: CheckmarkCircle02Icon },
-  rejected: { wrap: "bg-destructive", icon: Cancel01Icon },
-  reopened: { wrap: "bg-notice", icon: RefreshIcon },
+  submitted: { wrap: "bg-[#16a34a]", icon: CheckmarkCircle02Icon },
+  seen: { wrap: "bg-[#5558f0]", icon: CheckmarkCircle02Icon },
+  edited: { wrap: "bg-[#7c4dd8]", icon: PencilEdit01Icon },
+  approved: { wrap: "bg-[#16a34a]", icon: CheckmarkCircle02Icon },
+  rejected: { wrap: "bg-[#d42a2f]", icon: Cancel01Icon },
+  reopened: { wrap: "bg-[#e08a00]", icon: RefreshIcon },
 };
 
-const PENDING = { wrap: "bg-warning", icon: Clock01Icon };
+const PENDING = { wrap: "bg-[#e08a00]", icon: Clock01Icon };
 
 export function ReportTimeline({
   entries,
@@ -43,8 +43,8 @@ export function ReportTimeline({
 }) {
   if (entries.length === 0) {
     return (
-      <p className="flex items-center gap-2 text-[12.5px] text-ink/50">
-        <span className="grid size-5 place-items-center rounded-full bg-warning text-surface">
+      <p className="flex items-center gap-2.5 text-[13.5px] opacity-70">
+        <span className="grid size-8 place-items-center rounded-xl bg-[#e08a00] text-white">
           <HugeiconsIcon
             icon={Clock01Icon}
             strokeWidth={2.4}
@@ -67,13 +67,13 @@ export function ReportTimeline({
         return (
           <li
             key={`${entry.kind}-${entry.at}`}
-            className={cn("relative flex gap-3 pb-3", last && "pb-0")}
+            className={cn("relative flex gap-3.5 pb-4", last && "pb-0")}
           >
             <div className="flex flex-col items-center">
               <span
                 className={cn(
                   // Grows out of one spot rather than appearing whole.
-                  "grid size-6 shrink-0 place-items-center rounded-full text-surface motion-reduce:animate-none",
+                  "grid size-8 shrink-0 place-items-center rounded-xl text-white motion-reduce:animate-none",
                   "animate-in fade-in-0 zoom-in-50 duration-300 ease-out",
                   badge.wrap,
                 )}
@@ -82,23 +82,23 @@ export function ReportTimeline({
                 <HugeiconsIcon
                   icon={badge.icon}
                   strokeWidth={2.4}
-                  className="size-3.5"
+                  className="size-4"
                 />
               </span>
               {last ? null : (
                 <span
                   aria-hidden="true"
-                  className="mt-1 w-px flex-1 border-notice/0 border-l border-dashed border-l-hairline"
+                  className="mt-1.5 w-px flex-1 bg-[#d5d8de] dark:bg-[#43454c]"
                 />
               )}
             </div>
             <div className={cn("min-w-0 flex-1", last ? "pb-0" : "pb-1")}>
-              <p className="text-[12.5px] text-ink">{entry.label}</p>
-              <p className="tabular-nums text-[11.5px] text-ink/50">
+              <p className="text-[14px]">{entry.label}</p>
+              <p className="font-light text-[12.5px] text-[#5b5d63] tabular-nums dark:text-[#a6a8ae]">
                 {when(entry.at)} · {entry.actor}
               </p>
               {entry.reason ? (
-                <p className="mt-1 text-[12px] text-ink/70 leading-[1.55]">
+                <p className="mt-1.5 rounded-xl bg-white px-3 py-2 text-[13px] leading-[1.55] dark:bg-[#212226]">
                   {entry.reason}
                 </p>
               ) : null}
