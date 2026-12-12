@@ -5,10 +5,10 @@ import {
   Download01Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useShell } from "@/components/dashboard/shell-context";
-import { SpacePanel } from "@/components/people/space-screen";
+import { NotificationPreferences } from "@/components/notifications/notifications-screen";
+import { kanbanFont } from "@/components/tasks/kanban/kanban";
 import { Button } from "@/components/ui/button";
 import { SAMPLE_NOW } from "@/data/reports";
 import { ROLE_LABEL } from "@/data/viewer";
@@ -36,14 +36,18 @@ function dateIn(iso: string, timeZone: string): string {
   }).format(new Date(iso));
 }
 
-type Tab = "general" | "schedule" | "ai" | "data";
+type Tab = "general" | "schedule" | "ai" | "data" | "notifications" | "audit";
 
 /** Settings is an Admin surface. A Head reaching it is told why they cannot use it. */
-export function SettingsScreen() {
+export function SettingsScreen({
+  initialTab = "general",
+}: {
+  initialTab?: Tab;
+}) {
   const { membership, workspace } = useShell();
   const isAdmin = membership.role === "admin";
   const [notice, setNotice] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>("general");
+  const [tab, setTab] = useState<Tab>(initialTab);
 
   const [schedule, setSchedule] = useState<Schedule>({
     cadence: "weekly",
@@ -120,37 +124,40 @@ export function SettingsScreen() {
 
   const GROUPS: Array<{
     label: string;
-    items: Array<{ id: Tab; label: string; hint: string }>;
+    items: Array<{ id: Tab; label: string }>;
   }> = [
     {
       label: "Workspace",
       items: [
-        { id: "general", label: "General", hint: "Name, plan and timezone" },
-        {
-          id: "schedule",
-          label: "Reporting schedule",
-          hint: "When periods open and close",
-        },
-        { id: "ai", label: "AI features", hint: "Assistant and drafting" },
+        { id: "general", label: "General" },
+        { id: "schedule", label: "Reporting schedule" },
+        { id: "ai", label: "AI features" },
       ],
     },
     {
-      label: "Data",
+      label: "Data and records",
       items: [
-        {
-          id: "data",
-          label: "Data and audit",
-          hint: "Exports and the record of changes",
-        },
+        { id: "data", label: "Exports" },
+        { id: "audit", label: "Audit log" },
       ],
     },
+    {
+      label: "Account",
+      items: [{ id: "notifications", label: "Notification preferences" }],
+    },
   ];
+
+  /* @info - Only an Admin sees Workspace settings. Everyone else gets their own account section, so the page is never empty. */
+  const groups = isAdmin ? GROUPS : GROUPS.filter((g) => g.label === "Account");
+  const active: Tab = isAdmin ? tab : "notifications";
 
   const TITLES: Record<Tab, string> = {
     general: "General",
     schedule: "Reporting schedule",
     ai: "AI features",
-    data: "Data and audit",
+    data: "Exports",
+    notifications: "Notification preferences",
+    audit: "Audit log",
   };
 
   const NOTES: Record<Tab, string> = {
@@ -159,45 +166,33 @@ export function SettingsScreen() {
       "A change takes effect from the next Reporting period, never mid-period.",
     ai: "Controls the Assistant and AI drafting together. It applies at once, with no Save step.",
     data: "Exports are not available yet. Assistant conversations will never be exported.",
+    notifications:
+      "These follow you across every Workspace. Invitations and security notices are always on.",
+    audit: `${workspace.name} · the most recent 50 changes, newest first.`,
   };
 
-  const linkItem =
-    "flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-left text-[14px] hover:bg-[#eef0f3] dark:hover:bg-[#303137]";
-
-  if (!isAdmin) {
-    return (
-      <SpacePanel>
-        <h1 className="text-[34px] leading-[1.1] tracking-[-0.02em]">
-          Settings
-        </h1>
-        <p className="mt-2 max-w-[560px] font-light text-[#5b5d63] text-[14px] dark:text-[#a6a8ae]">
-          Workspace settings belong to an Admin. Ask your Workspace Admin if
-          something needs changing.
-        </p>
-        <Link
-          href="/dashboard/settings/notifications"
-          className="mt-6 inline-flex h-10 items-center rounded-xl bg-[#f6f7f9] px-3.5 text-[13.5px] hover:bg-[#eef0f3] dark:bg-[#2a2b30] dark:hover:bg-[#303137]"
-        >
-          Notification preferences
-        </Link>
-      </SpacePanel>
-    );
-  }
-
   return (
-    <SpacePanel fit>
-      <header>
+    <div
+      className={cn(
+        kanbanFont.className,
+        "flex h-[calc(100dvh-4.25rem)] flex-col pt-3 pr-3 pb-3 pl-1.5 text-[#111114] antialiased dark:text-white",
+      )}
+    >
+      <header className="px-2 pt-2">
         <h1 className="text-[34px] leading-[1.1] tracking-[-0.02em]">
           Settings
         </h1>
         <p className="mt-2 font-light text-[#5b5d63] text-[14px] dark:text-[#a6a8ae]">
           {workspace.name} · {workspace.plan} plan · your role is{" "}
           {ROLE_LABEL[membership.role]}
+          {isAdmin
+            ? ""
+            : ". Workspace settings belong to an Admin, so only your own are shown."}
         </p>
       </header>
 
       {banner ? (
-        <div className="mt-5 rounded-2xl bg-[#fdf1d8] px-4 py-3 dark:bg-[#3d3220]">
+        <div className="mt-4 rounded-2xl bg-[#fdf1d8] px-4 py-3 dark:bg-[#3d3220]">
           <p className="text-[14px]">{banner.title}</p>
           <p className="mt-0.5 font-light text-[13px] opacity-80">
             {banner.body}
@@ -206,18 +201,18 @@ export function SettingsScreen() {
       ) : null}
 
       {notice ? (
-        <p className="mt-5 rounded-xl bg-[#f6f7f9] px-4 py-3 text-[13px] dark:bg-[#2a2b30]">
+        <p className="mt-4 rounded-xl bg-white px-4 py-3 text-[13px] dark:bg-[#212226]">
           {notice}
         </p>
       ) : null}
 
-      {/* @info - Stacked tabs on the left, the open one on the right. Only the right side scrolls, so the panel stays level with the sidebar. */}
-      <div className="mt-6 flex min-h-0 flex-1 flex-col gap-4 lg:flex-row lg:gap-6">
+      {/* @info - Two cards side by side, no outer container. Only the right card scrolls, so the page stays level with the sidebar. */}
+      <div className="mt-5 flex min-h-0 flex-1 flex-col gap-3 lg:flex-row">
         <nav
           aria-label="Settings sections"
-          className="flex shrink-0 flex-row gap-1 overflow-x-auto rounded-2xl bg-[#f6f7f9] p-2 lg:w-[270px] lg:flex-col lg:gap-0 lg:overflow-y-auto dark:bg-[#2a2b30]"
+          className="flex shrink-0 flex-row gap-1 overflow-x-auto rounded-3xl bg-white p-3 lg:w-[270px] lg:flex-col lg:gap-0 lg:overflow-y-auto dark:bg-[#212226]"
         >
-          {GROUPS.map((group) => (
+          {groups.map((group) => (
             <div key={group.label} className="flex flex-row gap-1 lg:flex-col">
               <p className="hidden px-3.5 pt-3 pb-1 font-light text-[#6f7177] text-[12px] lg:block dark:text-[#8f9198]">
                 {group.label}
@@ -226,13 +221,13 @@ export function SettingsScreen() {
                 <button
                   key={item.id}
                   type="button"
-                  aria-pressed={tab === item.id}
+                  aria-pressed={active === item.id}
                   onClick={() => setTab(item.id)}
                   className={cn(
                     "rounded-xl px-3.5 py-2.5 text-left text-[14px] whitespace-nowrap",
-                    tab === item.id
+                    active === item.id
                       ? "bg-[#111114] text-white dark:bg-white dark:text-[#111114]"
-                      : "hover:bg-[#eef0f3] dark:hover:bg-[#303137]",
+                      : "hover:bg-[#f1f2f5] dark:hover:bg-[#2a2b30]",
                   )}
                 >
                   {item.label}
@@ -240,41 +235,23 @@ export function SettingsScreen() {
               ))}
             </div>
           ))}
-          <div className="flex flex-row gap-1 lg:flex-col">
-            <p className="hidden px-3.5 pt-3 pb-1 font-light text-[#6f7177] text-[12px] lg:block dark:text-[#8f9198]">
-              Account and records
-            </p>
-            <Link
-              href="/dashboard/settings/notifications"
-              className={cn(linkItem, "whitespace-nowrap")}
-            >
-              Notification preferences
-              <span aria-hidden className="text-ink/40">
-                &rsaquo;
-              </span>
-            </Link>
-            <Link
-              href="/dashboard/settings/audit"
-              className={cn(linkItem, "whitespace-nowrap")}
-            >
-              Audit log
-              <span aria-hidden className="text-ink/40">
-                &rsaquo;
-              </span>
-            </Link>
-          </div>
         </nav>
 
         <section
-          aria-label={TITLES[tab]}
-          className="min-h-0 min-w-0 flex-1 overflow-y-auto rounded-2xl bg-[#f6f7f9] p-6 dark:bg-[#2a2b30]"
+          aria-label={TITLES[active]}
+          className="min-h-0 min-w-0 flex-1 overflow-y-auto rounded-3xl bg-white p-7 dark:bg-[#212226]"
         >
-          <h2 className="text-[20px] tracking-[-0.01em]">{TITLES[tab]}</h2>
-          <p className="mt-1 mb-5 max-w-[640px] font-light text-[#5b5d63] text-[14px] dark:text-[#a6a8ae]">
-            {NOTES[tab]}
+          <h2 className="text-[22px] tracking-[-0.01em]">{TITLES[active]}</h2>
+          <p className="mt-1 mb-6 max-w-[640px] font-light text-[#5b5d63] text-[14px] dark:text-[#a6a8ae]">
+            {NOTES[active]}
           </p>
 
-          {tab === "general" ? (
+          {active === "notifications" ? (
+            <NotificationPreferences embedded />
+          ) : null}
+          {active === "audit" ? <AuditList /> : null}
+
+          {active === "general" ? (
             <dl className="grid max-w-[640px] gap-3 sm:grid-cols-2">
               {[
                 ["Workspace name", workspace.name],
@@ -284,7 +261,7 @@ export function SettingsScreen() {
               ].map(([label, value]) => (
                 <div
                   key={label}
-                  className="rounded-2xl bg-white px-4 py-3.5 dark:bg-[#212226]"
+                  className="rounded-2xl bg-[#f6f7f9] px-4 py-3.5 dark:bg-[#2a2b30]"
                 >
                   <dt className="font-light text-[#5b5d63] text-[13px] dark:text-[#a6a8ae]">
                     {label}
@@ -295,7 +272,7 @@ export function SettingsScreen() {
             </dl>
           ) : null}
 
-          {tab === "schedule" ? (
+          {active === "schedule" ? (
             <div className="max-w-[720px]">
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="block text-[13px] text-ink/60">
@@ -308,7 +285,7 @@ export function SettingsScreen() {
                         cadence: event.target.value as Cadence,
                       }))
                     }
-                    className="mt-1.5 min-h-11 w-full rounded-xl border border-transparent bg-white px-3.5 text-[14px] text-ink outline-none focus-visible:border-ink/30 dark:bg-[#212226]"
+                    className="mt-1.5 min-h-11 w-full rounded-xl border border-transparent bg-[#f6f7f9] px-3.5 text-[14px] text-ink outline-none focus-visible:border-ink/30 dark:bg-[#2a2b30]"
                   >
                     {(Object.keys(CADENCE_LABEL) as Cadence[]).map(
                       (cadence) => (
@@ -330,7 +307,7 @@ export function SettingsScreen() {
                         timeZone: event.target.value,
                       }))
                     }
-                    className="mt-1.5 min-h-11 w-full rounded-xl border border-transparent bg-white px-3.5 text-[14px] text-ink outline-none focus-visible:border-ink/30 dark:bg-[#212226]"
+                    className="mt-1.5 min-h-11 w-full rounded-xl border border-transparent bg-[#f6f7f9] px-3.5 text-[14px] text-ink outline-none focus-visible:border-ink/30 dark:bg-[#2a2b30]"
                   />
                 </label>
 
@@ -346,7 +323,7 @@ export function SettingsScreen() {
                           weekday: event.target.value,
                         }))
                       }
-                      className="mt-1.5 min-h-11 w-full rounded-xl border border-transparent bg-white px-3.5 text-[14px] text-ink outline-none focus-visible:border-ink/30 dark:bg-[#212226]"
+                      className="mt-1.5 min-h-11 w-full rounded-xl border border-transparent bg-[#f6f7f9] px-3.5 text-[14px] text-ink outline-none focus-visible:border-ink/30 dark:bg-[#2a2b30]"
                     />
                   </label>
                 )}
@@ -374,7 +351,7 @@ export function SettingsScreen() {
                               },
                         );
                       }}
-                      className="mt-1.5 min-h-11 w-full rounded-xl border border-transparent bg-white px-3.5 text-[14px] text-ink outline-none focus-visible:border-ink/30 dark:bg-[#212226]"
+                      className="mt-1.5 min-h-11 w-full rounded-xl border border-transparent bg-[#f6f7f9] px-3.5 text-[14px] text-ink outline-none focus-visible:border-ink/30 dark:bg-[#2a2b30]"
                     />
                   </label>
                 )}
@@ -390,7 +367,7 @@ export function SettingsScreen() {
                         time: event.target.value,
                       }))
                     }
-                    className="mt-1.5 min-h-11 w-full rounded-xl border border-transparent bg-white px-3.5 text-[14px] text-ink outline-none focus-visible:border-ink/30 dark:bg-[#212226]"
+                    className="mt-1.5 min-h-11 w-full rounded-xl border border-transparent bg-[#f6f7f9] px-3.5 text-[14px] text-ink outline-none focus-visible:border-ink/30 dark:bg-[#2a2b30]"
                   />
                 </label>
               </div>
@@ -457,7 +434,7 @@ export function SettingsScreen() {
             </div>
           ) : null}
 
-          {tab === "ai" ? (
+          {active === "ai" ? (
             <div className="max-w-[720px]">
               {ai.allowed ? null : (
                 <p className="mb-3 text-[13px] text-ink/55">{ai.reason}</p>
@@ -503,7 +480,7 @@ export function SettingsScreen() {
               </div>
 
               {confirmAi ? (
-                <div className="mt-4 rounded-2xl bg-white px-4 py-3.5 dark:bg-[#212226]">
+                <div className="mt-4 rounded-2xl bg-[#f6f7f9] px-4 py-3.5 dark:bg-[#2a2b30]">
                   <p className="text-[13.5px]">
                     Turning AI on sends Report text to the AI provider for
                     anyone in this Workspace. Continue?
@@ -534,7 +511,7 @@ export function SettingsScreen() {
             </div>
           ) : null}
 
-          {tab === "data" ? (
+          {active === "data" ? (
             <div className="max-w-[720px]">
               <div className="flex flex-wrap gap-2">
                 {(["reportsExport", "auditExport"] as const).map((feature) => (
@@ -543,7 +520,7 @@ export function SettingsScreen() {
                     type="button"
                     disabled
                     title="Not available yet"
-                    className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-3.5 text-[13px] text-ink/70 disabled:opacity-50 dark:bg-[#212226]"
+                    className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#f6f7f9] px-3.5 text-[13px] text-ink/70 disabled:opacity-50 dark:bg-[#2a2b30]"
                   >
                     <HugeiconsIcon icon={Download01Icon} className="size-3.5" />
                     {feature === "auditExport"
@@ -555,29 +532,44 @@ export function SettingsScreen() {
               </div>
               <p className="mt-4 text-[13px] text-ink/55">
                 The record of changes is in the{" "}
-                <Link href="/dashboard/settings/audit" className="underline">
+                <button
+                  type="button"
+                  onClick={() => setTab("audit")}
+                  className="underline"
+                >
                   audit log
-                </Link>
+                </button>
                 .
               </p>
             </div>
           ) : null}
         </section>
       </div>
-    </SpacePanel>
+    </div>
   );
 }
 
-/** The audit log: the server record, newest first. This screen has no edit and no delete. */
-export function AuditScreen() {
-  const { membership, workspace } = useShell();
+const PAGE = 8;
+
+/** @info - Words for the action codes the server writes, so a card reads as a sentence and the code stays as a quiet tag. */
+const ACTION_TONE: Array<[RegExp, string]> = [
+  [/delete|remove|revoke|deactivat|archiv/i, "bg-[#d42a2f]"],
+  [/approv|accept|join|creat|invit/i, "bg-[#16a34a]"],
+  [/report|task|comment/i, "bg-[#5558f0]"],
+  [/ai|schedule|setting|role/i, "bg-[#e08a00]"],
+];
+const toneOf = (action: string) =>
+  ACTION_TONE.find(([re]) => re.test(action))?.[1] ?? "bg-[#7c4dd8]";
+
+/** The audit log: the server record, newest first, as cards with pages. No edit, no delete. */
+function AuditList() {
+  const { workspace } = useShell();
   const [rows, setRows] = useState<AuditRow[] | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
-  const isAdmin = membership.role === "admin";
+  const [page, setPage] = useState(1);
 
   useEffect(() => {
-    if (!isAdmin) return;
     let alive = true;
     void retry;
     setFailure(null);
@@ -593,72 +585,121 @@ export function AuditScreen() {
     return () => {
       alive = false;
     };
-  }, [isAdmin, retry, workspace.id]);
+  }, [retry, workspace.id]);
+
+  const pages = Math.max(1, Math.ceil((rows?.length ?? 0) / PAGE));
+  const current = Math.min(page, pages);
+  const shown = (rows ?? []).slice((current - 1) * PAGE, current * PAGE);
+  const when = (iso: string) =>
+    new Intl.DateTimeFormat("en-GB", {
+      day: "numeric",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: workspace.timeZone,
+    }).format(new Date(iso));
+
+  if (failure)
+    return (
+      <p
+        role="alert"
+        className="rounded-2xl bg-[#f6f7f9] px-4 py-8 text-center text-[13px] text-destructive dark:bg-[#2a2b30]"
+      >
+        {failure}{" "}
+        <button
+          type="button"
+          onClick={() => setRetry((n) => n + 1)}
+          className="underline"
+        >
+          Try again
+        </button>
+      </p>
+    );
+  if (rows === null)
+    return (
+      <div className="grid gap-3 sm:grid-cols-2">
+        {[0, 1, 2, 3].map((n) => (
+          <div
+            key={n}
+            className="h-28 animate-pulse rounded-2xl bg-[#f6f7f9] dark:bg-[#2a2b30]"
+          />
+        ))}
+      </div>
+    );
+  if (rows.length === 0)
+    return (
+      <p className="rounded-2xl bg-[#f6f7f9] px-4 py-10 text-center font-light text-[#5b5d63] text-[14px] dark:bg-[#2a2b30] dark:text-[#a6a8ae]">
+        Nothing recorded yet. Submitting, inviting and changing members write
+        here.
+      </p>
+    );
 
   return (
-    <div className="w-full px-4 py-6 sm:px-6">
-      <header>
-        <h1 className="font-bold text-[24px] text-ink tracking-[-0.03em]">
-          Audit log
-        </h1>
-        <p className="mt-1 text-[13px] text-ink/60">
-          {isAdmin
-            ? `${workspace.name} · the most recent 50 changes, newest first.`
-            : "The audit log belongs to a Workspace Admin."}
-        </p>
-      </header>
-
-      {isAdmin ? (
-        <div className="mt-4 overflow-hidden rounded-lg border border-hairline">
-          <div className="hidden bg-surface-muted px-3.5 py-2 font-medium text-[11.5px] text-ink/55 uppercase tracking-wide sm:grid sm:grid-cols-[180px_minmax(0,1fr)_200px] sm:gap-3">
-            <span>When</span>
-            <span>What</span>
-            <span>Who</span>
-          </div>
-          {failure ? (
-            <p
-              role="alert"
-              className="px-3.5 py-8 text-center text-[13px] text-destructive"
-            >
-              {failure}{" "}
-              <button
-                type="button"
-                onClick={() => setRetry((n) => n + 1)}
-                className="underline"
+    <>
+      <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2">
+        {shown.map((row) => (
+          <li
+            key={row.id}
+            className="flex min-h-28 flex-col justify-between gap-3 rounded-2xl bg-[#f6f7f9] p-4 dark:bg-[#2a2b30]"
+          >
+            <div className="flex items-start gap-3">
+              <span
+                aria-hidden
+                className={cn(
+                  "mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl text-white",
+                  toneOf(row.action),
+                )}
               >
-                Try again
-              </button>
-            </p>
-          ) : rows === null ? (
-            <div className="h-24 animate-pulse bg-surface-muted" />
-          ) : rows.length === 0 ? (
-            <p className="px-3.5 py-8 text-center text-[13px] text-ink/60">
-              Nothing recorded yet. Submitting, inviting and changing members
-              write here.
-            </p>
-          ) : (
-            rows.map((row) => (
-              <div
-                key={row.id}
-                className="border-hairline border-t px-3.5 py-2.5 text-[12.5px] sm:grid sm:grid-cols-[180px_minmax(0,1fr)_200px] sm:gap-3"
-              >
-                <span className="text-ink/55 tabular-nums">
-                  {new Intl.DateTimeFormat("en-GB", {
-                    dateStyle: "short",
-                    timeStyle: "short",
-                    timeZone: workspace.timeZone,
-                  }).format(new Date(row.createdAt))}
-                </span>
-                <span className="text-ink">
-                  {row.summary}{" "}
-                  <span className="text-ink/45">({row.action})</span>
-                </span>
-                <span className="text-ink/50">{row.actorName ?? "System"}</span>
-              </div>
-            ))
-          )}
+                <HugeiconsIcon
+                  icon={CheckmarkCircle02Icon}
+                  className="size-5"
+                />
+              </span>
+              <p className="min-w-0 text-[14px] leading-[1.45] [overflow-wrap:anywhere]">
+                {row.summary}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[12.5px] text-[#5b5d63] dark:text-[#a6a8ae]">
+              <span>
+                {row.actorName ?? "System"} · {when(row.createdAt)}
+              </span>
+              <span className="rounded-full bg-white px-2.5 py-0.5 text-[11.5px] dark:bg-[#212226]">
+                {row.action}
+              </span>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <nav
+        aria-label="Audit log pages"
+        className="mt-5 flex flex-wrap items-center justify-between gap-3 text-[13px]"
+      >
+        <span className="font-light text-[#5b5d63] dark:text-[#a6a8ae]">
+          {(current - 1) * PAGE + 1} to {(current - 1) * PAGE + shown.length} of{" "}
+          {rows.length}
+        </span>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            disabled={current === 1}
+            onClick={() => setPage(current - 1)}
+            className="h-9 rounded-xl bg-[#f6f7f9] px-3.5 hover:bg-[#eef0f3] disabled:opacity-40 dark:bg-[#2a2b30] dark:hover:bg-[#303137]"
+          >
+            Previous
+          </button>
+          <span className="tabular-nums">
+            Page {current} of {pages}
+          </span>
+          <button
+            type="button"
+            disabled={current === pages}
+            onClick={() => setPage(current + 1)}
+            className="h-9 rounded-xl bg-[#f6f7f9] px-3.5 hover:bg-[#eef0f3] disabled:opacity-40 dark:bg-[#2a2b30] dark:hover:bg-[#303137]"
+          >
+            Next
+          </button>
         </div>
-      ) : null}
-    </div>
+      </nav>
+    </>
   );
 }

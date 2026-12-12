@@ -21,7 +21,11 @@ import { cn } from "@/lib/utils";
    routes' static shell. See Next 16 "Authentication with Cache Components". */
 export const instant = false;
 
-export default async function AuthLayout({ children }: { children: ReactNode }) {
+export default async function AuthLayout({
+  children,
+}: {
+  children: ReactNode;
+}) {
   // The theme is read on the server, so signing out of a dark app lands on a dark
   // sign-in page rather than flashing a light one.
   const theme = parseTheme((await cookies()).get(THEME_COOKIE)?.value);
@@ -30,7 +34,7 @@ export default async function AuthLayout({ children }: { children: ReactNode }) 
     <div
       className={cn(
         "flex min-h-svh flex-col bg-surface lg:grid lg:grid-cols-[41fr_59fr]",
-        theme === "dark" && "dark"
+        theme === "dark" && "dark",
       )}
     >
       <aside className="hidden p-3 lg:block">
@@ -41,6 +45,7 @@ export default async function AuthLayout({ children }: { children: ReactNode }) 
             aria-hidden="true"
             fill
             priority
+            quality={90}
             sizes="(min-width: 1024px) 41vw, 1px"
             className="object-cover object-center"
           />

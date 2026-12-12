@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { NotificationPreferences } from "@/components/notifications/notification-preferences";
+import { SettingsScreen } from "@/components/settings/settings-screen";
 
 export const metadata: Metadata = {
   title: "Notification preferences | Reportlee",
@@ -8,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function NotificationPreferencesPage() {
-  return <NotificationPreferences />;
+  return <SettingsScreen initialTab="notifications" />;
 }

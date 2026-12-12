@@ -271,7 +271,11 @@ const isSwitch = (
 ): category is NotificationSwitch => category in DEFAULT_SWITCHES;
 
 /** Preferences: the two fixed categories have no switch, because they cannot be off. */
-export function NotificationPreferences() {
+export function NotificationPreferences({
+  embedded = false,
+}: {
+  embedded?: boolean;
+}) {
   const { user } = useShell();
   const [enabled, setEnabled] =
     useState<Record<string, boolean>>(DEFAULT_SWITCHES);
@@ -314,24 +318,8 @@ export function NotificationPreferences() {
     setEnabled({ ...DEFAULT_SWITCHES, ...result.data });
   };
 
-  return (
-    <SpacePanel>
-      <header>
-        <Link
-          href="/dashboard/settings"
-          className="font-light text-[#5b5d63] text-[13px] hover:underline dark:text-[#a6a8ae]"
-        >
-          Settings
-        </Link>
-        <h1 className="mt-1 text-[34px] leading-[1.1] tracking-[-0.02em]">
-          Notification preferences
-        </h1>
-        <p className="mt-2 max-w-[640px] font-light text-[#5b5d63] text-[14px] dark:text-[#a6a8ae]">
-          These follow {user.name.split(" ")[0]} across every Workspace.
-          Invitations and security notices are always on.
-        </p>
-      </header>
-
+  const body = (
+    <>
       {state.kind === "failed" ? (
         <p
           role="alert"
@@ -356,7 +344,7 @@ export function NotificationPreferences() {
         </p>
       ) : null}
 
-      <ul className="mt-7 flex max-w-[720px] list-none flex-col gap-2 p-0">
+      <ul className="mt-2 flex max-w-[720px] list-none flex-col gap-2 p-0">
         {(Object.keys(CATEGORY_LABEL) as NotificationCategory[]).map(
           (category) => {
             const fixed = FIXED_CATEGORIES.includes(category);
@@ -400,6 +388,22 @@ export function NotificationPreferences() {
           },
         )}
       </ul>
+    </>
+  );
+
+  if (embedded) return body;
+  return (
+    <SpacePanel>
+      <header>
+        <h1 className="text-[34px] leading-[1.1] tracking-[-0.02em]">
+          Notification preferences
+        </h1>
+        <p className="mt-2 max-w-[640px] font-light text-[#5b5d63] text-[14px] dark:text-[#a6a8ae]">
+          These follow {user.name.split(" ")[0]} across every Workspace.
+          Invitations and security notices are always on.
+        </p>
+      </header>
+      {body}
     </SpacePanel>
   );
 }

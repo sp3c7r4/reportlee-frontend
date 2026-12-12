@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { AuditScreen } from "@/components/settings/settings-screen";
+import { SettingsScreen } from "@/components/settings/settings-screen";
 
 export const metadata: Metadata = {
   title: "Audit log | Reportlee",
@@ -7,5 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function AuditPage() {
-  return <AuditScreen />;
+  return <SettingsScreen initialTab="audit" />;
 }

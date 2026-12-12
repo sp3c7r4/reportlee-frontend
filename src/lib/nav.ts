@@ -201,6 +201,7 @@ export function navFor(role: Role): Nav {
 const PAGE_LABELS: Record<string, string> = {
   "/dashboard/reports/new": "Submit report",
   "/dashboard/notifications": "Notifications",
+  "/dashboard/settings/audit": "Audit log",
   "/dashboard/settings/notifications": "Notification preferences",
 };
 
