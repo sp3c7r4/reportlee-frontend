@@ -7,6 +7,7 @@ import { Wordmark } from "@/components/brand/wordmark";
 import { ROLE_LABEL } from "@/data/viewer";
 import { notificationsApi } from "@/lib/notifications";
 import { CreateWorkspaceDialog } from "../create-workspace-dialog";
+import { SidebarFooter } from "../sidebar-footer";
 import { useShell } from "../shell-context";
 import type { BadgeKey } from "./rail-nav";
 import { type NextDue, RailSidebar, type RailWorkspace } from "./rail-sidebar";
@@ -38,6 +39,7 @@ export function ConnectedRailSidebar({
     workspace,
     openSearch,
     collapsed,
+    toggleCollapsed,
   } = useShell();
   const pathname = usePathname() ?? "/dashboard";
   const router = useRouter();
@@ -98,6 +100,9 @@ export function ConnectedRailSidebar({
         searchHint={`${modifier} K`}
         nextDue={membership.role === "admin" ? null : nextDue}
         collapsed={collapsed}
+        onToggleCollapsed={toggleCollapsed}
+        /* The app's own account menu: it owns the theme switch and Sign out, which the rail has no other home for. */
+        account={<SidebarFooter collapsed />}
         brand={
           <span className="inline-flex items-center gap-[3px]">
             <Monogram className="size-6" />

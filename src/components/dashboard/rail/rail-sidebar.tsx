@@ -81,6 +81,10 @@ export type RailSidebarProps = {
   brand?: ReactNode;
   /** Collapsed shows the rail alone, so every workspace stays one click away. */
   collapsed?: boolean;
+  /** The yellow window dot becomes the collapse button when this is given. */
+  onToggleCollapsed?: () => void;
+  /** Replaces the avatar button, e.g. with the app's account menu (theme switch, sign out). */
+  account?: ReactNode;
   className?: string;
 };
 
@@ -109,14 +113,37 @@ function WorkspaceRail({
   onAddWorkspace,
   user,
   onOpenAccount,
+  collapsed,
+  onToggleCollapsed,
+  account,
 }: RailSidebarProps) {
   return (
     <div className="flex w-[72px] shrink-0 flex-col items-center bg-[#eef0f4] pt-[27px] pb-5 dark:bg-[#18191c]">
       {/* Window controls, as in the desktop app frame. Decorative. */}
-      <div className="flex gap-[5px]" aria-hidden="true">
-        <span className="size-[9px] rounded-full bg-[#ff5f57]" />
-        <span className="size-[9px] rounded-full bg-[#febc2e]" />
-        <span className="size-[9px] rounded-full bg-[#28c840]" />
+      <div className="flex items-center gap-[5px]">
+        <span
+          aria-hidden="true"
+          className="size-[9px] rounded-full bg-[#ff5f57]"
+        />
+        {onToggleCollapsed ? (
+          /* @info - The old sidebar owned the only collapse button, so without this nothing could collapse the rail. */
+          <button
+            type="button"
+            onClick={onToggleCollapsed}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-expanded={!collapsed}
+            className="relative size-[9px] rounded-full bg-[#febc2e] before:absolute before:-inset-2 before:content-['']"
+          />
+        ) : (
+          <span
+            aria-hidden="true"
+            className="size-[9px] rounded-full bg-[#febc2e]"
+          />
+        )}
+        <span
+          aria-hidden="true"
+          className="size-[9px] rounded-full bg-[#28c840]"
+        />
       </div>
 
       <nav
@@ -156,15 +183,19 @@ function WorkspaceRail({
         </button>
       </nav>
 
-      <button
-        type="button"
-        onClick={onOpenAccount}
-        aria-label={`Account: ${user.name}`}
-        title={user.name}
-        className="mt-auto"
-      >
-        <Avatar name={user.name} url={user.avatarUrl} size={36} />
-      </button>
+      {account ? (
+        <div className="mt-auto">{account}</div>
+      ) : (
+        <button
+          type="button"
+          onClick={onOpenAccount}
+          aria-label={`Account: ${user.name}`}
+          title={user.name}
+          className="mt-auto"
+        >
+          <Avatar name={user.name} url={user.avatarUrl} size={36} />
+        </button>
+      )}
     </div>
   );
 }
