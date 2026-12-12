@@ -39,7 +39,7 @@ function KeywordUnderline() {
     <svg
       aria-hidden="true"
       viewBox="0 0 200 16"
-      className="absolute top-full left-[-3%] w-[106%] overflow-visible text-brand max-sm:hidden"
+      className="absolute top-full left-[-3%] w-[106%] overflow-visible text-brand"
     >
       <path
         data-hero-swoosh
@@ -197,16 +197,15 @@ export function Hero() {
         <h1 className="font-bold text-[40px] text-ink leading-[1.06] tracking-[-0.035em] sm:text-balance sm:text-[54px] sm:leading-[1.04] lg:text-[72px]">
           <span className="-mb-[0.22em] block overflow-hidden pb-[0.22em]">
             <span data-hero-line className="block">
-              Reporting on Your Schedule<span className="sm:hidden">.</span>
+              Reporting on <br className="sm:hidden" />
+              Your Schedule
             </span>
           </span>
           <span className="-mb-[0.26em] block overflow-hidden pb-[0.26em]">
-            <span
-              data-hero-line
-              className="block text-brand sm:whitespace-nowrap sm:text-ink"
-            >
+            <span data-hero-line className="block sm:whitespace-nowrap">
               <InlineMark icon={SparklesIcon} className="max-sm:hidden" />
-              Accountability at{" "}
+              Accountability <br className="sm:hidden" />
+              at{" "}
               <span className="relative inline-block">
                 Scale
                 <KeywordUnderline />
