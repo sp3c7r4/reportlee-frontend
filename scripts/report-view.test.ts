@@ -9,15 +9,16 @@ import {
   SAMPLE_REPORTS,
 } from "../src/data/reports.ts";
 import {
+  actorLabel,
   canDelete,
   canEdit,
   lastDecision,
   lockAt,
   primaryAction,
+  seenOnOpen,
   timeLeft,
   timelineFor,
   visibleReports,
-  seenOnOpen,
 } from "../src/lib/report-view.ts";
 
 /* @info - The state table is the screen. Every expectation below is written from the
@@ -308,4 +309,33 @@ test("a reopened Report starts a fresh window without losing first seen", () => 
   const write = seenOnOpen(report, reviewer, "2026-10-26T16:00:00.000Z");
   assert.equal(write?.firstSeenAt, "2026-10-20T09:00:00.000Z");
   assert.equal(write?.windowStartedAt, "2026-10-26T16:00:00.000Z");
+});
+
+/* @info - Bug: a Head saw Sam's own submission labelled "Reviewer". */
+test("actorLabel names the person behind an event", () => {
+  const submitted = { kind: "submitted" as const, actorMembershipId: "7" };
+  // The Head reads Sam's Report: Sam's name, not "Reviewer".
+  assert.equal(
+    actorLabel({ ...submitted, actorName: "Sam Qa" }, "6"),
+    "Sam Qa",
+  );
+  // The viewer did it.
+  assert.equal(actorLabel({ ...submitted, actorName: "Sam Qa" }, "7"), "You");
+  // No name from an older server: an author's action is never a "Reviewer".
+  assert.equal(actorLabel(submitted, "6"), "The author");
+  assert.equal(
+    actorLabel({ kind: "edited", actorMembershipId: "7" }, "6"),
+    "The author",
+  );
+  assert.equal(
+    actorLabel({ kind: "rejected", actorMembershipId: "5" }, "6"),
+    "Reviewer",
+  );
+  assert.equal(
+    actorLabel(
+      { kind: "rejected", actorMembershipId: "5", actorName: "Hana Qa" },
+      "6",
+    ),
+    "Hana Qa",
+  );
 });

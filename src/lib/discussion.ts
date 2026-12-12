@@ -38,7 +38,11 @@ export function canComment(input: {
   }
 
   const isAuthor = report.authorMembershipId === viewer.membershipId;
-  const isReviewer = viewer.role === "admin" || viewer.role === "head";
+  /* @info - The server knows who reviews THIS Report (the Head of its Space, or an Admin when it has none).
+   * A role alone said "yes" to an Admin under a Head and to a Head of another Space, who were then refused. */
+  const isReviewer = report.viewerRelation
+    ? report.viewerRelation === "reviewer"
+    : viewer.role === "admin" || viewer.role === "head";
 
   if (isAuthor) {
     if (input.starting) {

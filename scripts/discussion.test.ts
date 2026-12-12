@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CO_LEAGUE_ROSTER } from "../src/data/members.ts";
-import { SAMPLE_NOW, SAMPLE_REPORTS } from "../src/data/reports.ts";
+import {
+  type Report,
+  SAMPLE_NOW,
+  SAMPLE_REPORTS,
+} from "../src/data/reports.ts";
 import { SAMPLE_TASKS } from "../src/data/tasks.ts";
 import {
   authorOf,
@@ -161,4 +165,29 @@ test("the author of a Report is named from the roster", () => {
 test("tasks for a Report are the follow-ups raised on it", () => {
   const tasks = SAMPLE_TASKS.filter((task) => task.reportId === "rpt_rejected");
   assert.ok(tasks.length > 0);
+});
+
+test("a viewer the server says is not a reviewer cannot comment, whatever the role", () => {
+  const base = SAMPLE_REPORTS[0] as Report;
+  const viewer = {
+    membershipId: "mem_other",
+    role: "admin" as const,
+    space: null,
+  };
+  assert.equal(
+    canComment({
+      report: { ...base, viewerRelation: "none" },
+      viewer,
+      readOnly: false,
+    }).allowed,
+    false,
+  );
+  assert.equal(
+    canComment({
+      report: { ...base, viewerRelation: "reviewer" },
+      viewer,
+      readOnly: false,
+    }).allowed,
+    true,
+  );
 });

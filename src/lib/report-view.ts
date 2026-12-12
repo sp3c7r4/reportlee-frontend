@@ -105,7 +105,8 @@ export function primaryAction(
     return {
       kind: "none",
       label: null,
-      reason: "You decide on this Report from the Review queue. Reading it here changes nothing.",
+      reason:
+        "You decide on this Report from the Review queue. Reading it here changes nothing.",
     };
   }
   if (context.workspaceReadOnly) {
@@ -147,6 +148,23 @@ export function primaryAction(
   };
 }
 
+/**
+ * Who did it, in words. The viewer is "You", otherwise the server's name. With no name, an author's
+ * action is never called "Reviewer": that was the bug where a Head saw Sam's own submission as a reviewer's.
+ */
+export function actorLabel(
+  event: Pick<Report["events"][number], "kind" | "actorMembershipId"> & {
+    actorName?: string | null;
+  },
+  viewerMembershipId: string,
+): string {
+  if (event.actorMembershipId === viewerMembershipId) return "You";
+  if (event.actorName) return event.actorName;
+  return event.kind === "submitted" || event.kind === "edited"
+    ? "The author"
+    : "Reviewer";
+}
+
 export type TimelineEntry = {
   kind: ReportEventKind;
   label: string;
@@ -167,8 +185,7 @@ export function timelineFor(
         kind: event.kind,
         label: LABEL[event.kind],
         at: event.at,
-        actor:
-          event.actorMembershipId === viewer.membershipId ? "You" : "Reviewer",
+        actor: actorLabel(event, viewer.membershipId),
         ...(reason ? { reason } : {}),
       };
     });

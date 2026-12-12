@@ -3,7 +3,8 @@ import { OnboardingFlow } from "@/components/onboarding/onboarding-flow";
 
 export const metadata: Metadata = {
   title: "Set up your workspace | Reportlee",
-  description: "Name your workspace, add your first Space, and invite your team.",
+  description:
+    "Name your workspace, add your first Space, and invite your team.",
 };
 
 /* @info - Block static optimization because the root layout wraps children in
@@ -15,7 +16,9 @@ type OnboardingPageProps = {
   searchParams: Promise<{ step?: string | string[] }>;
 };
 
-export default async function OnboardingPage({ searchParams }: OnboardingPageProps) {
+export default async function OnboardingPage({
+  searchParams,
+}: OnboardingPageProps) {
   const params = await searchParams;
   const step = typeof params.step === "string" ? params.step : undefined;
 

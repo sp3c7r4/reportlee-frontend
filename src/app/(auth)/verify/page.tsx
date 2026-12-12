@@ -11,7 +11,10 @@ export const metadata: Metadata = {
 /** Typed here rather than through the generated route helper, so the file checks
  *  in a fresh clone without a dev server having produced the route types. */
 type VerifyPageProps = {
-  searchParams: Promise<{ flow?: string | string[]; email?: string | string[] }>;
+  searchParams: Promise<{
+    flow?: string | string[];
+    email?: string | string[];
+  }>;
 };
 
 /**

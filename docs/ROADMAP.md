@@ -69,6 +69,18 @@ search that never reveals what a person cannot open, and role-scoped analytics.
 Nothing. Every UI task from UI-1 to UI-17 and the ai-drafting change is built; `openspec validate --all
 --strict` passes 11 of 11. The frontend is feature-complete on sample data and the backend is the next repo.
 
+## Specified, not started (local e2e batch)
+
+- 2026-12-08, specified from the local end to end test, all validate with `openspec validate <name> --strict`, none started:
+  - `report-attachments-s3`: direct to S3 uploads, guarded downloads, closes the open `/upload/files/:key` routes. Shared by the next three.
+  - `tasks-backend`: real follow-ups (needs a migration, stops for approval).
+  - `reopen-decision`: reviewer reopens an approved Report.
+  - `export-reports`: CSV and JSON export through the worker and S3.
+  - `ai-plan-access`: turn the Assistant on by script, limits, honest messages (no billing).
+  - `account-profile`: Profile screen, direct avatar upload, last-Admin delete guard (touches auth, stops for approval).
+  - `security-hardening`: security headers on API and frontend, 1 MB body limit.
+  - `auth-and-review-fixes`: sign out form reset, OTP error text, Timeline names, invite switch account, Overview period, Head picker.
+
 ## Backlog (known, not started)
 
 - Biome backlog: 128 errors and 5 warnings on 2026-10-23. Do not chase zero inside a feature task.
@@ -82,7 +94,7 @@ Nothing. Every UI task from UI-1 to UI-17 and the ai-drafting change is built; `
 - The README is still the unedited `create-next-app` one.
 - Landing page marketing claims (organization counts, logos, testimonials, "+38%") are unverified placeholders. See `LAUNCH-REQUIREMENTS.md` item 9.
 - `public/brand/` still holds the drawn Iroyin artwork and file names. Only the `<title>` and `<desc>` text was renamed.
-- The trusted-by band says 80+ organizations and the stats band says 1500+. One of the two is wrong, and which one is a marketing decision.
+- The "80+ organizations" trusted-by band was removed from the landing page on 2026-12-12 (the invented customer names). The stats band still says 1500+: confirm that figure before launch.
 - The footer links to `/company`, `/careers`, `/blog`, `/docs`, `/status`, `/privacy`, `/terms` and others, none of which exist. Every one is a 404 today.
 - Storage keys still read `iroyin` (`iroyin.auth.flow`, `iroyin-sidebar`) and the package name is still `iroyin`. The token store uses `reportlee.auth.tokens` and the theme cookie is renamed; the flow key is left because renaming it would drop in-flight codes, and the sidebar cookie has no reader today.
 - The dashboard is not in the code. `docs/UI.md` and `docs/UI-BUILD-ORDER.md` still describe it as the target design, and say so at the top.

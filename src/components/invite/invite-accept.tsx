@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { signOut } from "@/lib/auth";
 import {
   type InvitationPreview,
   invitations,
@@ -68,6 +69,13 @@ export function InviteAccept({ token }: { token: string }) {
     router.replace("/dashboard");
   }, [router, state, token]);
 
+  /* @info - The link may be for another address. Keep the token so signing in with the right one returns here. */
+  const switchAccount = useCallback(async () => {
+    rememberInvite(browserStorage(), token);
+    await signOut();
+    window.location.assign("/login");
+  }, [token]);
+
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-4 px-6 py-12">
       {state.kind === "loading" ? (
@@ -128,12 +136,21 @@ export function InviteAccept({ token }: { token: string }) {
           <p role="alert" className="text-[14px] text-ink/60 leading-[1.6]">
             {state.message}
           </p>
-          <Link
-            href="/dashboard"
-            className="inline-flex min-h-11 items-center self-start rounded-xl border border-hairline px-4 text-[13px] text-ink"
-          >
-            Go to the dashboard
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              onClick={switchAccount}
+              className="min-h-11 rounded-xl bg-ink px-4 text-[13px] text-surface"
+            >
+              Sign out and use another account
+            </Button>
+            <Link
+              href="/dashboard"
+              className="inline-flex min-h-11 items-center rounded-xl border border-hairline px-4 text-[13px] text-ink"
+            >
+              Go to the dashboard
+            </Link>
+          </div>
         </>
       ) : null}
     </main>

@@ -192,6 +192,8 @@ export type ReportEvent = {
   kind: ReportEventKind;
   at: string;
   actorMembershipId: string;
+  /** The server names who acted. Absent on older answers. */
+  actorName?: string | null;
 };
 
 export type CommentKind = "comment" | "decision";
@@ -222,6 +224,8 @@ export type Report = ReportDraft & {
   editWindowMinutes: number;
   revisions: Revision[];
   events: ReportEvent[];
+  /** The server's word on how the viewer relates to this Report. Absent on lists and older answers. */
+  viewerRelation?: "author" | "reviewer" | "none";
   comments: Comment[];
 };
 
