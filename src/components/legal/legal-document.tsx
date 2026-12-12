@@ -111,7 +111,7 @@ export function LegalDocument({
                 <div className="flex items-center gap-3">
                   <span
                     aria-hidden
-                    className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#5558f0] text-[14px] text-white tabular-nums"
+                    className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand text-[14px] text-white tabular-nums"
                   >
                     {index + 1}
                   </span>
@@ -126,7 +126,7 @@ export function LegalDocument({
                     </p>
                   ))}
                   {section.list ? (
-                    <ul className="mt-4 flex list-disc flex-col gap-2 pl-5 text-[15px] leading-[1.7] marker:text-[#5558f0]">
+                    <ul className="mt-4 flex list-disc flex-col gap-2 pl-5 text-[15px] leading-[1.7] marker:text-brand">
                       {section.list.map((item) => (
                         <li key={item}>{item}</li>
                       ))}

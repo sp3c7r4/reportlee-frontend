@@ -134,11 +134,19 @@ export function Hero() {
     <section
       ref={ref}
       id="home"
-      className="relative flex min-h-[100dvh] items-center justify-center overflow-hidden px-5 pt-28 pb-16 sm:px-6 sm:pb-20"
+      className="relative flex min-h-[100dvh] items-center justify-center overflow-hidden px-5 pt-28 pb-14 sm:px-6 sm:pb-20"
     >
-      <Mosaic />
+      {/* @info - Phones are portrait: the wide grid would shrink to specks, so they get a tall grid cropped to the screen, a little stronger. */}
+      <Mosaic className="max-sm:hidden" />
+      <Mosaic
+        columns={6}
+        rows={13}
+        fit="slice"
+        fade={false}
+        className="sm:hidden [&_g]:fill-ink/[0.05]"
+      />
 
-      <div className="relative z-10 flex w-full max-w-4xl flex-col items-start gap-5 text-left sm:items-center sm:gap-6 sm:text-center">
+      <div className="relative z-10 flex w-full max-w-4xl flex-col items-start gap-6 text-left sm:items-center sm:gap-6 sm:text-center">
         <div data-hero-badge className="flex items-center gap-3">
           <span className="relative inline-flex items-center gap-2 rounded-4xl bg-surface-alt/90 py-1.5 pr-3.5 pl-1.5 shadow-card sm:gap-2.5 sm:py-2 sm:pr-4 sm:pl-2">
             <span
@@ -190,7 +198,7 @@ export function Hero() {
           </button>
         </div>
 
-        <h1 className="text-balance font-bold text-[34px] text-ink leading-[1.06] tracking-[-0.03em] sm:text-[54px] sm:leading-[1.04] lg:text-[72px]">
+        <h1 className="font-bold text-[46px] text-ink leading-[1.03] tracking-[-0.035em] sm:text-balance sm:text-[54px] sm:leading-[1.04] lg:text-[72px]">
           <span className="-mb-[0.22em] block overflow-hidden pb-[0.22em]">
             <span data-hero-line className="block">
               Reporting on Your Schedule
@@ -211,7 +219,7 @@ export function Hero() {
 
         <p
           data-hero-rest
-          className="max-w-[33ch] text-[15px] text-muted-foreground leading-[1.6] sm:max-w-[520px] sm:text-[16px]"
+          className="max-w-none text-[18px] text-muted-foreground leading-[1.55] sm:max-w-[520px] sm:text-[16px]"
         >
           One workspace to draft, review, and track every report, on the
           schedule your organization runs.
