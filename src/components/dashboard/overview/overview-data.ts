@@ -27,7 +27,8 @@ export type AdminOverviewData = {
   awaitingReview: number;
   /** 0 to 100, over the last 8 cycles. Null when nothing has been submitted yet. */
   onTimeRate: number | null;
-  activeMembers: number;
+  /** Null when the viewer may not see the roster (Staff): the card hides. */
+  activeMembers: number | null;
   /** Bars for the Week view (one per cycle) and the Day view (one per day). */
   bars: { week: CycleBar[]; day: CycleBar[] };
   status: StatusSlice[];

@@ -22,7 +22,7 @@ export function adminOverviewFrom(input: {
   /** People who owe a report this period (active, non-admin). */
   expected: number;
   /** Active people in the Workspace. */
-  activeMembers: number;
+  activeMembers: number | null;
   now: string;
 }): AdminOverviewData {
   const sent = input.rows.filter((row) => row.submissionStatus !== "draft");

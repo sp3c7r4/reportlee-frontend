@@ -77,7 +77,7 @@ export function FloatingHeader({
     <header
       className={cn(
         geist.className,
-        "flex h-14 items-center rounded-2xl bg-white px-3.5 text-[#111114] antialiased dark:bg-[#212226] dark:text-white",
+        "@container flex h-14 items-center rounded-2xl bg-white px-3.5 text-[#111114] antialiased dark:bg-[#212226] dark:text-white",
         className,
       )}
     >
@@ -186,7 +186,7 @@ function ReportPulse({ report }: { report: ReportProgress }) {
   );
   return (
     <>
-      <div className="hidden flex-col items-end gap-1.5 md:flex">
+      <div className="hidden flex-col items-end gap-1.5 @min-[800px]:flex">
         <div
           className="flex gap-[3px]"
           role="progressbar"

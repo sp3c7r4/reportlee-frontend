@@ -47,7 +47,7 @@ export function AdminOverview({
 
   return (
     <section
-      aria-label="Overview"
+      aria-label="Dashboard"
       className={cn(
         geist.className,
         "rounded-3xl bg-white p-8 text-[#111114] antialiased dark:bg-[#212226] dark:text-white",
@@ -97,7 +97,12 @@ export function AdminOverview({
         </div>
       </header>
 
-      <div className="mt-7 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div
+        className={cn(
+          "mt-7 grid grid-cols-2 gap-4",
+          data.activeMembers === null ? "lg:grid-cols-3" : "lg:grid-cols-4",
+        )}
+      >
         <StatCard
           icon={<TasksIcon className="size-5" />}
           tone="orange"
@@ -121,12 +126,14 @@ export function AdminOverview({
           value={data.onTimeRate === null ? "None" : `${data.onTimeRate}%`}
           label="Submitted on time"
         />
-        <StatCard
-          icon={<MembersIcon className="size-5" />}
-          tone="violet"
-          value={data.activeMembers}
-          label="Active members"
-        />
+        {data.activeMembers === null ? null : (
+          <StatCard
+            icon={<MembersIcon className="size-5" />}
+            tone="violet"
+            value={data.activeMembers}
+            label="Active members"
+          />
+        )}
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-[2fr_1fr]">

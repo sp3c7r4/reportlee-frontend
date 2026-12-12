@@ -21,7 +21,6 @@ import { ConnectedFloatingHeader } from "./header/connected-floating-header";
 import { ConnectedRailSidebar } from "./rail/connected-rail-sidebar";
 import { SetupBanner } from "./setup-banner";
 import { ShellContext, type ShellContextValue } from "./shell-context";
-import { TabBar } from "./tab-bar";
 
 /** Never drawn: only a fallback while the switcher resolves an unknown workspace. */
 const EMPTY_WORKSPACE: Workspace = {
@@ -292,17 +291,12 @@ function Frame({
           <div className="pt-3 pr-3 pl-1.5">
             <ConnectedFloatingHeader />
           </div>
-          <main
-            id="main"
-            tabIndex={-1}
-            className="min-w-0 flex-1 pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0"
-          >
+          <main id="main" tabIndex={-1} className="min-w-0 flex-1">
             {children}
           </main>
         </div>
       </div>
 
-      <TabBar />
       <ShellDrawer open={drawerOpen} onOpenChange={closeDrawer} />
       <SearchOverlay open={searchOpen} onClose={closeSearch} />
     </ShellContext.Provider>

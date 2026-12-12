@@ -62,7 +62,7 @@ export type Nav = {
 /* @info - One Overview for every role: what needs you, and how reporting is going. It replaces
    Home and the three Analytics pages (My record, Space analytics, Analytics). */
 const OVERVIEW: NavItem = {
-  label: "Overview",
+  label: "Dashboard",
   href: "/dashboard",
   icon: DashboardSquare01Icon,
 };
@@ -200,6 +200,7 @@ export function navFor(role: Role): Nav {
 /** Routes that exist but are not destinations in the rail (a form, not a place). */
 const PAGE_LABELS: Record<string, string> = {
   "/dashboard/reports/new": "Submit report",
+  "/dashboard/analytics": "Analytics",
 };
 
 /** The label a page can show for itself, taken from the same table the sidebar uses. */

@@ -26,9 +26,15 @@ import { type NextDue, RailSidebar, type RailWorkspace } from "./rail-sidebar";
 export function ConnectedRailSidebar({
   counts,
   nextDue,
+  inDrawer = false,
+  onDone,
 }: {
   counts?: Partial<Record<BadgeKey, number>>;
   nextDue?: NextDue | null;
+  /** On a phone or tablet the same sidebar sits in the drawer: always open, no collapse dot. */
+  inDrawer?: boolean;
+  /** Called after a choice that leaves the drawer behind (Search, another Workspace). */
+  onDone?: () => void;
 }) {
   const {
     user,
@@ -88,6 +94,7 @@ export function ConnectedRailSidebar({
         activeWorkspaceId={membership.id}
         onSelectWorkspace={(id) => {
           if (id !== membership.id) selectMembership(id);
+          onDone?.();
         }}
         onAddWorkspace={() => setCreating(true)}
         context={membership.space}
@@ -96,11 +103,14 @@ export function ConnectedRailSidebar({
         pathname={pathname}
         counts={{ notifications: unread, ...counts }}
         aiFeatures={workspace.aiFeatures}
-        onSearch={openSearch}
+        onSearch={() => {
+          openSearch();
+          onDone?.();
+        }}
         searchHint={`${modifier} K`}
         nextDue={membership.role === "admin" ? null : nextDue}
-        collapsed={collapsed}
-        onToggleCollapsed={toggleCollapsed}
+        collapsed={inDrawer ? false : collapsed}
+        onToggleCollapsed={inDrawer ? undefined : toggleCollapsed}
         /* The app's own account menu: it owns the theme switch and Sign out, which the rail has no other home for. */
         account={<SidebarFooter collapsed />}
         brand={

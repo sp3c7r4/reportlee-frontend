@@ -6,7 +6,6 @@ import {
   HomeIcon,
   MembersIcon,
   NotificationsIcon,
-  RecordIcon,
   ReportsIcon,
   ReviewIcon,
   SettingsIcon,
@@ -68,7 +67,7 @@ const RAIL_NAV: Record<Role, RailNavGroup[]> = {
     {
       label: "Work",
       items: [
-        { label: "Overview", href: "/dashboard", icon: HomeIcon },
+        { label: "Dashboard", href: "/dashboard", icon: HomeIcon },
         { label: "Tasks", href: "/dashboard/tasks", icon: TasksIcon },
         REVIEW,
       ],
@@ -97,7 +96,7 @@ const RAIL_NAV: Record<Role, RailNavGroup[]> = {
     {
       label: "My work",
       items: [
-        { label: "Today", href: "/dashboard", icon: HomeIcon },
+        { label: "Dashboard", href: "/dashboard", icon: HomeIcon },
         { label: "My reports", href: "/dashboard/reports", icon: ReportsIcon },
         {
           label: "Tasks",
@@ -115,9 +114,13 @@ const RAIL_NAV: Record<Role, RailNavGroup[]> = {
       ],
     },
     {
-      label: "My record",
+      label: "Insight",
       items: [
-        { label: "My record", href: "/dashboard/my-record", icon: RecordIcon },
+        {
+          label: "Analytics",
+          href: "/dashboard/analytics",
+          icon: AnalyticsIcon,
+        },
         ASSISTANT,
       ],
     },
@@ -127,7 +130,7 @@ const RAIL_NAV: Record<Role, RailNavGroup[]> = {
     {
       label: "My work",
       items: [
-        { label: "Today", href: "/dashboard", icon: HomeIcon },
+        { label: "Dashboard", href: "/dashboard", icon: HomeIcon },
         { label: "My reports", href: "/dashboard/reports", icon: ReportsIcon },
         {
           label: "Tasks",
@@ -138,9 +141,13 @@ const RAIL_NAV: Record<Role, RailNavGroup[]> = {
       ],
     },
     {
-      label: "My record",
+      label: "Insight",
       items: [
-        { label: "My record", href: "/dashboard/my-record", icon: RecordIcon },
+        {
+          label: "Analytics",
+          href: "/dashboard/analytics",
+          icon: AnalyticsIcon,
+        },
         ASSISTANT,
       ],
     },
