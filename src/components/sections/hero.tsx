@@ -6,10 +6,11 @@ import {
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { Mosaic } from "@/components/brand/mosaic";
 import { Button } from "@/components/ui/button";
 import { gsap, MOTION_OK, useGSAP } from "@/lib/gsap";
+import { cn } from "@/lib/utils";
 
 /** Rounded-square mark that sits inline with the headline. */
 function InlineMark({
@@ -54,6 +55,8 @@ function KeywordUnderline() {
 
 export function Hero() {
   const ref = useRef<HTMLElement>(null);
+  /* @info - A teaser only: off by default, and nothing is saved. Real AI control lives in the Workspace settings. */
+  const [ai, setAi] = useState(false);
 
   useGSAP(
     () => {
@@ -136,21 +139,56 @@ export function Hero() {
       <Mosaic />
 
       <div className="relative z-10 flex w-full max-w-4xl flex-col items-start gap-5 text-left sm:items-center sm:gap-6 sm:text-center">
-        <span
-          data-hero-badge
-          className="inline-flex items-center gap-2 rounded-4xl bg-surface-alt/90 py-1.5 pr-3.5 pl-1.5 shadow-card sm:gap-2.5 sm:py-2 sm:pr-4 sm:pl-2"
-        >
-          <span className="grid size-5.5 place-items-center rounded-full bg-brand sm:size-6">
-            <HugeiconsIcon
-              icon={SparklesIcon}
-              strokeWidth={2.4}
-              className="size-3 text-white"
+        <div data-hero-badge className="flex items-center gap-3">
+          <span className="relative inline-flex items-center gap-2 rounded-4xl bg-surface-alt/90 py-1.5 pr-3.5 pl-1.5 shadow-card sm:gap-2.5 sm:py-2 sm:pr-4 sm:pl-2">
+            <span
+              className={cn(
+                "grid size-5.5 place-items-center rounded-full transition-colors sm:size-6",
+                ai ? "bg-brand" : "bg-[#b9bcc3]",
+              )}
+            >
+              <HugeiconsIcon
+                icon={SparklesIcon}
+                strokeWidth={2.4}
+                className="size-3 text-white"
+              />
+            </span>
+            <span
+              className={cn(
+                "font-medium text-[12.5px] transition-colors sm:text-[13.5px]",
+                ai ? "text-ink" : "text-ink/45",
+              )}
+            >
+              AI In Every Report
+            </span>
+            {/* @info - The strike runs from the icon to the end of the text, so "off" reads as the whole feature being crossed out. */}
+            {ai ? null : (
+              <span
+                aria-hidden="true"
+                className="absolute inset-y-1/2 right-3.5 left-2.5 h-[1.5px] -translate-y-1/2 rounded-full bg-ink/55 sm:right-4"
+              />
+            )}
+          </span>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={ai}
+            aria-label="AI in every report"
+            title={ai ? "Turn AI off" : "Turn AI on"}
+            onClick={() => setAi((on) => !on)}
+            className={cn(
+              "relative h-6 w-11 shrink-0 rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink/50",
+              ai ? "bg-brand" : "bg-[#c9ccd3]",
+            )}
+          >
+            <span
+              className={cn(
+                "absolute top-0.5 left-0 size-5 rounded-full bg-white shadow-sm transition-transform",
+                ai ? "translate-x-[22px]" : "translate-x-0.5",
+              )}
             />
-          </span>
-          <span className="font-medium text-[12.5px] text-ink sm:text-[13.5px]">
-            AI In Every Report
-          </span>
-        </span>
+          </button>
+        </div>
 
         <h1 className="text-balance font-bold text-[34px] text-ink leading-[1.06] tracking-[-0.03em] sm:text-[54px] sm:leading-[1.04] lg:text-[72px]">
           <span className="-mb-[0.22em] block overflow-hidden pb-[0.22em]">
