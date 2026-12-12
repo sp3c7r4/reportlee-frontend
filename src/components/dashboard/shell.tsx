@@ -17,9 +17,9 @@ import { sidebarCookie, type Theme, themeCookie } from "@/lib/theme";
 import { hasSession } from "@/lib/tokens";
 import { cn } from "@/lib/utils";
 import { ShellDrawer } from "./drawer";
+import { ConnectedRailSidebar } from "./rail/connected-rail-sidebar";
 import { SetupBanner } from "./setup-banner";
 import { ShellContext, type ShellContextValue } from "./shell-context";
-import { Sidebar } from "./sidebar";
 import { TabBar } from "./tab-bar";
 import { TopBar } from "./top-bar";
 
@@ -276,12 +276,12 @@ function Frame({
       <div className="flex min-h-dvh">
         <aside
           className={cn(
-            "hidden shrink-0 border-hairline border-r transition-[width] duration-300 ease-out motion-reduce:transition-none lg:block",
-            value.collapsed ? "w-[76px]" : "w-[260px]",
+            "hidden shrink-0 p-3 transition-[width] duration-300 ease-out motion-reduce:transition-none lg:block",
+            value.collapsed ? "w-[96px]" : "w-[376px]",
           )}
         >
-          <div className="sticky top-0 h-dvh">
-            <Sidebar />
+          <div className="sticky top-3 h-[calc(100dvh-1.5rem)]">
+            <ConnectedRailSidebar />
           </div>
         </aside>
 
