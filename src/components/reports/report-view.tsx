@@ -16,6 +16,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { TopBarAction, useShell } from "@/components/dashboard/shell-context";
 import { PanelEmpty } from "@/components/data/panel";
 import { ReviewBadge, SubmissionBadge } from "@/components/data/status-badge";
+import { KanbanPage } from "@/components/tasks/kanban/kanban";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -35,6 +36,7 @@ import { recordAudit } from "@/lib/audit";
 import { commentsApi } from "@/lib/comments";
 import { htmlToLines } from "@/lib/report-draft";
 import {
+  actorLabel,
   lastDecision,
   latestReason,
   lockAt,
@@ -352,9 +354,7 @@ export function ReportView({ reportId }: { reportId: string }) {
                 {decision ? (
                   <p className="mt-1.5 text-[11.5px] text-ink/45">
                     {formatWhen(decision.at, workspace.timeZone)} ·{" "}
-                    {decision.actorMembershipId === membership.id
-                      ? "You"
-                      : "Reviewer"}
+                    {actorLabel(decision, membership.id)}
                   </p>
                 ) : null}
               </div>
@@ -670,224 +670,227 @@ export function ReportList() {
   const canAuthor = membership.role !== "admin";
 
   return (
-    <div className="mx-auto w-full max-w-[1200px] px-4 py-6 sm:px-6 lg:py-8">
-      <TopBarAction>
-        <Link
-          href="/dashboard/reports/new"
-          className="hidden h-8 items-center rounded-2xl bg-ink px-3 text-[13px] text-surface md:inline-flex"
-        >
-          Submit report
-        </Link>
-      </TopBarAction>
-
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-bold text-[26px] text-ink leading-[1.15] tracking-[-0.03em]">
-            My reports
-          </h1>
-          <p className="mt-1.5 text-[13px] text-ink/60">
-            Every report you have submitted. Times shown in {workspace.timeZone}
-            .{workspace.plan === "starter" ? " Starter keeps 30 days." : ""}
-          </p>
-        </div>
-        {canAuthor && !draftPeriod ? (
+    <div className="pt-3 pr-3 pb-3 pl-1.5">
+      <KanbanPage className="min-h-[calc(100dvh-4.25rem)]">
+        <TopBarAction>
           <Link
             href="/dashboard/reports/new"
-            className="inline-flex h-11 items-center rounded-2xl bg-ink px-4 text-[14px] text-surface md:hidden"
+            className="hidden h-8 items-center rounded-2xl bg-ink px-3 text-[13px] text-surface md:inline-flex"
           >
             Submit report
           </Link>
-        ) : null}
-        {draftPeriod && canAuthor ? (
-          <Link
-            href="/dashboard/reports/new"
-            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-hairline bg-surface-alt px-3 text-[13px] text-ink hover:bg-surface-muted"
-          >
-            <HugeiconsIcon
-              icon={FileEditIcon}
-              strokeWidth={1.8}
-              className="size-4 text-ink/60"
-            />
-            Continue draft
-            <span className="text-ink/50">{draftPeriod}</span>
-          </Link>
-        ) : null}
-      </header>
+        </TopBarAction>
 
-      {membership.role === "admin" ? (
-        <div className="mt-5 rounded-xl border border-hairline border-dashed p-4">
-          <p className="text-[13.5px] text-ink">Admins monitor Reports</p>
-          <p className="mt-1 max-w-[56ch] text-[12.5px] text-ink/60 leading-[1.6]">
-            Workspace Admins review Reports and do not submit them. Switch to a
-            Staff or Head of Space Membership to see authored Reports here.
-          </p>
-        </div>
-      ) : null}
-
-      <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {(["all", "pending", "approved", "rejected"] as const).map((key) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => setFilter(key)}
-            aria-pressed={filter === key}
-            className={cn(
-              "rounded-xl border px-4 py-3 text-left transition-colors",
-              filter === key
-                ? "border-ink bg-surface-alt"
-                : "border-hairline bg-surface-alt hover:bg-surface-muted",
-            )}
-          >
-            <dt className="text-[12px] text-ink/55">
-              {key === "rejected" ? "Changes requested" : FILTER_LABEL[key]}
-            </dt>
-            <dd className="mt-1 font-bold text-[24px] text-ink leading-none tracking-[-0.02em] tabular-nums">
-              {counts[key]}
-            </dd>
-          </button>
-        ))}
-      </dl>
-
-      <div className="mt-4 overflow-hidden rounded-xl border border-hairline bg-surface-alt">
-        {failure ? (
-          <div role="alert" className="px-4 py-10 text-center">
-            <p className="text-[13.5px] text-ink">{failure}</p>
-            <button
-              type="button"
-              onClick={() => setRetry((n) => n + 1)}
-              className="mt-2 min-h-11 text-[12.5px] text-ink/60 underline"
+        <header className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h1 className="text-[34px] leading-[1.1] tracking-[-0.02em]">
+              My reports
+            </h1>
+            <p className="mt-2 font-light text-[#5b5d63] text-[14px] dark:text-[#a6a8ae]">
+              Every report you have submitted. Times shown in{" "}
+              {workspace.timeZone}.
+              {workspace.plan === "starter" ? " Starter keeps 30 days." : ""}
+            </p>
+          </div>
+          {canAuthor && !draftPeriod ? (
+            <Link
+              href="/dashboard/reports/new"
+              className="inline-flex h-10 items-center rounded-xl bg-[#111114] px-4 text-[13.5px] text-white md:hidden dark:bg-white dark:text-[#111114]"
             >
-              Try again
+              Submit report
+            </Link>
+          ) : null}
+          {draftPeriod && canAuthor ? (
+            <Link
+              href="/dashboard/reports/new"
+              className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#f6f7f9] px-3.5 text-[13px] hover:bg-[#eef0f3] dark:bg-[#2a2b30] dark:hover:bg-[#303137]"
+            >
+              <HugeiconsIcon
+                icon={FileEditIcon}
+                strokeWidth={1.8}
+                className="size-4 text-ink/60"
+              />
+              Continue draft
+              <span className="text-ink/50">{draftPeriod}</span>
+            </Link>
+          ) : null}
+        </header>
+
+        {membership.role === "admin" ? (
+          <div className="mt-5 rounded-2xl bg-[#f6f7f9] p-[18px] dark:bg-[#2a2b30]">
+            <p className="text-[13.5px] text-ink">Admins monitor Reports</p>
+            <p className="mt-1 max-w-[56ch] text-[12.5px] text-ink/60 leading-[1.6]">
+              Workspace Admins review Reports and do not submit them. Switch to
+              a Staff or Head of Space Membership to see authored Reports here.
+            </p>
+          </div>
+        ) : null}
+
+        <dl className="mt-7 grid grid-cols-2 gap-4 sm:grid-cols-4">
+          {(["all", "pending", "approved", "rejected"] as const).map((key) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setFilter(key)}
+              aria-pressed={filter === key}
+              className={cn(
+                "rounded-2xl px-[18px] py-4 text-left transition-colors",
+                filter === key
+                  ? "bg-[#111114] text-white dark:bg-white dark:text-[#111114]"
+                  : "bg-[#f6f7f9] hover:bg-[#eef0f3] dark:bg-[#2a2b30] dark:hover:bg-[#303137]",
+              )}
+            >
+              <dd className="text-[28px] leading-none tabular-nums">
+                {counts[key]}
+              </dd>
+              <dt className="mt-2 font-light text-[13px] opacity-65">
+                {key === "rejected" ? "Changes requested" : FILTER_LABEL[key]}
+              </dt>
             </button>
-          </div>
-        ) : rows === null ? (
-          <div aria-busy="true" className="divide-y divide-hairline">
-            {[0, 1, 2, 3].map((n) => (
-              <div key={n} className="h-[52px] animate-pulse bg-ink/[0.03]" />
-            ))}
-          </div>
-        ) : rows.length === 0 ? (
-          <PanelEmpty
-            title={
-              filter === "all"
-                ? "No reports yet"
-                : `Nothing is ${filter === "rejected" ? "marked changes requested" : filter} right now`
-            }
-            body={
-              filter === "all"
-                ? canAuthor
-                  ? "Submit your first report and it will appear here with its review status."
-                  : undefined
-                : "Try another filter to see the rest."
-            }
-            action={
-              filter === "all" ? (
-                canAuthor ? (
-                  <Link
-                    href="/dashboard/reports/new"
-                    className="inline-flex h-9 items-center rounded-2xl bg-ink px-4 text-[13px] text-surface"
-                  >
-                    Submit report
-                  </Link>
-                ) : undefined
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setFilter("all")}
-                  className="min-h-9 text-[12.5px] text-ink/70 underline"
-                >
-                  Show all
-                </button>
-              )
-            }
-          />
-        ) : (
-          <>
-            <Table className="hidden md:table">
-              <TableHeader>
-                <TableRow className="hover:bg-transparent">
-                  <TableHead className="h-10 pl-4 text-[12px] text-ink/55">
-                    Period
-                  </TableHead>
-                  <TableHead className="h-10 text-[12px] text-ink/55">
-                    Submission
-                  </TableHead>
-                  <TableHead className="h-10 text-[12px] text-ink/55">
-                    Review
-                  </TableHead>
-                  <TableHead className="h-10 text-[12px] text-ink/55">
-                    Submitted
-                  </TableHead>
-                  <TableHead className="h-10 w-10" />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rows.map((report) => (
-                  <TableRow
-                    key={report.id}
-                    onClick={() => open(report.id)}
-                    className="h-[52px] cursor-pointer"
-                  >
-                    <TableCell className="pl-4">
-                      <Link
-                        href={`/dashboard/reports/${report.id}`}
-                        onClick={(e) => e.stopPropagation()}
-                        className="font-medium text-[13.5px] text-ink hover:underline"
-                      >
-                        {nameOf(report)}
-                      </Link>
-                      {report.revisions.length > 0 ? (
-                        <span className="ml-2 rounded-md bg-ink/[0.06] px-1.5 py-0.5 text-[11px] text-ink/60">
-                          Edited
-                        </span>
-                      ) : null}
-                    </TableCell>
-                    <TableCell>
-                      <SubmissionBadge status={report.submissionStatus} />
-                    </TableCell>
-                    <TableCell>
-                      <ReviewBadge status={report.reviewStatus} />
-                    </TableCell>
-                    <TableCell className="text-[13px] text-ink/65 tabular-nums">
-                      {formatWhen(report.submittedAt, workspace.timeZone)}
-                    </TableCell>
-                    <TableCell>
-                      <HugeiconsIcon
-                        icon={ArrowRight01Icon}
-                        strokeWidth={1.8}
-                        className="size-4 text-ink/30"
-                      />
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-            <ul className="m-0 list-none divide-y divide-hairline p-0 md:hidden">
-              {rows.map((report) => (
-                <li key={report.id}>
-                  <Link
-                    href={`/dashboard/reports/${report.id}`}
-                    className="block px-4 py-3.5 active:bg-surface-muted"
-                  >
-                    <span className="flex items-center justify-between gap-3">
-                      <span className="font-medium text-[14px] text-ink">
-                        {nameOf(report)}
-                      </span>
-                      <ReviewBadge status={report.reviewStatus} />
-                    </span>
-                    <span className="mt-1.5 flex items-center justify-between gap-3 text-[12.5px] text-ink/55">
-                      <SubmissionBadge status={report.submissionStatus} />
-                      <span className="tabular-nums">
-                        {formatWhen(report.submittedAt, workspace.timeZone)}
-                      </span>
-                    </span>
-                  </Link>
-                </li>
+          ))}
+        </dl>
+
+        <div className="mt-4 overflow-hidden rounded-2xl bg-[#f6f7f9] dark:bg-[#2a2b30]">
+          {failure ? (
+            <div role="alert" className="px-4 py-10 text-center">
+              <p className="text-[13.5px] text-ink">{failure}</p>
+              <button
+                type="button"
+                onClick={() => setRetry((n) => n + 1)}
+                className="mt-2 min-h-11 text-[12.5px] text-ink/60 underline"
+              >
+                Try again
+              </button>
+            </div>
+          ) : rows === null ? (
+            <div aria-busy="true" className="divide-y divide-ink/[0.06]">
+              {[0, 1, 2, 3].map((n) => (
+                <div key={n} className="h-[52px] animate-pulse bg-ink/[0.03]" />
               ))}
-            </ul>
-          </>
-        )}
-      </div>
+            </div>
+          ) : rows.length === 0 ? (
+            <PanelEmpty
+              title={
+                filter === "all"
+                  ? "No reports yet"
+                  : `Nothing is ${filter === "rejected" ? "marked changes requested" : filter} right now`
+              }
+              body={
+                filter === "all"
+                  ? canAuthor
+                    ? "Submit your first report and it will appear here with its review status."
+                    : undefined
+                  : "Try another filter to see the rest."
+              }
+              action={
+                filter === "all" ? (
+                  canAuthor ? (
+                    <Link
+                      href="/dashboard/reports/new"
+                      className="inline-flex h-10 items-center rounded-xl bg-[#111114] px-4 text-[13px] text-white dark:bg-white dark:text-[#111114]"
+                    >
+                      Submit report
+                    </Link>
+                  ) : undefined
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setFilter("all")}
+                    className="min-h-9 text-[12.5px] text-ink/70 underline"
+                  >
+                    Show all
+                  </button>
+                )
+              }
+            />
+          ) : (
+            <>
+              <Table className="hidden md:table">
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead className="h-11 pl-[18px] font-normal text-[12.5px] text-ink/55">
+                      Period
+                    </TableHead>
+                    <TableHead className="h-11 font-normal text-[12.5px] text-ink/55">
+                      Submission
+                    </TableHead>
+                    <TableHead className="h-11 font-normal text-[12.5px] text-ink/55">
+                      Review
+                    </TableHead>
+                    <TableHead className="h-11 font-normal text-[12.5px] text-ink/55">
+                      Submitted
+                    </TableHead>
+                    <TableHead className="h-10 w-10" />
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {rows.map((report) => (
+                    <TableRow
+                      key={report.id}
+                      onClick={() => open(report.id)}
+                      className="h-[56px] cursor-pointer border-ink/[0.06] hover:bg-[#eef0f3] dark:hover:bg-[#303137]"
+                    >
+                      <TableCell className="pl-[18px]">
+                        <Link
+                          href={`/dashboard/reports/${report.id}`}
+                          onClick={(e) => e.stopPropagation()}
+                          className="text-[14px] text-ink hover:underline"
+                        >
+                          {nameOf(report)}
+                        </Link>
+                        {report.revisions.length > 0 ? (
+                          <span className="ml-2 rounded-md bg-ink/[0.06] px-1.5 py-0.5 text-[11px] text-ink/60">
+                            Edited
+                          </span>
+                        ) : null}
+                      </TableCell>
+                      <TableCell>
+                        <SubmissionBadge status={report.submissionStatus} />
+                      </TableCell>
+                      <TableCell>
+                        <ReviewBadge status={report.reviewStatus} />
+                      </TableCell>
+                      <TableCell className="text-[13px] text-ink/65 tabular-nums">
+                        {formatWhen(report.submittedAt, workspace.timeZone)}
+                      </TableCell>
+                      <TableCell>
+                        <HugeiconsIcon
+                          icon={ArrowRight01Icon}
+                          strokeWidth={1.8}
+                          className="size-4 text-ink/30"
+                        />
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+              <ul className="m-0 list-none divide-y divide-ink/[0.06] p-0 md:hidden">
+                {rows.map((report) => (
+                  <li key={report.id}>
+                    <Link
+                      href={`/dashboard/reports/${report.id}`}
+                      className="block px-[18px] py-3.5 active:bg-[#eef0f3] dark:active:bg-[#303137]"
+                    >
+                      <span className="flex items-center justify-between gap-3">
+                        <span className="font-medium text-[14px] text-ink">
+                          {nameOf(report)}
+                        </span>
+                        <ReviewBadge status={report.reviewStatus} />
+                      </span>
+                      <span className="mt-1.5 flex items-center justify-between gap-3 text-[12.5px] text-ink/55">
+                        <SubmissionBadge status={report.submissionStatus} />
+                        <span className="tabular-nums">
+                          {formatWhen(report.submittedAt, workspace.timeZone)}
+                        </span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
+      </KanbanPage>
     </div>
   );
 }
