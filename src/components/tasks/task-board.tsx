@@ -4,8 +4,19 @@ import { CheckmarkCircle02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { DataPage } from "@/components/dashboard/page-wrappers";
 import { useShell } from "@/components/dashboard/shell-context";
+import {
+  dueLabel,
+  FilterToggle,
+  isDueSoon,
+  KanbanColumn,
+  KanbanGrid,
+  KanbanHeader,
+  KanbanNotice,
+  KanbanPage,
+  SegmentedControl,
+  TaskCard,
+} from "@/components/tasks/kanban/kanban";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -17,12 +28,7 @@ import {
 } from "@/components/ui/dialog";
 import { CO_LEAGUE_ROSTER } from "@/data/members";
 import { SAMPLE_NOW } from "@/data/reports";
-import {
-  type Priority,
-  SAMPLE_TASKS,
-  type Task,
-  type TaskStatus,
-} from "@/data/tasks";
+import { SAMPLE_TASKS, type Task, type TaskStatus } from "@/data/tasks";
 import { recordAudit } from "@/lib/audit";
 import { gsap, MOTION_OK, useGSAP } from "@/lib/gsap";
 import {
@@ -32,8 +38,6 @@ import {
   inDoneWindow,
   moveTask,
   overdue,
-  PRIORITY_LABEL,
-  PRIORITY_TONE,
   priorityOf,
   sortByPriority,
   type TaskViewer,
@@ -42,7 +46,6 @@ import {
   viewsFor,
   visibleTasks,
 } from "@/lib/tasks";
-import { cn } from "@/lib/utils";
 
 /* @info - One move function serves the menu and the completion dialog, so a card
    cannot behave differently depending on how it was moved. */
@@ -297,181 +300,125 @@ export function TaskBoard() {
         : 0,
   }));
 
+  const today = SAMPLE_NOW.slice(0, 10);
+
   return (
-    <DataPage>
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="font-bold text-[24px] text-ink tracking-[-0.03em]">
-            Tasks
-          </h1>
-          <p className="mt-1 text-[13px] text-ink/60">
-            Your follow-ups. They are kept on this device and are not shared
-            with anyone else yet. Due dates are in {workspace.timeZone}.
-          </p>
-        </div>
-      </header>
+    <div className="pt-3 pr-3 pb-3 pl-1.5">
+      <KanbanPage className="min-h-[calc(100dvh-4.25rem)]">
+        <KanbanHeader
+          subtitle={`Your follow-ups. They are kept on this device and are not shared with anyone else yet. Due dates are in ${workspace.timeZone}.`}
+          controls={
+            <>
+              <SegmentedControl
+                value={view}
+                onChange={setView}
+                options={viewsFor(viewer).map((option) => ({
+                  value: option,
+                  label: VIEW_LABEL[option],
+                }))}
+              />
+              <FilterToggle pressed={overdueOnly} onChange={setOverdueOnly}>
+                Overdue
+              </FilterToggle>
+            </>
+          }
+        />
 
-      <div className="mt-4 flex flex-wrap items-center gap-1.5">
-        {viewsFor(viewer).map((option) => (
-          <button
-            key={option}
-            type="button"
-            onClick={() => setView(option)}
-            aria-pressed={view === option}
-            className={cn(
-              "min-h-11 rounded-md border px-3 text-[12.5px] sm:min-h-9",
-              view === option
-                ? "border-ink bg-ink text-surface"
-                : "border-hairline text-ink/70 hover:bg-surface-muted",
-            )}
-          >
-            {VIEW_LABEL[option]}
-          </button>
-        ))}
-        <button
-          type="button"
-          onClick={() => setOverdueOnly((current) => !current)}
-          aria-pressed={overdueOnly}
-          className={cn(
-            "min-h-11 rounded-md border px-3 text-[12.5px] sm:min-h-9",
-            overdueOnly
-              ? "border-warning/40 bg-warning/15 text-warning"
-              : "border-hairline text-ink/70 hover:bg-surface-muted",
-          )}
-        >
-          Overdue
-        </button>
-      </div>
+        {notice ? <KanbanNotice className="mt-5">{notice}</KanbanNotice> : null}
 
-      {notice ? (
-        <p className="mt-3 rounded-md border border-hairline bg-surface-muted px-3 py-2 text-[12.5px] text-ink">
-          {notice}
-        </p>
-      ) : null}
+        {!loaded ? (
+          <div className="mt-7 h-24 animate-pulse rounded-2xl bg-ink/[0.05]" />
+        ) : null}
 
-      {!loaded ? (
-        <div className="mt-4 h-24 animate-pulse rounded-lg bg-surface-muted" />
-      ) : null}
-
-      {loaded ? (
-        <div ref={board} className="mt-4 grid gap-3 lg:grid-cols-3">
-          {columns.map((column) => (
-            <section
-              key={column.status}
-              data-column={column.status}
-              className={cn(
-                "rounded-xl border border-hairline transition-colors",
-                overColumn === column.status
-                  ? "border-ink/40 bg-ink/[0.06]"
-                  : "bg-surface-muted/40",
-              )}
-            >
-              <h2 className="flex items-center gap-1.5 border-hairline border-b px-3 py-2">
-                <span
-                  className={cn(
-                    "rounded-md px-2 py-1 font-semibold text-[11.5px]",
-                    column.status === "todo" && "bg-ink text-surface",
-                    column.status === "doing" &&
-                      "bg-sun text-ink dark:text-white",
-                    column.status === "done" && "bg-success text-surface",
-                  )}
+        {loaded ? (
+          <div ref={board}>
+            <KanbanGrid>
+              {columns.map((column) => (
+                <KanbanColumn
+                  key={column.status}
+                  data-column={column.status}
+                  status={column.status}
+                  label={column.label}
+                  count={column.cards.length}
+                  isOver={overColumn === column.status}
                 >
-                  {column.label}
-                </span>
-                <span className="grid min-w-5 place-items-center rounded-md bg-surface px-1.5 py-0.5 text-[11px] text-ink/60 tabular-nums">
-                  {column.cards.length}
-                </span>
-              </h2>
-
-              <div className="flex flex-col gap-2 p-2">
-                {column.cards.map((task) => {
-                  const problem = assigneeProblem(task, CO_LEAGUE_ROSTER);
-                  return (
-                    <article
-                      key={task.id}
-                      data-card={task.id}
-                      onPointerDown={(event) => startDrag(event, task)}
-                      className={cn(
-                        "rounded-lg border border-hairline bg-surface p-3",
-                        canMove(task) && "cursor-grab select-none",
-                        dragging === task.id && "opacity-60 shadow-float",
-                      )}
-                    >
-                      <div className="flex items-start gap-2">
-                        <p className="min-w-0 flex-1 text-[13px] text-ink leading-snug">
-                          {task.title}
-                        </p>
-                        <PriorityChip priority={priorityOf(task)} />
-                      </div>
-
-                      <p className="mt-1.5 text-[11.5px] text-ink/55 leading-[1.5]">
-                        {nameOf(task.assigneeMembershipId)}
-                        <span className="text-ink/25"> · </span>
-                        <span className="tabular-nums">
-                          due {shortDate(task.dueAt)}
-                        </span>
-                        {overdue(task, SAMPLE_NOW) ? (
+                  {column.cards.map((task) => {
+                    const problem = assigneeProblem(task, CO_LEAGUE_ROSTER);
+                    const isDone = task.status === "done";
+                    return (
+                      <TaskCard
+                        key={task.id}
+                        data-card={task.id}
+                        onPointerDown={(event) => startDrag(event, task)}
+                        title={task.title}
+                        priority={priorityOf(task)}
+                        people={[{ name: nameOf(task.assigneeMembershipId) }]}
+                        dateLabel={
+                          isDone && task.completedAt
+                            ? `Completed ${shortDate(task.completedAt.slice(0, 10))}`
+                            : dueLabel(task.dueAt)
+                        }
+                        dueSoon={!isDone && isDueSoon(task.dueAt, today)}
+                        overdue={overdue(task, SAMPLE_NOW)}
+                        done={isDone}
+                        movable={canMove(task)}
+                        lifted={dragging === task.id}
+                        extra={
                           <>
-                            <span className="text-ink/25"> · </span>
-                            <span className="font-medium text-destructive">
-                              overdue
-                            </span>
+                            {task.completionNote ? (
+                              <p className="mt-2 text-[11.5px] text-ink/65">
+                                {task.completionNote}
+                              </p>
+                            ) : null}
+                            {problem ? (
+                              <p className="mt-2 text-[11.5px] text-warning">
+                                {problem}
+                              </p>
+                            ) : null}
+                            <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                              <Link
+                                href={`/dashboard/reports/${task.reportId}`}
+                                className="inline-flex min-h-9 items-center justify-center rounded-md bg-brand px-2.5 font-medium text-[11.5px] text-surface hover:bg-brand-hover"
+                              >
+                                Show report
+                              </Link>
+                              <MoveMenu
+                                task={task}
+                                canMove={canMove(task)}
+                                onMove={(status) =>
+                                  status === "done"
+                                    ? setMoving({ task, status })
+                                    : apply(task, status)
+                                }
+                              />
+                            </div>
                           </>
-                        ) : null}
-                      </p>
+                        }
+                      />
+                    );
+                  })}
 
-                      {task.completionNote ? (
-                        <p className="mt-2 rounded-md bg-surface-muted px-2 py-1.5 text-[11.5px] text-ink/65">
-                          {task.completionNote}
-                        </p>
-                      ) : null}
-                      {problem ? (
-                        <p className="mt-2 text-[11.5px] text-warning">
-                          {problem}
-                        </p>
-                      ) : null}
+                  {column.cards.length === 0 ? (
+                    <p className="grid min-h-[132px] place-items-center px-2 text-center text-[12px] text-ink/45">
+                      Nothing here.
+                    </p>
+                  ) : null}
 
-                      <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-hairline border-t pt-2.5">
-                        <Link
-                          href={`/dashboard/reports/${task.reportId}`}
-                          className="inline-flex min-h-9 items-center justify-center rounded-md bg-brand px-2.5 text-[11.5px] font-medium text-surface hover:bg-brand-hover"
-                        >
-                          Show report
-                        </Link>
-                        <MoveMenu
-                          task={task}
-                          canMove={canMove(task)}
-                          onMove={(status) =>
-                            status === "done"
-                              ? setMoving({ task, status })
-                              : apply(task, status)
-                          }
-                        />
-                      </div>
-                    </article>
-                  );
-                })}
-
-                {column.cards.length === 0 ? (
-                  <p className="grid min-h-[132px] place-items-center rounded-lg border border-hairline border-dashed px-2 text-center text-[12px] text-ink/45">
-                    Nothing here.
-                  </p>
-                ) : null}
-
-                {column.hidden > 0 ? (
-                  <button
-                    type="button"
-                    onClick={() => setShowOlder(true)}
-                    className="min-h-11 rounded-md text-[12px] text-ink/60 underline"
-                  >
-                    Show {column.hidden} older (Done keeps {DONE_DAYS} days)
-                  </button>
-                ) : null}
-              </div>
-            </section>
-          ))}
-        </div>
-      ) : null}
+                  {column.hidden > 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => setShowOlder(true)}
+                      className="min-h-11 rounded-md text-[12px] text-ink/60 underline"
+                    >
+                      Show {column.hidden} older (Done keeps {DONE_DAYS} days)
+                    </button>
+                  ) : null}
+                </KanbanColumn>
+              ))}
+            </KanbanGrid>
+          </div>
+        ) : null}
+      </KanbanPage>
 
       <Dialog
         open={moving !== null}
@@ -493,17 +440,9 @@ export function TaskBoard() {
           />
         </DialogContent>
       </Dialog>
-    </DataPage>
+    </div>
   );
 }
-
-/** Solid tags: blue for Medium as asked, amber for High, red for Critical. */
-const PRIORITY_TONE_CLASS = {
-  neutral: "bg-surface-muted text-ink/70",
-  info: "bg-info text-surface",
-  warning: "bg-sun text-ink dark:text-white",
-  danger: "bg-destructive text-surface",
-} as const;
 
 function shortDate(date: string): string {
   return new Intl.DateTimeFormat("en-GB", {
@@ -511,19 +450,6 @@ function shortDate(date: string): string {
     month: "short",
     timeZone: "UTC",
   }).format(new Date(`${date}T00:00:00Z`));
-}
-
-function PriorityChip({ priority }: { priority: Priority }) {
-  return (
-    <span
-      className={cn(
-        "shrink-0 rounded-sm px-1.5 py-0.5 font-medium text-[10.5px]",
-        PRIORITY_TONE_CLASS[PRIORITY_TONE[priority]],
-      )}
-    >
-      {PRIORITY_LABEL[priority]}
-    </span>
-  );
 }
 
 function MoveMenu({
