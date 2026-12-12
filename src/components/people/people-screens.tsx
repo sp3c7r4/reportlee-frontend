@@ -9,8 +9,8 @@ import {
 import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { DataPage } from "@/components/dashboard/page-wrappers";
 import { useShell } from "@/components/dashboard/shell-context";
+import { SegmentedControl } from "@/components/tasks/kanban/kanban";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -64,7 +64,7 @@ function initials(name: string): string {
 function PersonAvatar({ name }: { name: string }) {
   return (
     <Avatar className="size-8 shrink-0 rounded-md shadow-none after:rounded-md">
-      <AvatarFallback className="rounded-md bg-surface-muted text-[10.5px] font-medium text-ink/70">
+      <AvatarFallback className="rounded-md bg-white text-[10.5px] font-medium text-ink/70 dark:bg-[#212226]">
         {initials(name)}
       </AvatarFallback>
     </Avatar>
@@ -72,7 +72,8 @@ function PersonAvatar({ name }: { name: string }) {
 }
 
 const ACTION_TONE = {
-  neutral: "bg-surface-muted text-ink/75 hover:bg-surface-muted/70",
+  neutral:
+    "bg-white text-ink/75 hover:bg-[#eef0f3] dark:bg-[#212226] dark:hover:bg-[#34363c]",
   danger: "bg-destructive/10 text-destructive hover:bg-destructive/15",
   success: "bg-success/10 text-success hover:bg-success/15",
   info: "bg-info/10 text-info hover:bg-info/15",
@@ -98,7 +99,7 @@ function RowAction({
       disabled={disabled}
       title={title}
       className={cn(
-        "min-h-11 whitespace-nowrap rounded-md px-2 text-[11.5px] font-medium disabled:opacity-40 sm:min-h-8",
+        "min-h-11 whitespace-nowrap rounded-lg px-2.5 text-[12px] disabled:opacity-40 sm:min-h-8",
         ACTION_TONE[tone],
       )}
     >
@@ -204,26 +205,26 @@ export function MembersScreen() {
 
   if (noAccess) {
     return (
-      <DataPage>
-        <h1 className="font-bold text-[24px] text-ink tracking-[-0.03em]">
+      <SpacePanel>
+        <h1 className="text-[34px] leading-[1.1] tracking-[-0.02em]">
           Members
         </h1>
-        <p className="mt-2 max-w-[60ch] text-[13px] text-ink/60 leading-[1.6]">
+        <p className="mt-2 max-w-[60ch] font-light text-[#5b5d63] text-[14px] leading-[1.6] dark:text-[#a6a8ae]">
           Members belong to Admins and Heads of Space. Ask your Workspace Admin
           if you need to see or change who is in the Workspace.
         </p>
-      </DataPage>
+      </SpacePanel>
     );
   }
 
   return (
-    <DataPage>
-      <header className="flex flex-wrap items-start justify-between gap-3">
+    <SpacePanel>
+      <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="font-bold text-[24px] text-ink tracking-[-0.03em]">
+          <h1 className="text-[34px] leading-[1.1] tracking-[-0.02em]">
             Members
           </h1>
-          <p className="mt-1 text-[13px] text-ink/60">
+          <p className="mt-2 font-light text-[#5b5d63] text-[14px] dark:text-[#a6a8ae]">
             {members.filter((member) => member.active).length} active ·{" "}
             {seats.limit === null
               ? "no member limit on this plan"
@@ -234,7 +235,7 @@ export function MembersScreen() {
           <Button
             onClick={() => setInviting(true)}
             disabled={rules.roles.length === 0 || busy}
-            className="min-h-11 gap-1.5 rounded-md bg-ink px-3 text-[13px] text-surface sm:min-h-9"
+            className="flex h-10 items-center gap-2 rounded-xl bg-[#111114] px-4 text-[13.5px] text-white hover:bg-black disabled:opacity-40 dark:bg-white dark:text-[#111114] dark:hover:bg-[#f1f2f5]"
           >
             <HugeiconsIcon icon={UserAdd01Icon} className="size-4" />
             Invite members
@@ -276,50 +277,37 @@ export function MembersScreen() {
         </p>
       ) : null}
 
-      <div className="mt-4 flex flex-wrap gap-1.5">
-        {(
-          [
-            ["all", "All"],
-            ["staff", "Staff"],
-            ["head", "Heads"],
-            ["admin", "Admins"],
-            ["invited", "Invited"],
-          ] as Array<[Filter, string]>
-        ).map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => setFilter(key)}
-            aria-pressed={filter === key}
-            className={cn(
-              "min-h-11 rounded-md border px-3 text-[12.5px] sm:min-h-9",
-              filter === key
-                ? "border-ink bg-ink text-surface"
-                : "border-hairline text-ink/70 hover:bg-surface-muted",
-            )}
-          >
-            {label}
-          </button>
-        ))}
+      <div className="mt-6 flex">
+        <SegmentedControl
+          value={filter}
+          onChange={setFilter}
+          options={[
+            { value: "all", label: "All" },
+            { value: "staff", label: "Staff" },
+            { value: "head", label: "Heads" },
+            { value: "admin", label: "Admins" },
+            { value: "invited", label: "Invited" },
+          ]}
+        />
       </div>
 
       {notice ? (
-        <p className="mt-3 rounded-md border border-hairline bg-surface-muted px-3 py-2 text-[12.5px] text-ink">
+        <p className="mt-4 rounded-xl bg-[#f6f7f9] px-4 py-3 text-[13px] dark:bg-[#2a2b30]">
           {notice}
         </p>
       ) : null}
 
-      <div className="mt-4 overflow-hidden rounded-lg border border-hairline">
+      <div className="mt-4 overflow-hidden rounded-2xl bg-[#f6f7f9] dark:bg-[#2a2b30]">
         <Table className="sm:table-fixed">
-          <TableHeader className="bg-surface-muted">
-            <TableRow className="border-hairline hover:bg-transparent">
-              <TableHead className="h-9 text-[11.5px] text-ink/55 uppercase tracking-wide">
+          <TableHeader>
+            <TableRow className="border-ink/[0.06] hover:bg-transparent">
+              <TableHead className="h-11 px-[18px] font-normal text-[12.5px] text-ink/55">
                 Member
               </TableHead>
-              <TableHead className="hidden h-9 w-[132px] text-[11.5px] text-ink/55 uppercase tracking-wide sm:table-cell">
+              <TableHead className="hidden h-11 w-[132px] px-[18px] font-normal text-[12.5px] text-ink/55 sm:table-cell">
                 Role
               </TableHead>
-              <TableHead className="h-9 w-auto text-right sm:w-[300px] text-[11.5px] text-ink/55 uppercase tracking-wide">
+              <TableHead className="h-11 w-auto px-[18px] text-right font-normal text-[12.5px] text-ink/55 sm:w-[340px]">
                 Actions
               </TableHead>
             </TableRow>
@@ -338,8 +326,11 @@ export function MembersScreen() {
               });
 
               return (
-                <TableRow key={member.membershipId} className="border-hairline">
-                  <TableCell className="px-3.5 py-2.5">
+                <TableRow
+                  key={member.membershipId}
+                  className="border-ink/[0.06]"
+                >
+                  <TableCell className="px-[18px] py-3">
                     <div className="flex min-w-0 items-center gap-2.5">
                       <PersonAvatar name={member.name} />
                       <div className="min-w-0">
@@ -363,11 +354,11 @@ export function MembersScreen() {
                     </div>
                   </TableCell>
 
-                  <TableCell className="hidden px-3.5 py-2.5 text-[12.5px] text-ink/70 sm:table-cell">
+                  <TableCell className="hidden px-[18px] py-3 text-[12.5px] text-ink/70 sm:table-cell">
                     {ROLE_LABEL[member.role]}
                   </TableCell>
 
-                  <TableCell className="px-3.5 py-2.5">
+                  <TableCell className="px-[18px] py-3">
                     <div className="flex flex-wrap items-center justify-start gap-1 sm:justify-end">
                       <RowAction
                         tone="neutral"
@@ -439,11 +430,11 @@ export function MembersScreen() {
             {rows.invites.map((invitation) => (
               <TableRow
                 key={invitation.id}
-                className="border-hairline bg-surface-muted/30 hover:bg-surface-muted/40"
+                className="border-ink/[0.06] hover:bg-transparent"
               >
-                <TableCell className="px-3.5 py-2.5">
+                <TableCell className="px-[18px] py-3">
                   <div className="flex min-w-0 items-center gap-2.5">
-                    <span className="grid size-8 shrink-0 place-items-center rounded-md border border-hairline border-dashed text-[11px] text-ink/45">
+                    <span className="grid size-8 shrink-0 place-items-center rounded-md border border-ink/20 border-dashed text-[11px] text-ink/45">
                       ?
                     </span>
                     <div className="min-w-0">
@@ -461,11 +452,11 @@ export function MembersScreen() {
                   </div>
                 </TableCell>
 
-                <TableCell className="hidden px-3.5 py-2.5 text-[12.5px] text-ink/70 sm:table-cell">
+                <TableCell className="hidden px-[18px] py-3 text-[12.5px] text-ink/70 sm:table-cell">
                   {ROLE_LABEL[invitation.role]}
                 </TableCell>
 
-                <TableCell className="px-3.5 py-2.5">
+                <TableCell className="px-[18px] py-3">
                   <div className="flex items-center justify-end">
                     <RowAction
                       tone="danger"
@@ -488,7 +479,7 @@ export function MembersScreen() {
             ))}
 
             {rows.people.length === 0 && rows.invites.length === 0 ? (
-              <TableRow className="border-hairline hover:bg-transparent">
+              <TableRow className="border-ink/[0.06] hover:bg-transparent">
                 <TableCell
                   colSpan={3}
                   className="py-6 text-center text-[13px] text-ink/60"
@@ -603,7 +594,7 @@ export function MembersScreen() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </DataPage>
+    </SpacePanel>
   );
 }
 
