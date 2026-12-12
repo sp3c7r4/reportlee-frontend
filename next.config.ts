@@ -5,6 +5,8 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   images: {
+    /* @info - Next 16 only honours a quality listed here; 90 keeps the dune photo sharp. */
+    qualities: [75, 90],
     remotePatterns: [{ protocol: "https", hostname: "images.unsplash.com" }],
   },
 };
