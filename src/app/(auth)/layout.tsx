@@ -35,8 +35,8 @@ export default async function AuthLayout({
     <div
       className={cn(
         kanbanFont.className,
-        "flex min-h-svh flex-col bg-[#e4e7ed] antialiased lg:grid lg:grid-cols-[41fr_59fr]",
-        theme === "dark" && "dark bg-[#2b2c31]",
+        "flex min-h-svh flex-col bg-white text-[#111114] antialiased lg:grid lg:grid-cols-[41fr_59fr]",
+        theme === "dark" && "dark bg-[#212226] text-white",
       )}
     >
       <aside className="hidden p-3 lg:block">
@@ -82,7 +82,7 @@ export default async function AuthLayout({
         </div>
       </aside>
 
-      <main className="m-3 flex flex-1 items-center justify-center rounded-3xl bg-white px-6 py-12 text-[#111114] lg:my-3 lg:mr-3 lg:ml-0 lg:px-10 dark:bg-[#212226] dark:text-white">
+      <main className="flex flex-1 items-center justify-center px-6 py-12 lg:px-10">
         <Reveal immediate className="w-full max-w-[360px]">
           <Link
             href="/"
