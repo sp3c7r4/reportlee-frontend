@@ -40,11 +40,11 @@ Accepting an invitation MUST make the Workspace appear for the invitee and the i
 - **THEN** the Workspace is in their Workspace list, selected
 - **AND** the Admin's Members screen shows them in the roster and no longer shows a pending invitation for them
 
-### Requirement: Sign-up names the invited address
+### Requirement: Sign-up says it is from an invitation
 
-The sign-up screen MUST show which address a saved invitation was sent to.
+The sign-up screen MUST tell a person with a saved invitation to use the address the invitation was sent to.
 
-#### Scenario: Different address
+#### Scenario: Invitation saved
 
-- **WHEN** an invitation is saved and the person types another email on the sign-up screen
-- **THEN** the screen says the invitation was sent to the masked address and that using it joins the Workspace
+- **WHEN** an invitation is saved and the person opens the sign-up screen
+- **THEN** the screen says they are signing up from an invitation and should use the invited email address

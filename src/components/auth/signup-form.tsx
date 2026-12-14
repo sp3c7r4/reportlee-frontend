@@ -7,7 +7,9 @@ import { AuthField } from "@/components/auth/auth-field";
 import { AuthSubmit } from "@/components/auth/auth-submit";
 import { FormAlert } from "@/components/auth/form-alert";
 import { signUp } from "@/lib/auth";
+import { hasPendingInvite } from "@/lib/invitations";
 import { writeFlow } from "@/lib/session";
+import { browserStorage } from "@/lib/tokens";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD = 8;
@@ -32,6 +34,12 @@ export function SignupForm() {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [invited, setInvited] = useState(false);
+
+  /* @info - Read after mount: sessionStorage does not exist while the server renders. */
+  useEffect(() => {
+    setInvited(hasPendingInvite(browserStorage()));
+  }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -92,6 +100,13 @@ export function SignupForm() {
         </p>
       </header>
 
+      {invited ? (
+        <p className="rounded-xl bg-[#f6f7f9] px-4 py-3 text-[13.5px] text-ink/80 leading-[1.55] dark:bg-[#2a2b30]">
+          You are signing up from an invitation. Use the email address the
+          invitation was sent to, and you will join the Workspace straight after
+          you verify it.
+        </p>
+      ) : null}
       {formError ? <FormAlert message={formError} /> : null}
 
       <div className="flex flex-col gap-5">

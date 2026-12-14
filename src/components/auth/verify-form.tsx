@@ -18,6 +18,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { requestSignInCode, resendCode, verifyCode } from "@/lib/auth";
+import { destinationAfterSession } from "@/lib/invitations";
 import {
   CODE_LENGTH,
   expiredAction,
@@ -27,6 +28,7 @@ import {
   resendSecondsLeft,
 } from "@/lib/otp";
 import { clearFlow, readFlow, writeFlow } from "@/lib/session";
+import { browserStorage } from "@/lib/tokens";
 
 type VerifyFormProps = {
   flow: FlowConfig;
@@ -174,7 +176,11 @@ export function VerifyForm({ flow, email }: VerifyFormProps) {
     // A session means the pair is stored and the flow is spent. A reset keeps its
     // flow: the token in it is what the set-password screen carries.
     if (result.data.session) clearFlow();
-    router.replace(flow.destination);
+    router.replace(
+      result.data.session
+        ? destinationAfterSession(browserStorage(), flow.destination)
+        : flow.destination,
+    );
   }
 
   return (

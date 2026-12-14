@@ -81,6 +81,7 @@ export function OnboardingFlow({ initialStep }: OnboardingFlowProps) {
   /* @info - The Workspace the rest of the flow writes into. Set by step 1 or read from an
    * Admin membership on mount (D3, D9). */
   const [workspaceId, setWorkspaceId] = useState<string | null>(null);
+  const arrived = useRef(false);
   const [pending, setPending] = useState(false);
   const [formError, setFormError] = useState<string | undefined>();
   const [slugHint, setSlugHint] = useState<string | undefined>();
@@ -100,15 +101,25 @@ export function OnboardingFlow({ initialStep }: OnboardingFlowProps) {
 
   /* @info - D3: setup belongs to a Workspace the person administers. `lastWorkspaceId`
    * names the one they were last in, and only an Admin membership there opens the flow on
-   * Spaces. A person invited to someone else's Workspace as Staff or Head is offered the
-   * first step and takes no id from that membership. */
+   * Spaces. A person invited to someone else's Workspace as Staff or Head goes straight to
+   * the dashboard (invite-signup-joins-workspace D4). */
   useEffect(() => {
     let live = true;
     void me.fetchMemberships().then((result) => {
       if (!live || !result.ok) return;
       const { memberships, lastWorkspaceId } = result.data;
       const held = memberships.find((m) => m.workspaceId === lastWorkspaceId);
-      if (!held || held.role !== "admin") return;
+      if (!held || held.role !== "admin") {
+        /* @info - Anyone who already belongs somewhere (an invitee as Staff or Head, say)
+         * must never be offered to create a Workspace by accident. */
+        /* Only on arrival: later step changes re-run this effect after this very flow
+         * created the Workspace, and must not bounce the person out mid-setup. */
+        if (!arrived.current && memberships.length > 0)
+          router.replace("/dashboard");
+        arrived.current = true;
+        return;
+      }
+      arrived.current = true;
       setWorkspaceId(held.workspaceId);
       void members.listSpaces(held.workspaceId).then((spaces) => {
         if (live && spaces.ok)

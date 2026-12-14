@@ -24,7 +24,7 @@ No migration.
 - `src/lib/invitations.ts`: store `{ token, savedAt }`, reject a token older than seven days, one read-and-clear function.
 - `src/lib/otp.ts`: `destination` for `signup` and `login` flows resolved through that function.
 - `verify-form.tsx`, `otp-login-form.tsx`, `login-form.tsx`: use the shared resolver. No new network call.
-- `signup-form.tsx`: show the masked address from `POST /invitations/preview` when a token is saved.
+- `signup-form.tsx`: show a note when an invitation is saved. It cannot name the address: `POST /invitations/preview` needs a signed-in caller, and a person signing up is not signed in yet.
 - `onboarding-flow.tsx`: redirect when a Membership exists, per D4.
 - Mirrored types: none change.
 
@@ -45,7 +45,7 @@ Logic and tests in `invitations.ts`, then the flow table, then the forms, then o
 - AC4 OTP sign-in with a saved invitation goes to the invitation.
 - AC5 A token older than seven days is ignored and cleared.
 - AC6 A person with a Membership who opens `/onboarding` reaches the dashboard.
-- AC7 An invitation for another address shows the server's message, and the token is cleared.
+- AC7 The sign-up screen notes the invitation. An invitation for another address shows the server's message on the accept page, and the token is cleared.
 
 ## Open questions
 

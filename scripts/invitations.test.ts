@@ -3,7 +3,10 @@ import { test } from "node:test";
 import type { Client } from "../src/lib/api.ts";
 import {
   createInvitations,
+  destinationAfterSession,
+  hasPendingInvite,
   PENDING_INVITE_KEY,
+  PENDING_INVITE_MAX_AGE_MS,
   rememberInvite,
   takePendingInvitePath,
 } from "../src/lib/invitations.ts";
@@ -57,4 +60,43 @@ test("a malformed token is not remembered", () => {
 
 test("no storage means no return path", () => {
   assert.equal(takePendingInvitePath(null), null);
+});
+
+test("a saved invitation outranks the flow's own destination, once", () => {
+  const storage = memory();
+  rememberInvite(storage, TOKEN);
+  assert.equal(
+    destinationAfterSession(storage, "/onboarding"),
+    `/invite/${TOKEN}`,
+  );
+  assert.equal(destinationAfterSession(storage, "/onboarding"), "/onboarding");
+});
+
+test("no saved invitation means the fallback", () => {
+  assert.equal(destinationAfterSession(memory(), "/dashboard"), "/dashboard");
+  assert.equal(destinationAfterSession(null, "/dashboard"), "/dashboard");
+});
+
+test("an invitation older than seven days is ignored and cleared", () => {
+  const storage = memory();
+  rememberInvite(storage, TOKEN, 1_000);
+  const later = 1_000 + PENDING_INVITE_MAX_AGE_MS + 1;
+  assert.equal(hasPendingInvite(storage, later), false);
+  assert.equal(
+    destinationAfterSession(storage, "/dashboard", later),
+    "/dashboard",
+  );
+  assert.equal(storage.getItem(PENDING_INVITE_KEY), null);
+});
+
+test("peeking does not consume the invitation", () => {
+  const storage = memory();
+  rememberInvite(storage, TOKEN);
+  assert.equal(hasPendingInvite(storage), true);
+  assert.equal(takePendingInvitePath(storage), `/invite/${TOKEN}`);
+});
+
+test("a legacy unstamped value is still honoured once", () => {
+  const storage = memory({ [PENDING_INVITE_KEY]: TOKEN });
+  assert.equal(takePendingInvitePath(storage), `/invite/${TOKEN}`);
 });
