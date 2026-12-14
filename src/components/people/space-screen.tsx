@@ -3,7 +3,7 @@
 import { Delete02Icon, PlusSignIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
-import { use, useEffect, useMemo, useState } from "react";
+import { use, useEffect, useMemo, useRef, useState } from "react";
 import { useShell } from "@/components/dashboard/shell-context";
 import { KanbanPage, SegmentedControl } from "@/components/tasks/kanban/kanban";
 import { Button } from "@/components/ui/button";
@@ -194,15 +194,18 @@ export function SpaceScreen({ id }: { id: string }) {
     space,
   );
 
-  const saveTemplate = (next: KpiTemplateField[]) => {
-    setTemplate(next);
-    recordAudit(window.localStorage, membership.id, {
-      at: new Date().toISOString(),
-      actorMembershipId: membership.id,
-      action: "settings.change",
-      target: space.id,
-      summary: `KPI template for ${space.name}`,
+  /* @info - The server owns the template. It was only kept in this page before, so a Staff
+     member starting a Report never saw it. The screen shows the saved list after the answer. */
+  const saveTemplate = async (next: KpiTemplateField[]) => {
+    if (!space) return;
+    const result = await membersApi.updateSpace(workspace.id, space.id, {
+      kpiTemplate: next,
     });
+    if (!result.ok) {
+      setNotice(result.message);
+      return;
+    }
+    setTemplate(next);
     setNotice("Saved. Reports started after this change use the new fields.");
   };
 
@@ -369,10 +372,15 @@ function TemplateEditor({
 }: {
   template: KpiTemplateField[];
   guard: { allowed: boolean; reason: string | null };
-  onSave: (next: KpiTemplateField[]) => void;
+  onSave: (next: KpiTemplateField[]) => void | Promise<void>;
   sampleRow: { name: string; unit: string; value: number | null } | null;
 }) {
-  const [rows, setRows] = useState<KpiTemplateField[]>(template);
+  /* @info - Each row keeps an id of its own. Keyed by its text, the row remounted on every
+     letter and the input lost focus. */
+  const nextId = useRef(0);
+  const [rows, setRows] = useState<Array<KpiTemplateField & { rid: number }>>(
+    () => template.map((row) => ({ ...row, rid: nextId.current++ })),
+  );
 
   return (
     <section className="mt-4 rounded-2xl bg-[#f6f7f9] p-[18px] dark:bg-[#2a2b30]">
@@ -387,10 +395,7 @@ function TemplateEditor({
 
       <div className="mt-3 grid gap-2">
         {rows.map((row, index) => (
-          <div
-            key={`${row.name}-${index}`}
-            className="flex flex-wrap items-center gap-2"
-          >
+          <div key={row.rid} className="flex flex-wrap items-center gap-2">
             <input
               aria-label={`KPI name ${index + 1}`}
               value={row.name}
@@ -444,7 +449,10 @@ function TemplateEditor({
           variant="blue"
           disabled={!guard.allowed}
           onClick={() =>
-            setRows((current) => [...current, { name: "", unit: "count" }])
+            setRows((current) => [
+              ...current,
+              { name: "", unit: "count", rid: nextId.current++ },
+            ])
           }
           className="min-h-11 gap-1.5 px-3.5 text-[13px]"
         >
@@ -453,7 +461,16 @@ function TemplateEditor({
         </Button>
         <Button
           disabled={!guard.allowed}
-          onClick={() => onSave(rows.filter((row) => row.name.trim() !== ""))}
+          onClick={() =>
+            void onSave(
+              rows
+                .filter((row) => row.name.trim() !== "")
+                .map(({ name, unit }) => ({
+                  name: name.trim(),
+                  unit: unit.trim(),
+                })),
+            )
+          }
           className="min-h-11 rounded-md bg-ink px-3 text-[12.5px] text-surface"
         >
           Save template
