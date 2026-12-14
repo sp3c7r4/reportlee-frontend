@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { Monogram } from "@/components/brand/monogram";
 import { Button } from "@/components/ui/button";
 import { signOut } from "@/lib/auth";
 import {
@@ -78,6 +79,7 @@ export function InviteAccept({ token }: { token: string }) {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-4 px-6 py-12">
+      <Monogram className="-mb-1 size-10 self-start rounded-lg" />
       {state.kind === "loading" ? (
         <p className="text-[14px] text-ink/60">Checking your invitation.</p>
       ) : null}
@@ -85,12 +87,12 @@ export function InviteAccept({ token }: { token: string }) {
       {state.kind === "signed-out" ? (
         <>
           <h1 className="font-bold text-[24px] text-ink">You are invited</h1>
-          <p className="text-[14px] text-ink/60 leading-[1.6]">
+          <p className="-mt-2 text-[14px] text-ink/60 leading-[1.6]">
             Sign in with the email address the invitation was sent to, and you
             will come straight back here. New to Reportlee? Create an account
             first, then open this link again from your email.
           </p>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Link
               href="/login"
               className="inline-flex min-h-11 items-center rounded-xl bg-ink px-4 text-[13px] text-surface"
@@ -112,7 +114,7 @@ export function InviteAccept({ token }: { token: string }) {
           <h1 className="font-bold text-[24px] text-ink">
             Join {state.preview.workspaceName}
           </h1>
-          <p className="text-[14px] text-ink/60 leading-[1.6]">
+          <p className="-mt-2 text-[14px] text-ink/60 leading-[1.6]">
             You are invited as {ROLE[state.preview.role]}
             {state.preview.spaceName ? ` in ${state.preview.spaceName}` : ""}.
             This invitation is for {state.preview.email}.
@@ -133,7 +135,10 @@ export function InviteAccept({ token }: { token: string }) {
           <h1 className="font-bold text-[24px] text-ink">
             This invitation did not work
           </h1>
-          <p role="alert" className="text-[14px] text-ink/60 leading-[1.6]">
+          <p
+            role="alert"
+            className="-mt-2 text-[14px] text-ink/60 leading-[1.6]"
+          >
             {state.message}
           </p>
           <div className="flex flex-wrap gap-2">

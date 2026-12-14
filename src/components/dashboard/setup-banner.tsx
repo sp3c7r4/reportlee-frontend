@@ -1,5 +1,7 @@
 "use client";
 
+import { Alert02Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
@@ -53,12 +55,25 @@ export function SetupBanner() {
   if (!isAdmin || !state || state.finished || !state.reason) return null;
 
   return (
-    <div className="border-hairline border-b bg-warning/10 px-4 py-2 text-[12.5px] text-ink">
-      {state.reason}{" "}
-      <Link href="/onboarding?step=spaces" className="font-medium underline">
+    <div className="mx-3 mt-3 flex flex-col gap-3 rounded-2xl bg-white p-3 pl-4 sm:flex-row sm:items-center sm:justify-between lg:ml-1.5 dark:bg-[#212226]">
+      <div className="flex items-center gap-3">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#ffa500] text-[#111114]">
+          <HugeiconsIcon
+            icon={Alert02Icon}
+            strokeWidth={2.4}
+            className="size-4"
+          />
+        </span>
+        <p className="text-[13.5px] text-[#111114] leading-snug dark:text-white">
+          {state.reason}
+        </p>
+      </div>
+      <Link
+        href="/onboarding?step=spaces"
+        className="inline-flex h-9 shrink-0 items-center justify-center rounded-xl bg-[#111114] px-4 text-[13px] text-white dark:bg-white dark:text-[#111114]"
+      >
         Finish setting up
       </Link>
-      .
     </div>
   );
 }

@@ -56,7 +56,7 @@ function KeywordUnderline() {
 export function Hero() {
   const ref = useRef<HTMLElement>(null);
   /* @info - A teaser only: off by default, and nothing is saved. Real AI control lives in the Workspace settings. */
-  const [ai, setAi] = useState(false);
+  const [ai, setAi] = useState(true);
 
   useGSAP(
     () => {
