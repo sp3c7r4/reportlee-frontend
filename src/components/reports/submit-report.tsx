@@ -22,6 +22,7 @@ import {
   type ReportDraft,
   type ReportingPeriod,
   type ReportLocation,
+  SAMPLE_NOW,
   SUBMISSION_WINDOW_MS,
 } from "@/data/reports";
 import { putWithProgress } from "@/lib/attachment-upload";
@@ -50,10 +51,12 @@ import {
   submissionStatusFor,
   submitBlockers,
 } from "@/lib/report-draft";
+import { primaryAction } from "@/lib/report-view";
 import {
   clearEditCopy,
   type DraftContent,
   hiddenReportIds,
+  putHandoff,
   readEditCopy,
   reportsApi,
   SUBMITTED_KEY,
@@ -757,6 +760,20 @@ export function SubmitReport() {
   // An edit handoff bypasses this screen: the author is correcting a Report, not
   // starting a second one for the period.
   if (alreadySubmitted && !editTarget) {
+    const first = ownVisible[0];
+    const act = first
+      ? primaryAction(
+          first,
+          {
+            membershipId: membership.id,
+            role: membership.role,
+            space: membership.space,
+          },
+          SAMPLE_NOW,
+          { workspaceReadOnly: workspace.readOnly },
+        )
+      : null;
+    const addMore = act?.kind === "edit" || act?.kind === "resubmit";
     return (
       <Shell>
         <div>
@@ -770,6 +787,23 @@ export function SubmitReport() {
           >
             Open report
           </Link>
+          {addMore ? (
+            <button
+              type="button"
+              onClick={() => {
+                /* @info - Same handoff the report page uses: the form reopens this report to add to it. */
+                putHandoff(
+                  window.localStorage,
+                  membership.id,
+                  ownVisible[0].id,
+                );
+                window.location.assign("/dashboard/reports/new");
+              }}
+              className="mt-4 ml-2 inline-flex min-h-11 items-center rounded-[10px] border border-hairline px-3.5 text-[13px] text-ink"
+            >
+              Submit another report
+            </button>
+          ) : null}
         </div>
       </Shell>
     );
