@@ -10,7 +10,6 @@ import { Button } from "@/components/ui/button";
 import type { RosterMember, SpaceSummary } from "@/data/members";
 import { type KpiTemplateField, periodLabel } from "@/data/reports";
 import { ROLE_LABEL } from "@/data/viewer";
-import { recordAudit } from "@/lib/audit";
 import {
   members as membersApi,
   toRosterMember,
