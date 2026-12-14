@@ -96,6 +96,12 @@ export function createMembers(client: typeof api) {
         invitations: rows,
       }),
 
+    resendInvitation: (workspaceId: string, invitationId: string) =>
+      client.post<{ id: string; status: "pending" }>(
+        `/workspaces/${workspaceId}/invitations/${invitationId}/resend`,
+        {},
+      ),
+
     revokeInvitation: (workspaceId: string, invitationId: string) =>
       client.del<void>(
         `/workspaces/${workspaceId}/invitations/${invitationId}`,

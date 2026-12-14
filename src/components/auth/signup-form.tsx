@@ -7,7 +7,7 @@ import { AuthField } from "@/components/auth/auth-field";
 import { AuthSubmit } from "@/components/auth/auth-submit";
 import { FormAlert } from "@/components/auth/form-alert";
 import { signUp } from "@/lib/auth";
-import { hasPendingInvite } from "@/lib/invitations";
+import { hasPendingInvite, invitedEmail } from "@/lib/invitations";
 import { writeFlow } from "@/lib/session";
 import { browserStorage } from "@/lib/tokens";
 
@@ -39,6 +39,7 @@ export function SignupForm() {
   /* @info - Read after mount: sessionStorage does not exist while the server renders. */
   useEffect(() => {
     setInvited(hasPendingInvite(browserStorage()));
+    setEmail((current) => current || invitedEmail(browserStorage()));
   }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -102,8 +103,8 @@ export function SignupForm() {
 
       {invited ? (
         <p className="rounded-xl bg-[#f6f7f9] px-4 py-3 text-[13.5px] text-ink/80 leading-[1.55] dark:bg-[#2a2b30]">
-          You are signing up from an invitation. Use the email address the
-          invitation was sent to, and you will join the Workspace straight after
+          You are signing up from an invitation. We filled in the address it was
+          sent to. Use that one, and you will join the Workspace straight after
           you verify it.
         </p>
       ) : null}

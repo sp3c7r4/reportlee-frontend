@@ -7,16 +7,18 @@ import { Monogram } from "@/components/brand/monogram";
 import { Button } from "@/components/ui/button";
 import { signOut } from "@/lib/auth";
 import {
+  type InvitationLookup,
   type InvitationPreview,
   invitations,
   rememberInvite,
+  rememberInvitedEmail,
 } from "@/lib/invitations";
 import { me } from "@/lib/me";
 import { browserStorage, hasSession } from "@/lib/tokens";
 
 type State =
   | { kind: "loading" }
-  | { kind: "signed-out" }
+  | { kind: "signed-out"; lookup: InvitationLookup | null }
   | { kind: "ready"; preview: InvitationPreview }
   | { kind: "accepting"; preview: InvitationPreview }
   | { kind: "failed"; message: string };
@@ -40,8 +42,21 @@ export function InviteAccept({ token }: { token: string }) {
     window.history.replaceState(null, "", "/invite");
     if (!hasSession(browserStorage())) {
       rememberInvite(browserStorage(), token);
-      setState({ kind: "signed-out" });
-      return;
+      let live = true;
+      /* @info - A dead link still shows the plain sign-in and sign-up choice, and the server's
+         refusal comes when they accept. The lookup only adds the address and the right button. */
+      void invitations.lookup(token).then((result) => {
+        if (!live) return;
+        if (result.ok)
+          rememberInvitedEmail(browserStorage(), result.data.email);
+        setState({
+          kind: "signed-out",
+          lookup: result.ok ? result.data : null,
+        });
+      });
+      return () => {
+        live = false;
+      };
     }
     let alive = true;
     void invitations.preview(token).then((result) => {
@@ -86,25 +101,37 @@ export function InviteAccept({ token }: { token: string }) {
 
       {state.kind === "signed-out" ? (
         <>
-          <h1 className="font-bold text-[24px] text-ink">You are invited</h1>
+          <h1 className="font-bold text-[24px] text-ink">
+            {state.lookup
+              ? `Join ${state.lookup.workspaceName}`
+              : "You are invited"}
+          </h1>
           <p className="-mt-2 text-[14px] text-ink/60 leading-[1.6]">
-            Sign in with the email address the invitation was sent to, and you
-            will come straight back here. New to Reportlee? Create an account
-            first, then open this link again from your email.
+            {state.lookup
+              ? `You are invited as ${ROLE[state.lookup.role]}${state.lookup.spaceName ? ` in ${state.lookup.spaceName}` : ""}. The invitation was sent to ${state.lookup.email}. ${state.lookup.accountExists ? "Sign in to accept it." : "Create your account to accept it."}`
+              : "Sign in or create an account with the email address the invitation was sent to, and you will come straight back here."}
           </p>
           <div className="flex flex-wrap gap-2">
-            <Link
-              href="/login"
-              className="inline-flex min-h-11 items-center rounded-xl bg-ink px-4 text-[13px] text-surface"
-            >
-              Sign in
-            </Link>
-            <Link
-              href="/signup"
-              className="inline-flex min-h-11 items-center rounded-xl border border-hairline px-4 text-[13px] text-ink"
-            >
-              Create an account
-            </Link>
+            {!state.lookup || state.lookup.accountExists ? (
+              <Link
+                href="/login"
+                className="inline-flex min-h-11 items-center rounded-xl bg-ink px-4 text-[13px] text-surface"
+              >
+                Sign in
+              </Link>
+            ) : null}
+            {!state.lookup || !state.lookup.accountExists ? (
+              <Link
+                href="/signup"
+                className={
+                  state.lookup
+                    ? "inline-flex min-h-11 items-center rounded-xl bg-ink px-4 text-[13px] text-surface"
+                    : "inline-flex min-h-11 items-center rounded-xl border border-hairline px-4 text-[13px] text-ink"
+                }
+              >
+                Create an account
+              </Link>
+            ) : null}
           </div>
         </>
       ) : null}

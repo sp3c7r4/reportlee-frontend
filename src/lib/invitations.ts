@@ -21,7 +21,12 @@ export type InvitationAccepted = {
   workspace: { id: string; name: string };
 };
 
+/** `POST /invitations/lookup`: no sign-in needed, the token is the credential. */
+export type InvitationLookup = InvitationPreview & { accountExists: boolean };
+
 export const createInvitations = (client: typeof api) => ({
+  lookup: (token: string) =>
+    client.post<InvitationLookup>("/invitations/lookup", { token }),
   preview: (token: string) =>
     client.post<InvitationPreview>("/invitations/preview", { token }),
   accept: (token: string) =>
@@ -108,4 +113,31 @@ export function destinationAfterSession(
   now: number = Date.now(),
 ): string {
   return takePendingInvitePath(storage, now) ?? fallback;
+}
+
+/**
+ * @info - The invited address, kept for this tab so the sign-up and sign-in forms can start with
+ * it filled in. It is a starting value only: the person can change it, and the server still
+ * matches the verified email on accept.
+ */
+export const INVITED_EMAIL_KEY = "reportlee.invite.email";
+
+export function rememberInvitedEmail(
+  storage: TokenStorage | null,
+  email: string,
+) {
+  if (!storage) return;
+  try {
+    storage.setItem(INVITED_EMAIL_KEY, email);
+  } catch {
+    /* @info - Blocked storage only means the field starts empty. */
+  }
+}
+
+export function invitedEmail(storage: TokenStorage | null): string {
+  try {
+    return storage?.getItem(INVITED_EMAIL_KEY) ?? "";
+  } catch {
+    return "";
+  }
 }

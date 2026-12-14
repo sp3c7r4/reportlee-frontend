@@ -4,6 +4,7 @@ import {
   ArchiveIcon,
   CheckmarkCircle02Icon,
   Delete02Icon,
+  Mail01Icon,
   PlusSignIcon,
   UserAdd01Icon,
   UserBlock01Icon,
@@ -520,7 +521,28 @@ export function MembersScreen() {
                   </TableCell>
 
                   <TableCell className="px-[18px] py-3">
-                    <div className="flex items-center justify-end">
+                    <div className="flex items-center justify-end gap-1">
+                      <RowAction
+                        tone="neutral"
+                        onClick={() => {
+                          void write(
+                            () =>
+                              membersApi.resendInvitation(
+                                workspace.id,
+                                invitation.id,
+                              ),
+                            `Invitation to ${invitation.email} sent again. The old link no longer works.`,
+                          );
+                        }}
+                      >
+                        <span className="inline-flex items-center gap-1.5">
+                          <HugeiconsIcon
+                            icon={Mail01Icon}
+                            className="size-3.5"
+                          />
+                          Resend
+                        </span>
+                      </RowAction>
                       <RowAction
                         tone="danger"
                         onClick={() => {

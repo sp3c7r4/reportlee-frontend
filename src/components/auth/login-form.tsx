@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { AuthField } from "@/components/auth/auth-field";
 import { AuthSubmit } from "@/components/auth/auth-submit";
 import { FormAlert } from "@/components/auth/form-alert";
 import { signIn } from "@/lib/auth";
-import { destinationAfterSession } from "@/lib/invitations";
+import { destinationAfterSession, invitedEmail } from "@/lib/invitations";
 import { browserStorage } from "@/lib/tokens";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -29,6 +29,11 @@ export function LoginForm() {
   const [formError, setFormError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const router = useRouter();
+
+  /* @info - From an invitation link: start with the invited address. It stays editable. */
+  useEffect(() => {
+    setEmail((current) => current || invitedEmail(browserStorage()));
+  }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
