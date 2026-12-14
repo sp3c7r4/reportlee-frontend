@@ -15,15 +15,15 @@ import type { StatusKey, StatusSlice } from "./overview-data";
  */
 
 const COLOURS: Record<StatusKey, string> = {
-  approved: "stroke-[#257de0] dark:stroke-[#338ced]",
+  approved: "stroke-[#00b894] dark:stroke-[#00a888]",
   review: "stroke-[#f47230] dark:stroke-[#e76624]",
-  sentBack: "stroke-[#00b894] dark:stroke-[#00a888]",
+  sentBack: "stroke-[#257de0] dark:stroke-[#338ced]",
   missing: "stroke-[#f2a600] dark:stroke-[#f2a600]",
 };
 const SWATCH: Record<StatusKey, string> = {
-  approved: "bg-[#257de0] dark:bg-[#338ced]",
+  approved: "bg-[#00b894] dark:bg-[#00a888]",
   review: "bg-[#f47230] dark:bg-[#e76624]",
-  sentBack: "bg-[#00b894] dark:bg-[#00a888]",
+  sentBack: "bg-[#257de0] dark:bg-[#338ced]",
   missing: "bg-[#f2a600] dark:bg-[#f2a600]",
 };
 

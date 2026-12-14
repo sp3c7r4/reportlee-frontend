@@ -109,6 +109,12 @@ export function SpaceScreen({ id }: { id: string }) {
   );
   const [notice, setNotice] = useState<string | null>(null);
 
+  /* @info - The Space arrives after the first render, so the state above started empty and the
+     saved template never showed. Follow the Space once it is loaded. */
+  useEffect(() => {
+    setTemplate(space?.kpiTemplate ?? []);
+  }, [space]);
+
   /* @info - The review route is the Workspace's report list; a Head's answer is already their own
      Space, and an Admin sees every Space, so the Space name filters what arrives. */
   const [reviewRows, setReviewRows] = useState<ReviewReportDto[]>([]);
@@ -352,6 +358,7 @@ export function SpaceScreen({ id }: { id: string }) {
 
         {tab === "template" ? (
           <TemplateEditor
+            key={JSON.stringify(template)}
             template={template}
             guard={guard}
             onSave={saveTemplate}

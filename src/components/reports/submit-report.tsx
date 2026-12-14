@@ -1206,11 +1206,11 @@ export function SubmitReport() {
           </Card>
         ) : null}
 
-        {/* The phone's copy of the one action: it arrives at the end of the page. */}
+        {/* The same action again at the end of the page, as wide as the cards above it. */}
         <Button
           onClick={onSubmit}
           disabled={submitting}
-          className="h-12 w-full rounded-xl bg-[#111114] text-[15px] text-white md:hidden dark:bg-white dark:text-[#111114]"
+          className="h-12 w-full rounded-xl bg-[#111114] text-[15px] text-white dark:bg-white dark:text-[#111114]"
         >
           {submitting
             ? "Saving"
