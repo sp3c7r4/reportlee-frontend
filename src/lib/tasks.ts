@@ -1,4 +1,5 @@
 import type { RosterMember } from "../data/members";
+import { type ApiResult, api } from "./api.ts";
 import {
   type Priority,
   type Task,
@@ -66,10 +67,11 @@ export const VIEW_LABEL: Record<View, string> = {
 };
 
 export function viewsFor(viewer: TaskViewer): View[] {
-  if (viewer.role === "staff") return ["mine"];
+  /* @info - Mirrors VIEWS_FOR in the backend task service. Anyone can assign and be assigned
+     a task now, so every role has "mine" and "by". */
+  if (viewer.role === "staff") return ["mine", "by"];
   if (viewer.role === "head") return ["mine", "by", "space"];
-  // An Admin authors no Reports, so "Assigned to me" would read as their own work.
-  return ["by", "all"];
+  return ["mine", "by", "all"];
 }
 
 export function effectiveView(viewer: TaskViewer, requested: View): View {
@@ -243,5 +245,81 @@ export function newTask(input: {
     createdAt: input.now,
   };
 }
+
+/**
+ * The two pickers of the New task dialog. "Assigned to" may be anyone active except the
+ * person chosen as "Assigned by", since a task assigned to its own assigner is a self task.
+ * The server repeats every one of these checks.
+ */
+export function assigneeOptions(
+  roster: RosterMember[],
+  assignedBy: string,
+): RosterMember[] {
+  return roster.filter(
+    (member) => member.active && member.membershipId !== assignedBy,
+  );
+}
+
+export type NewTaskInput = {
+  mode: "self" | "assigned";
+  title: string;
+  dueAt: string;
+  priority: Priority;
+  assignedByMembershipId: string;
+  assigneeMembershipId: string;
+};
+
+/** Field errors for the dialog, keyed by field. An empty object means send it. */
+export function newTaskProblems(
+  input: NewTaskInput,
+  now: string,
+): Record<string, string> {
+  const errors: Record<string, string> = {};
+  if (input.title.trim() === "") errors.title = "Write what needs doing.";
+  else if (input.title.trim().length > 140)
+    errors.title = "Keep the title to 140 characters.";
+  const due = dueProblem(input.dueAt, now);
+  if (due) errors.dueAt = due;
+  if (input.mode === "assigned") {
+    if (!input.assignedByMembershipId)
+      errors.assignedBy = "Choose who assigned it.";
+    if (!input.assigneeMembershipId)
+      errors.assignee = "Choose who it is assigned to.";
+    else if (input.assigneeMembershipId === input.assignedByMembershipId)
+      errors.assignee = "Choose a different person from Assigned by.";
+  }
+  return errors;
+}
+
+export const createTasksApi = (client: typeof api) => ({
+  list: async (workspaceId: string, view: View): Promise<ApiResult<Task[]>> => {
+    const result = await client.get<Task[] | null>(
+      `/tasks?workspaceId=${encodeURIComponent(workspaceId)}&view=${view}`,
+    );
+    return result.ok ? { ok: true, data: result.data ?? [] } : result;
+  },
+  create: (workspaceId: string, input: NewTaskInput) =>
+    client.post<Task>("/tasks", {
+      workspaceId,
+      mode: input.mode,
+      title: input.title.trim(),
+      dueAt: input.dueAt,
+      priority: input.priority,
+      ...(input.mode === "assigned"
+        ? {
+            assignedByMembershipId: input.assignedByMembershipId,
+            assigneeMembershipId: input.assigneeMembershipId,
+          }
+        : {}),
+    }),
+  move: (id: string, status: TaskStatus, completionNote?: string) =>
+    client.patch<Task>(`/tasks/${id}`, {
+      status,
+      ...(completionNote ? { completionNote } : {}),
+    }),
+  remove: (id: string) => client.del<void>(`/tasks/${id}`),
+});
+
+export const tasksApi = createTasksApi(api);
 
 export { SAMPLE_TASKS };

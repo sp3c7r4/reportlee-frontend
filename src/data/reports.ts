@@ -213,7 +213,19 @@ export type Comment = {
   attachments?: Attachment[];
 };
 
+/** Frozen into a Report at submit (report-includes-tasks). Later changes to the task do not touch it. */
+export type ReportTask = {
+  id: string;
+  title: string;
+  status: "todo" | "doing" | "done";
+  priority: "low" | "medium" | "high" | "critical";
+  dueAt: string;
+  assignedByName: string;
+};
+
 export type Report = ReportDraft & {
+  /** Absent on older answers. */
+  tasks?: ReportTask[];
   /** The period's name, from the server. Absent on older stored copies. */
   periodLabel?: string;
   submittedAt: string;

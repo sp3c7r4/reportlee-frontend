@@ -11,10 +11,14 @@ export type Priority = "low" | "medium" | "high" | "critical";
 
 export type Task = {
   id: string;
-  reportId: string;
+  /** Null for a task made from the board; set when it was raised on a Report. */
+  reportId: string | null;
   title: string;
   assigneeMembershipId: string;
   assignedByMembershipId: string;
+  /** Names arrive with the API row, so a card never needs the roster. */
+  assigneeName?: string;
+  assignedByName?: string;
   /** YYYY-MM-DD, in the Workspace's timezone. Required. */
   dueAt: string;
   status: TaskStatus;

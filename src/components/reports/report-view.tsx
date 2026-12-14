@@ -403,6 +403,35 @@ export function ReportView({ reportId }: { reportId: string }) {
               );
             })}
 
+            {report.tasks && report.tasks.length > 0 ? (
+              <section className="rounded-2xl bg-[#f6f7f9] p-5 dark:bg-[#2a2b30]">
+                <h2 className="text-[17px]">Tasks</h2>
+                <ul className="mt-3 flex flex-col gap-2">
+                  {report.tasks.map((task) => (
+                    <li
+                      key={task.id}
+                      className="rounded-xl bg-white px-4 py-3 text-[14px] dark:bg-[#212226]"
+                    >
+                      <span className="[overflow-wrap:anywhere]">
+                        {task.title}
+                      </span>
+                      <span className="mt-0.5 block font-light text-[12.5px] opacity-60">
+                        {task.status === "todo"
+                          ? "To do"
+                          : task.status === "doing"
+                            ? "Doing"
+                            : "Done"}
+                        {" · Due "}
+                        {task.dueAt}
+                        {" · Assigned by "}
+                        {task.assignedByName}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+
             {report.kpis.length > 0 ? (
               <section className="rounded-2xl bg-[#f6f7f9] p-5 dark:bg-[#2a2b30]">
                 <h2 className="text-[17px]">KPIs</h2>

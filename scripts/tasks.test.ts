@@ -4,7 +4,9 @@ import { CO_LEAGUE_ROSTER } from "../src/data/members.ts";
 import { SAMPLE_NOW } from "../src/data/reports.ts";
 import { SAMPLE_TASKS } from "../src/data/tasks.ts";
 import {
+  assigneeOptions,
   assigneeProblem,
+  newTaskProblems,
   PRIORITY_LABEL,
   priorityOf,
   sortByPriority,
@@ -40,21 +42,20 @@ const assignee = {
   space: "Platform",
 };
 
-test("a Staff member is offered Assigned to me only", () => {
-  assert.deepEqual(viewsFor(staff), ["mine"]);
+test("a Staff member is offered Assigned to me and Assigned by me", () => {
+  assert.deepEqual(viewsFor(staff), ["mine", "by"]);
 });
 
 test("a Head is offered three views", () => {
   assert.deepEqual(viewsFor(head), ["mine", "by", "space"]);
 });
 
-test("an Admin gets Everyone and never Assigned to me", () => {
-  assert.deepEqual(viewsFor(admin), ["by", "all"]);
-  assert.equal(viewsFor(admin).includes("mine"), false);
+test("an Admin gets Assigned to me, Assigned by me and Everyone", () => {
+  assert.deepEqual(viewsFor(admin), ["mine", "by", "all"]);
 });
 
 test("a view the role is not offered falls back to the first it is", () => {
-  assert.equal(effectiveView(admin, "mine"), "by");
+  assert.equal(effectiveView(staff, "space"), "mine");
   assert.equal(effectiveView(staff, "all"), "mine");
   assert.equal(effectiveView(head, "space"), "space");
 });
@@ -73,17 +74,8 @@ test("Assigned to me is the tasks assigned to the viewer", () => {
   );
 });
 
-test("an Admin is not offered and cannot reach Assigned to me", () => {
-  const rows = visibleTasks({
-    tasks: SAMPLE_TASKS,
-    roster: CO_LEAGUE_ROSTER,
-    viewer: admin,
-    view: "mine",
-  });
-  assert.equal(
-    rows.every((task) => task.assigneeMembershipId !== admin.membershipId),
-    true,
-  );
+test("an Admin can reach Assigned to me", () => {
+  assert.equal(effectiveView(admin, "mine"), "mine");
 });
 
 test("a Head's My Space stops at their own Space", () => {
@@ -250,5 +242,63 @@ test("a column orders critical first and low last", () => {
   assert.deepEqual(
     rows.map((row) => row.priority),
     ["critical", "high", "medium", "low"],
+  );
+});
+
+const person = (membershipId: string, active = true) => ({
+  membershipId,
+  name: membershipId,
+  role: "staff" as const,
+  space: null,
+  active,
+});
+
+test("Assigned to leaves out Assigned by and anyone deactivated", () => {
+  const roster = [person("a"), person("b"), person("c", false)];
+  assert.deepEqual(
+    assigneeOptions(roster, "a").map((m) => m.membershipId),
+    ["b"],
+  );
+});
+
+const draft = {
+  mode: "assigned" as const,
+  title: "Send the figures",
+  dueAt: "2026-12-30",
+  priority: "medium" as const,
+  assignedByMembershipId: "a",
+  assigneeMembershipId: "b",
+};
+
+test("a valid assigned task has no problems", () => {
+  assert.deepEqual(newTaskProblems(draft, "2026-12-14"), {});
+});
+
+test("a self task needs only a title and a date", () => {
+  const self = {
+    ...draft,
+    mode: "self" as const,
+    assignedByMembershipId: "",
+    assigneeMembershipId: "",
+  };
+  assert.deepEqual(newTaskProblems(self, "2026-12-14"), {});
+  assert.ok(newTaskProblems({ ...self, title: "  " }, "2026-12-14").title);
+});
+
+test("an assigned task needs both people and they must differ", () => {
+  const none = newTaskProblems(
+    { ...draft, assignedByMembershipId: "", assigneeMembershipId: "" },
+    "2026-12-14",
+  );
+  assert.ok(none.assignedBy && none.assignee);
+  assert.ok(
+    newTaskProblems({ ...draft, assigneeMembershipId: "a" }, "2026-12-14")
+      .assignee,
+  );
+});
+
+test("a past due date is refused", () => {
+  assert.ok(
+    newTaskProblems({ ...draft, dueAt: "2026-01-01" }, "2026-12-14").dueAt,
   );
 });

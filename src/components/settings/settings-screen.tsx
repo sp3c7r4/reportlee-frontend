@@ -2,12 +2,12 @@
 
 import {
   CheckmarkCircle02Icon,
-  Download01Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useEffect, useMemo, useState } from "react";
 import { useShell } from "@/components/dashboard/shell-context";
 import { NotificationPreferences } from "@/components/notifications/notifications-screen";
+import { ExportPanel } from "@/components/settings/export-panel";
 import { kanbanFont } from "@/components/tasks/kanban/kanban";
 import { Button } from "@/components/ui/button";
 import { SAMPLE_NOW } from "@/data/reports";
@@ -513,23 +513,7 @@ export function SettingsScreen({
 
           {active === "data" ? (
             <div className="max-w-[720px]">
-              <div className="flex flex-wrap gap-2">
-                {(["reportsExport", "auditExport"] as const).map((feature) => (
-                  <button
-                    key={feature}
-                    type="button"
-                    disabled
-                    title="Not available yet"
-                    className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#f6f7f9] px-3.5 text-[13px] text-ink/70 disabled:opacity-50 dark:bg-[#2a2b30]"
-                  >
-                    <HugeiconsIcon icon={Download01Icon} className="size-3.5" />
-                    {feature === "auditExport"
-                      ? "Audit file"
-                      : "Export reports"}{" "}
-                    · Not available yet
-                  </button>
-                ))}
-              </div>
+              <ExportPanel />
               <p className="mt-4 text-[13px] text-ink/55">
                 The record of changes is in the{" "}
                 <button
