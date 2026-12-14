@@ -24,6 +24,7 @@ import {
   type ReportLocation,
   SUBMISSION_WINDOW_MS,
 } from "@/data/reports";
+import { putWithProgress } from "@/lib/attachment-upload";
 import { recordAudit } from "@/lib/audit";
 import {
   gate,
@@ -56,6 +57,7 @@ import {
   readEditCopy,
   reportsApi,
   SUBMITTED_KEY,
+  savedAttachments,
   saveReport,
   takeHandoff,
   writeEditCopy,
@@ -109,7 +111,7 @@ function contentOf(draft: ReportDraft): DraftContent {
     challenges: draft.challenges,
     plans: draft.plans,
     kpis: draft.kpis,
-    attachments: draft.attachments,
+    attachments: savedAttachments(draft.attachments),
     taggedMembershipIds: draft.taggedMembershipIds,
     location: draft.location,
   };
@@ -496,9 +498,12 @@ export function SubmitReport() {
   }, [persist]);
 
   const update = useCallback(
-    (patch: Partial<Form>) => {
+    (patch: Partial<Form> | ((current: Form) => Partial<Form>)) => {
       setForm((current) => {
-        const next = { ...current, ...patch };
+        const next = {
+          ...current,
+          ...(typeof patch === "function" ? patch(current) : patch),
+        };
         pending.current = next;
         setSave({ kind: "saving" });
         if (timer.current) clearTimeout(timer.current);
@@ -526,6 +531,37 @@ export function SubmitReport() {
     };
   }, [flush]);
 
+  /* @info - Sign, then PUT straight to the bucket. Progress is shown on the row and never saved;
+   * only the finished file (with its key) goes into the draft. */
+  const uploadFile = useCallback(
+    async (file: File, localId: string) => {
+      const patch = (change: Partial<Attachment>, save: boolean) => {
+        const apply = (current: Form): Partial<Form> => ({
+          attachments: current.attachments.map((a) =>
+            a.localId === localId ? { ...a, ...change } : a,
+          ),
+        });
+        if (save) update(apply);
+        else setForm((current) => ({ ...current, ...apply(current) }));
+      };
+      const fail = (message: string) =>
+        patch({ progress: undefined, error: message }, false);
+      const signed = await reportsApi.presignAttachment(file);
+      if (!signed.ok) return fail(signed.message);
+      const sent = await putWithProgress(
+        signed.data.uploadUrl,
+        file,
+        (progress) => patch({ progress }, false),
+      );
+      if (!sent.ok) return fail(sent.message);
+      patch(
+        { progress: undefined, uploaded: true, key: signed.data.key },
+        true,
+      );
+    },
+    [update],
+  );
+
   const focusFirst = useCallback((field: FieldId) => {
     const selector =
       field === "kpis"
@@ -541,6 +577,10 @@ export function SubmitReport() {
   const onSubmit = useCallback(async () => {
     if (submitting || !base || !period) return;
     setBanner(null);
+    if (form.attachments.some((a) => a.progress !== undefined)) {
+      setBanner("Wait for the files to finish uploading.");
+      return;
+    }
 
     const normalised = normaliseKpiRows(form.rows);
     if (!normalised.ok) {
@@ -956,8 +996,8 @@ export function SubmitReport() {
 
         <Card title="Attachments">
           <p className="text-[12px] text-ink/60">
-            Files are not uploaded in this build. Images, PDFs and Office
-            documents, up to {ATTACHMENT_MAX_FILES} files of 10 MB each.
+            Images, PDFs, Office documents, CSV and text files, up to{" "}
+            {ATTACHMENT_MAX_FILES} files of 10 MB each.
           </p>
           <label className="mt-3 flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-hairline border-dashed px-3 py-3 text-[13px] text-ink/70 hover:bg-surface-muted">
             <HugeiconsIcon icon={File01Icon} className="size-4" />
@@ -965,7 +1005,7 @@ export function SubmitReport() {
             <input
               type="file"
               multiple
-              accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx"
+              accept=".png,.jpg,.jpeg,.webp,.gif,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt"
               aria-label="Attach files"
               className="sr-only"
               onChange={(event) => {
@@ -987,12 +1027,16 @@ export function SubmitReport() {
                     refusals.push(`${file.name}: ${refusal}`);
                     continue;
                   }
+                  const localId = `${Date.now()}-${accepted.length}-${file.name}`;
                   accepted.push({
                     name: file.name,
                     size: file.size,
                     type: file.type,
                     uploaded: false,
+                    progress: 0,
+                    localId,
                   });
+                  void uploadFile(file, localId);
                 }
                 if (accepted.length > 0) {
                   update({ attachments: [...form.attachments, ...accepted] });
@@ -1017,8 +1061,26 @@ export function SubmitReport() {
                       {file.name}
                     </span>
                     <span className="block text-[11.5px] text-ink/50">
-                      {formatSize(file.size)} · Not uploaded
+                      {file.error
+                        ? file.error
+                        : file.progress !== undefined
+                          ? `${formatSize(file.size)} · Uploading ${file.progress}%`
+                          : `${formatSize(file.size)} · Uploaded`}
                     </span>
+                    {file.progress !== undefined ? (
+                      <span
+                        role="progressbar"
+                        aria-valuenow={file.progress}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        className="mt-1 block h-1 overflow-hidden rounded-full bg-ink/10"
+                      >
+                        <span
+                          className="block h-full bg-[#257de0] transition-[width]"
+                          style={{ width: `${file.progress}%` }}
+                        />
+                      </span>
+                    ) : null}
                   </span>
                   <Button
                     type="button"

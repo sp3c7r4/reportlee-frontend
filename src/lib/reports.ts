@@ -179,6 +179,19 @@ export function clearDraftsFor(
   }
 }
 
+/** @info - Only files that finished uploading (or older metadata-only ones) are saved. */
+export function savedAttachments(list: ReportDraft["attachments"]) {
+  return list
+    .filter((file) => file.progress === undefined && !file.error)
+    .map(({ name, size, type, key }) => ({
+      name,
+      size,
+      type,
+      uploaded: Boolean(key),
+      ...(key ? { key } : {}),
+    }));
+}
+
 export function draftBody(draft: ReportDraft) {
   // No authorMembershipId: the server takes the Membership from the token.
   return {
@@ -187,11 +200,7 @@ export function draftBody(draft: ReportDraft) {
     challenges: draft.challenges,
     plans: draft.plans,
     kpis: draft.kpis,
-    attachments: draft.attachments.map(({ name, size, type }) => ({
-      name,
-      size,
-      type,
-    })),
+    attachments: savedAttachments(draft.attachments),
     taggedMembershipIds: draft.taggedMembershipIds,
     location: draft.location,
   };
@@ -468,6 +477,23 @@ export const createReports = (client: typeof api) => {
         await client.get<Report[] | null>(
           `/reports${params({ workspaceId, ...options })}`,
         ),
+      ),
+
+    /** `POST /reports/attachments/presign`: a signed PUT link for one file. */
+    presignAttachment: (file: { name: string; size: number; type: string }) =>
+      client.post<{ uploadUrl: string; key: string }>(
+        "/reports/attachments/presign",
+        {
+          filename: file.name,
+          contentType: file.type || "application/octet-stream",
+          size: file.size,
+        },
+      ),
+
+    /** `GET /reports/:id/attachments/download`: a short-lived link to one file. */
+    attachmentUrl: (reportId: string, key: string) =>
+      client.get<{ url: string }>(
+        `/reports/${reportId}/attachments/download${params({ key })}`,
       ),
 
     one: (reportId: string) => client.get<Report>(`/reports/${reportId}`),

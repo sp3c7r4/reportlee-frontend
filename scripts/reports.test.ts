@@ -258,3 +258,39 @@ test("an approval sends no comment key, and a refusal passes the message through
   });
   assert.deepEqual(calls[0]?.body, { decision: "approved" });
 });
+
+test("savedAttachments drops files still uploading or failed and keeps the key", async () => {
+  const { savedAttachments } = await import("../src/lib/reports.ts");
+  const out = savedAttachments([
+    {
+      name: "a.pdf",
+      size: 1,
+      type: "application/pdf",
+      uploaded: true,
+      key: "k1",
+    },
+    {
+      name: "b.pdf",
+      size: 1,
+      type: "application/pdf",
+      uploaded: false,
+      progress: 40,
+    },
+    {
+      name: "c.pdf",
+      size: 1,
+      type: "application/pdf",
+      uploaded: false,
+      error: "x",
+    },
+  ]);
+  assert.deepEqual(out, [
+    {
+      name: "a.pdf",
+      size: 1,
+      type: "application/pdf",
+      uploaded: true,
+      key: "k1",
+    },
+  ]);
+});

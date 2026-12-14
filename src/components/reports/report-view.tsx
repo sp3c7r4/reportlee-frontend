@@ -96,8 +96,14 @@ export function ReportView({ reportId }: { reportId: string }) {
   const [failure, setFailure] = useState<string | null>(null);
   const [periodName, setPeriodName] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [notice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [comments, setComments] = useState<Comment[]>([]);
+  /* @info - The link is signed for five minutes, so it is fetched on click and never kept. */
+  const download = async (key: string) => {
+    const result = await reportsApi.attachmentUrl(reportId, key);
+    if (result.ok) window.open(result.data.url, "_blank", "noopener");
+    else setNotice(result.message);
+  };
   const [names, setNames] = useState<Record<string, string>>({});
 
   /* @info - The thread is the server's. It is read after the Report, and a failure to read it
@@ -480,9 +486,19 @@ export function ReportView({ reportId }: { reportId: string }) {
                       <span className="min-w-0 truncate text-[14px]">
                         {file.name}
                       </span>
-                      <span className="shrink-0 font-light text-[12px] opacity-60">
-                        Not uploaded in this build
-                      </span>
+                      {file.key ? (
+                        <button
+                          type="button"
+                          onClick={() => void download(file.key as string)}
+                          className="ml-auto shrink-0 text-[12px] underline"
+                        >
+                          Download
+                        </button>
+                      ) : (
+                        <span className="ml-auto shrink-0 font-light text-[12px] opacity-60">
+                          No file stored
+                        </span>
+                      )}
                     </li>
                   ))}
                 </ul>

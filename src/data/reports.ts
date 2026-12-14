@@ -37,8 +37,16 @@ export type Attachment = {
   name: string;
   size: number;
   type: string;
-  /** Always false in this build: nothing leaves the machine. */
+  /** True once the file is in the bucket and has a key. */
   uploaded: boolean;
+  /** Bucket key. Never shown, only used to ask for a download link. */
+  key?: string;
+  /** 0 to 100 while the file is uploading, absent otherwise. Never saved. */
+  progress?: number;
+  /** Set when the upload failed. Never saved. */
+  error?: string;
+  /** Browser-only id so progress finds its row. Never saved. */
+  localId?: string;
 };
 
 /** Captured by the browser, never typed. Accuracy is metres. */

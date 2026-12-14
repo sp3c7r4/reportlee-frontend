@@ -3,6 +3,7 @@ import test from "node:test";
 import type { ReportDraft } from "../src/data/reports.ts";
 import {
   ACCOMPLISHMENTS_MIN,
+  attachmentsRefusal,
   COLLEAGUE_CAP,
   htmlToLines,
   htmlToText,
@@ -185,4 +186,15 @@ test("display text keeps the line breaks and drops the markup", () => {
     "<script>alert(1)</script>",
   );
   assert.equal(htmlToLines("<p>  spaced   out  </p>"), "spaced out");
+});
+
+test("attachments: server-refused types are refused first", () => {
+  assert.equal(
+    attachmentsRefusal({ name: "a.pptx", size: 1, type: "" }) !== null,
+    true,
+  );
+  assert.equal(
+    attachmentsRefusal({ name: "a.csv", size: 1, type: "text/csv" }),
+    null,
+  );
 });

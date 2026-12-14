@@ -193,12 +193,12 @@ export function sectionTone(length: number): "quiet" | "warning" {
   return length >= SECTION_MAX * 0.9 ? "warning" : "quiet";
 }
 
-const OFFICE = /\.(docx?|xlsx?|pptx?)$/i;
-const IMAGE = /\.(png|jpe?g|gif|webp|heic|avif)$/i;
+/* @info - Mirrors the server list (report.attachments.ts). A type the server refuses must be refused here first. */
+const OFFICE = /\.(docx?|xlsx?|csv|txt)$/i;
+const IMAGE = /\.(png|jpe?g|gif|webp)$/i;
 
 /**
- * Files are metadata only in this build: nothing is uploaded, so this check runs on
- * name, size and type and never reads the bytes.
+ * Runs before the upload starts, on name, size and type, and never reads the bytes.
  */
 export function attachmentsRefusal(file: {
   name: string;
@@ -215,10 +215,11 @@ export function attachmentsRefusal(file: {
     file.type.includes("officedocument") ||
     file.type === "application/msword" ||
     file.type === "application/vnd.ms-excel" ||
-    file.type === "application/vnd.ms-powerpoint";
+    file.type === "text/csv" ||
+    file.type === "text/plain";
 
   if (!named && !typed) {
-    return "Attach an image, a PDF or an Office document.";
+    return "Attach an image, a PDF, an Office document, a CSV or a text file.";
   }
   if (file.size > ATTACHMENT_MAX_BYTES) {
     return "Each file must be 10 MB or smaller.";
