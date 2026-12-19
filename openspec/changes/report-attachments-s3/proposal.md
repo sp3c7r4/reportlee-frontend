@@ -1,3 +1,10 @@
+> **Status 2026-12-19: partly built, simpler than this spec.** Built (backend commit 728c79d and the checksum fix 9611c3b, frontend
+> 33304b6): a signed upload under `reportlee/report-files/<userId>/`, a type and 10 MB check, the key stored on the report with an
+> ownership check, a guarded `GET /reports/:id/attachments/download`, and the progress bar. **Still open from this spec:** the old
+> `/upload/files/:key` download and delete routes still do not check the owner (a real hole), no `head` check that the object
+> exists before submit, no tag and lifecycle cleanup for abandoned uploads, no cancel and retry, and the bucket CORS rule on
+> staging and production. Re-cut this change to those items.
+
 ## Why
 
 The Report form says "Files are not uploaded in this build". An attachment is stored as `{ name, size, type }` and the

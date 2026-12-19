@@ -12,6 +12,14 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      /* @info - The operator console stays out of search engines and caches (platform-admin-shell). */
+      {
+        source: "/admin/:path*",
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Cache-Control", value: "no-store" },
+        ],
+      },
       {
         source: "/:path*",
         headers: securityHeaders({

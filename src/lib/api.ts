@@ -13,6 +13,7 @@
 import {
   clearTokens,
   readTokens,
+  TOKENS_KEY,
   type TokenPair,
   type TokenStorage,
   writeTokens,
@@ -37,6 +38,10 @@ export type ClientDeps = {
   fetch: typeof fetch;
   storage: TokenStorage | null;
   onUnauthorized?: () => void;
+  /** @info - The operator console keeps its own session: another key, another refresh route, other public paths. */
+  tokensKey?: string;
+  refreshPath?: string;
+  publicPaths?: string[];
 };
 
 export type Client = {
@@ -114,20 +119,23 @@ function toFailure(payload: Envelope | null): ApiFailure {
 export function createClient(deps: ClientDeps): Client {
   const base = (deps.baseUrl ?? ENV_BASE).replace(/\/+$/, "");
   let unauthorized = deps.onUnauthorized;
+  const tokensKey = deps.tokensKey ?? TOKENS_KEY;
+  const refreshPath = deps.refreshPath ?? "/auth/refresh";
+  const publicPaths = deps.publicPaths ?? PUBLIC_PATHS;
   /* One refresh at a time: a rotating token means the second concurrent refresh
    * would be rejected, signing out a session that was still healthy. */
   let inFlightRefresh: Promise<boolean> | null = null;
 
   function isPublic(path: string): boolean {
-    return PUBLIC_PATHS.some((publicPath) => path.startsWith(publicPath));
+    return publicPaths.some((publicPath) => path.startsWith(publicPath));
   }
 
   async function refresh(): Promise<boolean> {
-    const pair = readTokens(deps.storage);
+    const pair = readTokens(deps.storage, tokensKey);
     if (!pair) return false;
 
     try {
-      const response = await deps.fetch(`${base}/auth/refresh`, {
+      const response = await deps.fetch(`${base}${refreshPath}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ refreshToken: pair.refreshToken }),
@@ -138,10 +146,14 @@ export function createClient(deps: ClientDeps): Client {
         .catch(() => null)) as Envelope | null;
       const data = payload?.data as TokenPair | undefined;
       if (!data?.accessToken || !data.refreshToken) return false;
-      return writeTokens(deps.storage, {
-        accessToken: data.accessToken,
-        refreshToken: data.refreshToken,
-      });
+      return writeTokens(
+        deps.storage,
+        {
+          accessToken: data.accessToken,
+          refreshToken: data.refreshToken,
+        },
+        tokensKey,
+      );
     } catch {
       return false;
     }
@@ -163,7 +175,9 @@ export function createClient(deps: ClientDeps): Client {
   ): Promise<ApiResult<T>> {
     const bearer =
       options.token ??
-      (isPublic(path) ? undefined : readTokens(deps.storage)?.accessToken);
+      (isPublic(path)
+        ? undefined
+        : readTokens(deps.storage, tokensKey)?.accessToken);
 
     let response: Response;
     try {
@@ -191,7 +205,7 @@ export function createClient(deps: ClientDeps): Client {
       }
       /* A retry that also 401s means the new token is dead too: give up here rather
        * than loop, and let the app ask the person to sign in again. */
-      clearTokens(deps.storage);
+      clearTokens(deps.storage, tokensKey);
       unauthorized?.();
     }
 

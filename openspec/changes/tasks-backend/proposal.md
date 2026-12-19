@@ -1,3 +1,8 @@
+> **Status 2026-12-19: superseded.** Personal and assigned tasks, the board on the server and the report snapshot were built
+> through `tasks-create-and-assign` and `report-includes-tasks` (backend `feat/tasks-exports`, not yet deployed). Follow-ups
+> raised from a Report comment, and "Done needs a note and may carry a file", are NOT built. If you still want them, keep this
+> change but cut it down to those two items. Otherwise archive it.
+
 ## Why
 
 The Tasks board says "Your follow-ups. They are kept on this device and are not shared with anyone else yet." A Head who

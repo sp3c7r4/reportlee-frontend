@@ -42,10 +42,11 @@ function asPair(value: unknown): TokenPair | null {
 
 export function readTokens(
   storage: TokenStorage | null = browserStorage(),
+  key: string = TOKENS_KEY,
 ): TokenPair | null {
   if (!storage) return null;
   try {
-    const raw = storage.getItem(TOKENS_KEY);
+    const raw = storage.getItem(key);
     if (!raw) return null;
     return asPair(JSON.parse(raw));
   } catch {
@@ -57,10 +58,11 @@ export function readTokens(
 export function writeTokens(
   storage: TokenStorage | null,
   pair: TokenPair,
+  key: string = TOKENS_KEY,
 ): boolean {
   if (!storage) return false;
   try {
-    storage.setItem(TOKENS_KEY, JSON.stringify(pair));
+    storage.setItem(key, JSON.stringify(pair));
     return true;
   } catch {
     /* A full or blocked storage must not throw inside a sign-in. */
@@ -70,10 +72,11 @@ export function writeTokens(
 
 export function clearTokens(
   storage: TokenStorage | null = browserStorage(),
+  key: string = TOKENS_KEY,
 ): void {
   if (!storage) return;
   try {
-    storage.removeItem(TOKENS_KEY);
+    storage.removeItem(key);
   } catch {
     /* See above. */
   }

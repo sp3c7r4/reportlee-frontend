@@ -1,3 +1,8 @@
+> **Status 2026-12-19: mostly built.** The export queue, worker, bucket file, signed download, formula neutralising, audit lines and the
+> Settings panel exist (`export-audit-file`, backend `feat/tasks-exports`, not yet deployed). Check this spec against that code
+> before building anything: the code allows one active export per Workspace and five a day, and gates the audit file to Enterprise.
+> Decide whether to archive this change.
+
 ## Why
 
 Settings shows "Export reports: Not available yet" for both CSV and JSON. An organisation that wants its reports in a

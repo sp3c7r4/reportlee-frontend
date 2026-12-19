@@ -25,7 +25,10 @@ const COLUMNS = [
   },
   {
     title: "Resources",
-    links: [{ label: "Help Center", href: "#faq" }],
+    links: [
+      { label: "Blog", href: "/blog" },
+      { label: "Help Center", href: "#faq" },
+    ],
   },
   {
     title: "Legal",
