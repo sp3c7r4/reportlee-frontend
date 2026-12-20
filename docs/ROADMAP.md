@@ -33,6 +33,7 @@ OpenSpec changes under `openspec/changes/`; there is no other spec location.
 | earlier | Auth screens: sign in, OTP, sign up, verify (3 flows), forgot and reset password. Simulated, no backend | browser |
 | earlier | Onboarding: Workspace, Spaces, Team steps. Local state only, nothing is saved | browser |
 | 2026-12-01 | `overview-and-tables` (uncommitted): one Overview replaces Home and Analytics, recharts charts with table views, My reports and Review as tables, report page and submit page restyled, `periodLabel` on the report DTO (backend commit c2ed5dc). Overview rebuilt as one board with a who-has-reported ledger | `tsc` + `npm test` 320/320 + build + `openspec validate --strict` + browser (Admin, Head, Staff, 390px, light) |
+| 2026-12-20 | Operator console and blog: `/admin` sign-in with an emailed code, operators, audit log, blog editor with scheduling and covers, public `/blog` with RSS and sitemap; two fresh review rounds, fixes applied | backend `tsc` + 571 tests + build, frontend `tsc` + `npm test` 360/360 + build, browser as operator |
 
 ## In progress
 
@@ -82,6 +83,11 @@ Nothing. Every UI task from UI-1 to UI-17 and the ai-drafting change is built; `
   - `auth-and-review-fixes`: sign out form reset, OTP error text, Timeline names, invite switch account, Overview period, Head picker.
 
 ## Backlog (known, not started)
+
+- `PATCH /user/:id/role` can create a platform admin with no email code, audit line or verified-account check, and replaces the target's other roles. Decide: guard it with the operator session (and update `tests/user-role-grant.test.ts`), or at minimum audit it.
+- Blog: trailing empty paragraphs are saved; publishing an archived post is allowed; `PATCH` slug conflict has no field-level error from the API.
+- Operator console: CSP enforcement for `/admin` and `/blog`, `connect-src` for the storage bucket, and a real cover upload test against a non-production bucket.
+- `/upload/files/:key` download and delete routes still do not check ownership.
 
 - Biome backlog: 128 errors and 5 warnings on 2026-10-23. Do not chase zero inside a feature task.
 - Three sidebar links 404 until their phase: `/dashboard/tasks`, `/dashboard/review`, `/dashboard/spaces`.
