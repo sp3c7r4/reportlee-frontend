@@ -78,7 +78,7 @@ export function AdminLogin() {
         </header>
 
         {ended && step.kind === "password" ? (
-          <output className="rounded-xl bg-[#f6f7f9] px-4 py-3 text-[14px] text-ink dark:bg-[#2a2b30]">
+          <output className="block rounded-xl bg-[#f6f7f9] px-4 py-3 text-[14px] text-ink dark:bg-[#2a2b30]">
             You were signed out.
           </output>
         ) : null}

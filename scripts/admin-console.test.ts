@@ -136,3 +136,10 @@ test("an unknown audit action shows as it is", () => {
   assert.equal(auditLabel("blog.published"), "Post published");
   assert.equal(auditLabel("something.new"), "something.new");
 });
+
+test("an audit target reads as words, and none is the word None", async () => {
+  const { auditTarget } = await import("../src/lib/admin/operators.ts");
+  assert.equal(auditTarget("post:2"), "Post 2");
+  assert.equal(auditTarget("user:5"), "User 5");
+  assert.equal(auditTarget(null), "None");
+});

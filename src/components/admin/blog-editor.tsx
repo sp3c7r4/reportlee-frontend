@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { BlogBodyEditor } from "@/components/admin/blog-body-editor";
 import { Button } from "@/components/ui/button";
 import {
@@ -58,6 +58,16 @@ export function BlogEditor({ id }: { id: string }) {
   const [slugTouched, setSlugTouched] = useState(false);
   const [coverProgress, setCoverProgress] = useState<number | null>(null);
   const [publishAt, setPublishAt] = useState("");
+  const bannerRef = useRef<HTMLDivElement>(null);
+
+  /* @info - Save sits at the foot of a long form, so a failure is brought into view rather than left above the fold. */
+  useEffect(() => {
+    if (banner)
+      bannerRef.current?.scrollIntoView({
+        block: "center",
+        behavior: "smooth",
+      });
+  }, [banner]);
 
   const load = useCallback(async () => {
     setLoadError(null);
@@ -181,7 +191,7 @@ export function BlogEditor({ id }: { id: string }) {
 
   const status = displayStatus(post);
   const input =
-    "h-10 w-full rounded-lg border border-hairline px-3 text-[14px]";
+    "h-10 w-full rounded-xl border border-hairline px-3 text-[14px]";
 
   return (
     <section className="flex max-w-3xl flex-col gap-5">
@@ -205,6 +215,7 @@ export function BlogEditor({ id }: { id: string }) {
 
       {banner ? (
         <div
+          ref={bannerRef}
           role="alert"
           className="rounded-xl bg-[#fde8e8] px-4 py-3 text-[14px] dark:bg-[#3d2224]"
         >
@@ -263,7 +274,7 @@ export function BlogEditor({ id }: { id: string }) {
       <label className="flex flex-col gap-1 text-[13px]">
         Excerpt <span className="text-ink/55">{form.excerpt.length} / 300</span>
         <textarea
-          className="min-h-20 w-full rounded-lg border border-hairline px-3 py-2 text-[14px]"
+          className="min-h-20 w-full rounded-xl border border-hairline px-3 py-2 text-[14px]"
           maxLength={300}
           value={form.excerpt}
           onChange={(event) => change({ excerpt: event.target.value })}
@@ -282,6 +293,7 @@ export function BlogEditor({ id }: { id: string }) {
         ) : null}
         <input
           type="file"
+          className="block w-full text-[13px] file:mr-3 file:rounded-full file:border-0 file:bg-surface-muted file:px-4 file:py-2 file:text-[13px] file:text-ink hover:file:bg-[#eef0f3]"
           accept=".png,.jpg,.jpeg,.webp"
           aria-label="Cover image"
           disabled={busy || coverProgress !== null}
@@ -350,7 +362,7 @@ export function BlogEditor({ id }: { id: string }) {
             {form.seoDescription.length} / 160
           </span>
           <textarea
-            className="min-h-16 w-full rounded-lg border border-hairline px-3 py-2 text-[14px]"
+            className="min-h-16 w-full rounded-xl border border-hairline px-3 py-2 text-[14px]"
             maxLength={160}
             value={form.seoDescription}
             onChange={(event) => change({ seoDescription: event.target.value })}
@@ -383,7 +395,7 @@ export function BlogEditor({ id }: { id: string }) {
               Schedule for
               <input
                 type="datetime-local"
-                className="h-10 rounded-lg border border-hairline px-2 text-[13px]"
+                className="h-10 rounded-xl border border-hairline px-2 text-[13px]"
                 value={publishAt}
                 onChange={(event) => setPublishAt(event.target.value)}
               />

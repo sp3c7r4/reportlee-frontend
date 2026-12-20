@@ -10,7 +10,9 @@ export function OperatorsScreen() {
   const me = useOperator();
   const [list, setList] = useState<Operator[] | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ text: string; bad: boolean } | null>(
+    null,
+  );
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState<string | null>(null);
@@ -30,13 +32,16 @@ export function OperatorsScreen() {
     event.preventDefault();
     setNotice(null);
     if (!email.trim())
-      return setNotice("Enter the email of an existing account.");
+      return setNotice({
+        text: "Enter the email of an existing account.",
+        bad: true,
+      });
     setBusy(true);
     const result = await operatorsApi.grant(email.trim());
     setBusy(false);
-    if (!result.ok) return setNotice(result.message);
+    if (!result.ok) return setNotice({ text: result.message, bad: true });
     setEmail("");
-    setNotice(`${result.data.name} is now an operator.`);
+    setNotice({ text: `${result.data.name} is now an operator.`, bad: false });
     void load();
   }
 
@@ -46,7 +51,7 @@ export function OperatorsScreen() {
     const result = await operatorsApi.revoke(id);
     setBusy(false);
     setConfirming(null);
-    if (!result.ok) return setNotice(result.message);
+    if (!result.ok) return setNotice({ text: result.message, bad: true });
     void load();
   }
 
@@ -67,7 +72,7 @@ export function OperatorsScreen() {
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             type="email"
-            className="h-10 rounded-lg border border-hairline px-3 text-[14px]"
+            className="h-10 rounded-xl border border-hairline px-3 text-[14px]"
           />
         </label>
         <Button type="submit" disabled={busy}>
@@ -75,9 +80,16 @@ export function OperatorsScreen() {
         </Button>
       </form>
 
-      {notice ? (
-        <output className="rounded-lg bg-surface-muted px-3 py-2 text-[13.5px]">
-          {notice}
+      {notice?.bad ? (
+        <p
+          role="alert"
+          className="rounded-xl bg-[#fde8e8] px-4 py-3 text-[13.5px] dark:bg-[#3d2224]"
+        >
+          {notice.text}
+        </p>
+      ) : notice ? (
+        <output className="block rounded-xl bg-surface-muted px-4 py-3 text-[13.5px]">
+          {notice.text}
         </output>
       ) : null}
 

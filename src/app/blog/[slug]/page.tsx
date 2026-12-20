@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { BlogFrame } from "@/components/blog/blog-frame";
 import { PostBody } from "@/components/blog/post-body";
 import { formatPostDate, postPath, SITE_URL } from "@/lib/blog";
 import { cachedPost } from "@/lib/blog-cached";
 
 type Params = Promise<{ slug: string }>;
+
+/* @info - The post is read before any byte is sent, so an unknown slug answers a real 404 (search engines drop it)
+ * instead of a 200 page that says "not found". The read is cached for a minute, so blocking costs little. */
+export const instant = false;
 
 export async function generateMetadata({
   params,
@@ -113,11 +116,7 @@ async function Post({ params }: { params: Params }) {
 export default function PostPage({ params }: { params: Params }) {
   return (
     <BlogFrame>
-      <Suspense
-        fallback={<p className="text-[15px] text-ink/55">Loading the post</p>}
-      >
-        <Post params={params} />
-      </Suspense>
+      <Post params={params} />
     </BlogFrame>
   );
 }

@@ -18,6 +18,13 @@ const FILTERS: { label: string; value: PostStatus | undefined }[] = [
   { label: "Archived", value: "archived" },
 ];
 
+const CHIP = {
+  Draft: "bg-white text-ink/70",
+  Scheduled: "bg-[#fff4d6] text-[#7a5a00]",
+  Published: "bg-[#e3f5e8] text-[#1c6b34]",
+  Archived: "bg-white text-ink/45",
+} as const;
+
 export function BlogList() {
   const router = useRouter();
   const [filter, setFilter] = useState<PostStatus | undefined>(undefined);
@@ -65,7 +72,7 @@ export function BlogList() {
           <input
             value={title}
             onChange={(event) => setTitle(event.target.value)}
-            className="h-10 rounded-lg border border-hairline px-3 text-[14px]"
+            className="h-10 rounded-xl border border-hairline px-3 text-[14px]"
           />
         </label>
         <Button type="submit" disabled={creating}>
@@ -121,7 +128,9 @@ export function BlogList() {
                     {post.authorName ? `by ${post.authorName}` : ""}
                   </span>
                 </span>
-                <span className="text-[12.5px] text-ink/70">
+                <span
+                  className={`rounded-full px-2.5 py-1 text-[12px] ${CHIP[displayStatus(post)]}`}
+                >
                   {displayStatus(post)}
                 </span>
               </Link>

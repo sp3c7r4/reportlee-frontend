@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   auditLabel,
+  auditTarget,
   operatorsApi,
   type PlatformAuditLine,
 } from "@/lib/admin/operators";
@@ -73,7 +74,7 @@ export function AuditScreen() {
                   </td>
                   <td className="py-2 pr-4">{auditLabel(line.action)}</td>
                   <td className="py-2 pr-4">{line.actorName ?? "Unknown"}</td>
-                  <td className="py-2 pr-4">{line.target ?? "None"}</td>
+                  <td className="py-2 pr-4">{auditTarget(line.target)}</td>
                   <td className="py-2">{line.ip ?? "None"}</td>
                 </tr>
               ))}

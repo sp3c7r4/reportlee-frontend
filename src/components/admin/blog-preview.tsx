@@ -29,7 +29,7 @@ export function BlogPreview({ id }: { id: string }) {
   const live = displayStatus(post) === "Published";
   return (
     <article className="mx-auto max-w-[720px]">
-      <output className="mb-6 rounded-xl bg-[#fff4d6] px-4 py-3 text-[13.5px]">
+      <output className="block mb-6 rounded-xl bg-[#fff4d6] px-4 py-3 text-[13.5px]">
         {live ? "This is how the live post looks." : "Preview, not published."}{" "}
         <Link href={`/admin/blog/${post.id}`} className="underline">
           Back to the editor

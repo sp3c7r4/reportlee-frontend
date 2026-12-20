@@ -37,5 +37,13 @@ const LABELS: Record<string, string> = {
   "blog.archived": "Post archived",
 };
 
+/** "post:2" reads as "Post 2". A missing target is "None", never a dash. */
+export function auditTarget(target: string | null): string {
+  if (!target) return "None";
+  const [kind, id] = target.split(":");
+  const name = kind === "user" ? "User" : kind === "post" ? "Post" : kind;
+  return id ? `${name} ${id}` : name;
+}
+
 /** A readable name for an audit action. An unknown action shows as it is, never blank. */
 export const auditLabel = (action: string) => LABELS[action] ?? action;
