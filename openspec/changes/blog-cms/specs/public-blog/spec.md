@@ -34,7 +34,7 @@ key. The author MUST appear by display name only.
 #### Scenario: Response shape
 
 - **WHEN** the public list or post is fetched
-- **THEN** the fields are exactly `slug`, `title`, `excerpt`, `coverUrl`, `bodyHtml` (post only), `tags`, `publishedAt`, `readingMinutes` and `authorName`
+- **THEN** the fields are exactly `slug`, `title`, `excerpt`, `coverUrl`, `bodyHtml`, `seoTitle` and `seoDescription` (post only), `tags`, `publishedAt`, `readingMinutes` and `authorName`
 
 ### Requirement: Tags
 

@@ -2,7 +2,7 @@ import { postPath, SITE_URL, xml } from "@/lib/blog";
 import { cachedList } from "@/lib/blog-cached";
 
 export async function GET() {
-  const list = await cachedList();
+  const list = await cachedList(undefined, undefined, 20);
   if (!list.ok) return new Response("Feed unavailable", { status: 503 });
   const items = list.data.items
     .slice(0, 20)

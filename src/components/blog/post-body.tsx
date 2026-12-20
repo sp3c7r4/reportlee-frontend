@@ -1,6 +1,8 @@
 /* @info - The one place a post body becomes DOM. The server sanitises it on write with an allow-list
- * (scripts, handlers, iframes and javascript: links are removed, images only from the CDN), and the page's
- * Content-Security-Policy is the second layer. Nothing else is ever put through dangerouslySetInnerHTML. */
+ * (scripts, handlers, iframes and javascript: links are removed, images only from the CDN origin). That is the
+ * only layer today: the Content-Security-Policy is still Report-Only and allows inline scripts, so it blocks
+ * nothing yet. Operator tokens live in localStorage on this same origin, so a sanitiser bypass would be an
+ * operator takeover. Nothing else is ever put through dangerouslySetInnerHTML (the JSON-LD script aside). */
 export function PostBody({ html }: { html: string }) {
   return (
     <div

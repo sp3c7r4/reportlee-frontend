@@ -5,8 +5,10 @@
  * handler or a cookie decision. That choice has a cost worth stating once: any
  * script that runs in this origin can read these values, so a script injection is
  * a stolen session. The app already refuses to render untrusted HTML (report text
- * is sanitized by the API, and nothing here uses dangerouslySetInnerHTML), which is
- * the mitigation, not a licence to add one.
+ * is sanitized by the API). The one exception is the public blog body, which is
+ * sanitized by the API with an allow-list and rendered in a single component
+ * (src/components/blog/post-body.tsx). That sanitiser is therefore part of the
+ * session's protection, and the operator console's tokens sit in the same origin.
  *
  * A partial pair is treated as no session. Half a credential would fail later, in
  * the middle of a screen, with a stranger's error message.

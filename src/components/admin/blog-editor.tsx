@@ -114,7 +114,10 @@ export function BlogEditor({ id }: { id: string }) {
       if (!result.ok) {
         /* @info - A stale version keeps the operator's text on screen; reloading would erase it. */
         if (CHANGED.test(result.message)) setConflict(true);
-        setErrors(result.fieldErrors ?? {});
+        setErrors({
+          ...(/address/i.test(result.message) ? { slug: result.message } : {}),
+          ...(result.fieldErrors ?? {}),
+        });
         setBanner(result.message);
         return null;
       }
@@ -143,8 +146,12 @@ export function BlogEditor({ id }: { id: string }) {
   }
 
   const failed = (message: string, fields?: Record<string, string>) => {
+    /* @info - A slug problem belongs beside the slug field, not only in the banner. */
+    const slugIssue: Record<string, string> = /address/i.test(message)
+      ? { slug: message }
+      : {};
     setBanner(message);
-    setErrors(fields ?? {});
+    setErrors({ ...slugIssue, ...(fields ?? {}) });
     if (CHANGED.test(message)) setConflict(true);
     return null;
   };

@@ -44,8 +44,9 @@ async function read<T>(path: string): Promise<BlogRead<T>> {
 }
 
 export const blog = {
-  list: (tag?: string, cursor?: string) => {
+  list: (tag?: string, cursor?: string, limit?: number) => {
     const params = new URLSearchParams();
+    if (limit) params.set("limit", String(limit));
     if (tag) params.set("tag", tag);
     if (cursor) params.set("cursor", cursor);
     const query = params.toString();
