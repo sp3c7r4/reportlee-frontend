@@ -28,6 +28,7 @@ import {
 const LABEL: Record<ExportKind, string> = {
   reports: "Export reports",
   audit: "Audit file",
+  attendance: "Attendance file",
 };
 
 const field =
@@ -89,7 +90,7 @@ export function ExportPanel() {
   return (
     <div className="max-w-[720px]">
       <div className="flex flex-wrap gap-2">
-        {(["reports", "audit"] as const).map((item) => {
+        {(["reports", "audit", "attendance"] as const).map((item) => {
           const gate = entitlement(
             workspace.plan,
             item === "audit" ? "auditExport" : "reportsExport",
@@ -117,7 +118,7 @@ export function ExportPanel() {
       {current ? (
         <output className="mt-4 block text-[13px] text-ink/70">
           {isActive(current.status)
-            ? `Building your ${current.kind === "audit" ? "audit file" : "export"}. This can take a minute.`
+            ? `Building your ${current.kind === "audit" ? "audit file" : current.kind === "attendance" ? "attendance file" : "export"}. This can take a minute.`
             : current.status === "failed"
               ? (current.message ?? "The export could not be built.")
               : `Ready: ${current.rows ?? 0} rows. `}

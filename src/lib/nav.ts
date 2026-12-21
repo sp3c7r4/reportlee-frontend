@@ -1,4 +1,5 @@
 import {
+  AlarmClockIcon,
   CheckmarkCircle02Icon,
   DashboardSquare01Icon,
   File01Icon,
@@ -76,6 +77,11 @@ const NAV: Record<Role, Nav> = {
           OVERVIEW,
           { label: "My reports", href: "/dashboard/reports", icon: File01Icon },
           { label: "Tasks", href: "/dashboard/tasks", icon: Task01Icon },
+          {
+            label: "Attendance",
+            href: "/dashboard/attendance",
+            icon: AlarmClockIcon,
+          },
         ],
       },
     ],
@@ -95,6 +101,11 @@ const NAV: Record<Role, Nav> = {
           OVERVIEW,
           { label: "My reports", href: "/dashboard/reports", icon: File01Icon },
           { label: "Tasks", href: "/dashboard/tasks", icon: Task01Icon },
+          {
+            label: "Attendance",
+            href: "/dashboard/attendance",
+            icon: AlarmClockIcon,
+          },
         ],
       },
       {
@@ -150,6 +161,11 @@ const NAV: Record<Role, Nav> = {
         items: [
           { label: "Spaces", href: "/dashboard/spaces", icon: Grid02Icon },
           { label: "Members", href: "/dashboard/members", icon: UserGroupIcon },
+          {
+            label: "Attendance",
+            href: "/dashboard/attendance",
+            icon: AlarmClockIcon,
+          },
         ],
       },
       {

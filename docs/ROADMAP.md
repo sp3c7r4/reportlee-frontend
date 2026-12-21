@@ -70,6 +70,15 @@ search that never reveals what a person cannot open, and role-scoped analytics.
 Nothing. Every UI task from UI-1 to UI-17 and the ai-drafting change is built; `openspec validate --all
 --strict` passes 11 of 11. The frontend is feature-complete on sample data and the backend is the next repo.
 
+## Specified, not started (client demo batch)
+
+- 2026-12-21, from the client email and notes. All validate strictly; none started. Each needs your approval for its migration and a fresh-context review:
+  - `attendance-checkin`: check in and out with a photo and GPS, review list for Heads and Admins, CSV export. Migration `0009`.
+  - `field-reports-and-summaries`: video attachments, photo time and place read on the server, period and month summaries with quoted blockers. Migration `0010`. Adds `exifr`. Needs `cloudflare-ai-provider` for the prose.
+  - `materials-and-orders`: materials, suppliers, stock, delivery notes, purchase orders (quantities only, no prices), email and print. Migration `0011`.
+  - `cloudflare-ai-provider`: one provider seam, DeepSeek default, Cloudflare Workers AI through `createAI` from `agents`. Spike first. Adds `agents`.
+- Not features: the demo date, the two to three month trial and onboarding by department are still to be agreed with the client.
+
 ## Specified, not started (local e2e batch)
 
 - 2026-12-08, specified from the local end to end test, all validate with `openspec validate <name> --strict`, none started:

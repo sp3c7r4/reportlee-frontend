@@ -6,7 +6,7 @@ import { type ApiResult, api } from "./api.ts";
  * through a short signed link. Who may export, and the plan, are the server's rules.
  */
 
-export type ExportKind = "reports" | "audit";
+export type ExportKind = "reports" | "audit" | "attendance";
 export type ExportFormat = "csv" | "json";
 export type ExportStatus = "queued" | "building" | "ready" | "failed";
 

@@ -30,7 +30,7 @@ test("each role's sidebar is exactly its own list, in order", () => {
       group.label,
       group.items.map((item) => item.label),
     ]),
-    [["Work", ["Dashboard", "My reports", "Tasks"]]],
+    [["Work", ["Dashboard", "My reports", "Tasks", "Attendance"]]],
   );
   assert.deepEqual(
     navFor("head").groups.map((group) => [
@@ -38,7 +38,7 @@ test("each role's sidebar is exactly its own list, in order", () => {
       group.items.map((item) => item.label),
     ]),
     [
-      ["Work", ["Dashboard", "My reports", "Tasks"]],
+      ["Work", ["Dashboard", "My reports", "Tasks", "Attendance"]],
       ["Review", ["Review"]],
       ["People", ["My Space"]],
     ],
@@ -51,7 +51,7 @@ test("each role's sidebar is exactly its own list, in order", () => {
     [
       ["Work", ["Dashboard", "Tasks"]],
       ["Review", ["Review"]],
-      ["People", ["Spaces", "Members"]],
+      ["People", ["Spaces", "Members", "Attendance"]],
       ["Insight", ["Assistant"]],
       ["Manage", ["Settings"]],
     ],
