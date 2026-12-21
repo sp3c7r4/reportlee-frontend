@@ -75,7 +75,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
       "Cloud hosting and databases, which store the data described above.",
       "Email delivery, which sends verification codes, invitations and notices to your address.",
       "File storage, which holds profile pictures and any files the product stores for you.",
-      "An AI provider, used only when AI features are on, as described above.",
+      "An AI provider (DeepSeek, or Cloudflare Workers AI where we have turned it on), used only when AI features are on, as described above.",
     ],
     after: [
       "We may also disclose information when the law requires it, to protect people's safety or our rights, or as part of a merger or sale of the business, in which case we will tell you.",
