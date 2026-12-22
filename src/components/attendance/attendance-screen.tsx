@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { DataPage } from "@/components/dashboard/page-wrappers";
 import { useShell } from "@/components/dashboard/shell-context";
 import { Button } from "@/components/ui/button";
@@ -27,6 +27,7 @@ import {
   today,
   toPlace,
 } from "@/lib/attendance";
+import { CameraCapture } from "./camera-capture";
 
 /* @info - One screen for the three roles: Staff and Heads get the check-in card and their own
    day, Heads and Admins also get the review table. The server decides who may see what; the
@@ -36,7 +37,8 @@ type Step =
   | { kind: "idle" }
   | { kind: "locating" }
   | { kind: "uploading"; percent: number }
-  | { kind: "no-location"; file: File }
+  | { kind: "no-location" }
+  | { kind: "camera"; place: Place }
   | { kind: "error"; message: string };
 
 const CARD = "rounded-3xl bg-white p-6 dark:bg-[#212226] sm:p-8";
@@ -89,7 +91,6 @@ export function AttendanceScreen() {
   const [photo, setPhoto] = useState<{ url: string; label: string } | null>(
     null,
   );
-  const input = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
     setProblem(null);
@@ -127,7 +128,7 @@ export function AttendanceScreen() {
 
   const open = openShift;
 
-  const send = async (file: File, place: Place | null) => {
+  const send = async (file: File, place: Place) => {
     setStep({ kind: "uploading", percent: 0 });
     const signed = await attendanceApi.presign(workspace.id, file);
     if (!signed.ok) return setStep({ kind: "error", message: signed.message });
@@ -142,13 +143,17 @@ export function AttendanceScreen() {
     await load();
   };
 
-  const onPhoto = async (file: File | undefined) => {
-    if (!file) return;
-    const bad = photoProblem(file);
-    if (bad) return setStep({ kind: "error", message: bad });
+  /* @info - Location first: the person is asked for it the moment they begin, and without it nothing else opens. */
+  const begin = async () => {
     setStep({ kind: "locating" });
     const place = await askPlace();
-    if (!place) return setStep({ kind: "no-location", file });
+    if (!place) return setStep({ kind: "no-location" });
+    setStep({ kind: "camera", place });
+  };
+
+  const onShot = async (file: File, place: Place) => {
+    const bad = photoProblem(file);
+    if (bad) return setStep({ kind: "error", message: bad });
     await send(file, place);
   };
 
@@ -158,7 +163,10 @@ export function AttendanceScreen() {
     else setProblem(r.message);
   };
 
-  const busy = step.kind === "locating" || step.kind === "uploading";
+  const busy =
+    step.kind === "locating" ||
+    step.kind === "uploading" ||
+    step.kind === "camera";
 
   return (
     <DataPage className="flex flex-col gap-6">
@@ -205,28 +213,19 @@ export function AttendanceScreen() {
               {open.spaceName}
             </p>
           )}
-          <input
-            ref={input}
-            type="file"
-            accept="image/*"
-            capture="environment"
-            className="sr-only"
-            tabIndex={-1}
-            aria-label="Take a photo"
-            onChange={(e) => {
-              void onPhoto(e.target.files?.[0]);
-              e.target.value = "";
-            }}
-          />
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <Button
               type="button"
               disabled={busy || workspace.readOnly}
-              onClick={() => input.current?.click()}
+              onClick={() => void begin()}
             >
-              {open ? "Check out with a photo" : "Check in with a photo"}
+              {open ? "Check out" : "Check in"}
             </Button>
-            {step.kind === "locating" && <output>Getting your location</output>}
+            {step.kind === "locating" && (
+              <output>
+                Getting your location. Allow it when your phone asks.
+              </output>
+            )}
             {step.kind === "uploading" && (
               <output>Saving, {step.percent}%</output>
             )}
@@ -242,26 +241,22 @@ export function AttendanceScreen() {
               className="mt-4 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-500/15 dark:text-amber-100"
             >
               <p>
-                Your location could not be read. Allow location for this site,
-                or continue without it. The record will be marked as having no
-                location.
+                Your location is required to {open ? "check out" : "check in"}.
+                Allow location for this site in your browser settings, then try
+                again.
               </p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => void onPhoto(step.file)}
-                >
+              <div className="mt-3">
+                <Button type="button" onClick={() => void begin()}>
                   Try location again
-                </Button>
-                <Button
-                  type="button"
-                  onClick={() => void send(step.file, null)}
-                >
-                  Continue without location
                 </Button>
               </div>
             </div>
+          )}
+          {step.kind === "camera" && (
+            <CameraCapture
+              onCapture={(file) => void onShot(file, step.place)}
+              onCancel={() => setStep({ kind: "idle" })}
+            />
           )}
           {step.kind === "error" && (
             <p

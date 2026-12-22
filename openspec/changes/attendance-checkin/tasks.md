@@ -17,3 +17,9 @@
 ## Validation
 
 Not run. This is a spec.
+
+## Change after the browser pass (2026-12-22, from the owner)
+
+- The photo is taken with a live camera (`getUserMedia`, front camera) the moment a person starts, not chosen from files or the gallery.
+- Location is required. The browser asks for it first; if it is refused, nothing else opens and there is no "continue without location". The server now returns 400 when `location` is missing or null. A weak reading (over 100 m) is still saved and flagged. The flags `no_location` and `out_no_location` can only appear on records made before this change.
+- Spec drift to fix in `design.md`: the Space comes from the Membership (not the body), the presign route is `/photo/presign`, and location is no longer optional.

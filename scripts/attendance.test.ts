@@ -83,7 +83,9 @@ test("the calls hit the right paths and bodies", async () => {
   } as never;
   const a = createAttendanceApi(fake);
   await a.presign("7", { type: "image/jpeg", size: 10 });
-  await a.checkIn("7", "k", null);
+  const here = { latitude: 6.5, longitude: 3.4, accuracy: 12 };
+  await a.checkIn("7", "k", here);
+  await a.checkOut("7", "k2", here);
   await a.review("7", "2026-10-28", "2026-10-28", "55");
   await a.photo("7", "3", "in");
   assert.deepEqual(calls, [
@@ -95,7 +97,12 @@ test("the calls hit the right paths and bodies", async () => {
     [
       "POST",
       "/workspaces/7/attendance/check-in",
-      { photoKey: "k", location: null },
+      { photoKey: "k", location: here },
+    ],
+    [
+      "POST",
+      "/workspaces/7/attendance/check-out",
+      { photoKey: "k2", location: here },
     ],
     [
       "GET",

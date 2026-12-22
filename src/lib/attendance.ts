@@ -111,12 +111,12 @@ export const createAttendanceApi = (client: typeof api) => {
         contentType: file.type,
         size: file.size,
       }),
-    checkIn: (workspaceId: string, photoKey: string, location: Place | null) =>
+    checkIn: (workspaceId: string, photoKey: string, location: Place) =>
       client.post<AttendanceRecord>(`${base(workspaceId)}/check-in`, {
         photoKey,
         location,
       }),
-    checkOut: (workspaceId: string, photoKey: string, location: Place | null) =>
+    checkOut: (workspaceId: string, photoKey: string, location: Place) =>
       client.post<AttendanceRecord>(`${base(workspaceId)}/check-out`, {
         photoKey,
         location,
