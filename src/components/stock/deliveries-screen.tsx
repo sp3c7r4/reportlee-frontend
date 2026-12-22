@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { DataPage } from "@/components/dashboard/page-wrappers";
 import { useShell } from "@/components/dashboard/shell-context";
 import { Button } from "@/components/ui/button";
 import { putWithProgress } from "@/lib/attachment-upload";
@@ -294,7 +295,7 @@ export function DeliveriesScreen() {
   }, [load]);
 
   return (
-    <div className="flex flex-col gap-6">
+    <DataPage className="flex flex-col gap-6">
       <div className={CARD}>
         <h1 className="text-2xl font-light">Deliveries</h1>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -336,6 +337,6 @@ export function DeliveriesScreen() {
           </Button>
         </div>
       )}
-    </div>
+    </DataPage>
   );
 }

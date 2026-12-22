@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { DataPage } from "@/components/dashboard/page-wrappers";
 import { useShell } from "@/components/dashboard/shell-context";
 import { CARD, Empty, Problem } from "@/components/stock/shared";
 import { Button } from "@/components/ui/button";
@@ -140,16 +141,18 @@ export function SummariesScreen() {
 
   if (!canSeeSummaries(membership.role))
     return (
-      <div className={CARD}>
-        <h1 className="text-2xl font-light">Summaries</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Summaries are for Heads of Space and Workspace Admins.
-        </p>
-      </div>
+      <DataPage>
+        <div className={CARD}>
+          <h1 className="text-2xl font-light">Summaries</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Summaries are for Heads of Space and Workspace Admins.
+          </p>
+        </div>
+      </DataPage>
     );
 
   return (
-    <div className="flex flex-col gap-6">
+    <DataPage className="flex flex-col gap-6">
       <div className={CARD}>
         <h1 className="text-2xl font-light">Summaries</h1>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -216,6 +219,6 @@ export function SummariesScreen() {
           </Button>
         </div>
       )}
-    </div>
+    </DataPage>
   );
 }

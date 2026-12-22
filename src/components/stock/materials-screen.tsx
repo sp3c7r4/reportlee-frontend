@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { DataPage } from "@/components/dashboard/page-wrappers";
 import { useShell } from "@/components/dashboard/shell-context";
 import { Button } from "@/components/ui/button";
 import {
@@ -279,7 +280,7 @@ function CatalogTab({ kind }: { kind: "materials" | "suppliers" }) {
 export function MaterialsScreen() {
   const [tab, setTab] = useState<Tab>("stock");
   return (
-    <div className="flex flex-col gap-6">
+    <DataPage className="flex flex-col gap-6">
       <div className={CARD}>
         <h1 className="text-2xl font-light">Materials</h1>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -306,6 +307,6 @@ export function MaterialsScreen() {
       <div className={CARD}>
         {tab === "stock" ? <StockTab /> : <CatalogTab kind={tab} />}
       </div>
-    </div>
+    </DataPage>
   );
 }
