@@ -154,6 +154,20 @@ export type AssistantApi = ReturnType<typeof createAssistant>;
 
 export const assistant = createAssistant(api);
 
+/* @info - A refusal is either `{ message }` or a map of field errors such as `{ question: "Ask a question." }`.
+ * Reading only `message` made every field error look like a silent failure. */
+export function refusalText(error: unknown): string {
+  const fallback = "The Assistant did not answer. Try again.";
+  if (!error || typeof error !== "object") return fallback;
+  const record = error as Record<string, unknown>;
+  if (typeof record.message === "string" && record.message)
+    return record.message;
+  const first = Object.values(record).find(
+    (v): v is string => typeof v === "string" && v !== "",
+  );
+  return first ?? fallback;
+}
+
 /**
  * `POST /assistant/chat`, read as it arrives.
  *
@@ -186,15 +200,16 @@ export async function askStream(input: {
   }).catch(() => null);
 
   if (!response)
-    return { ok: false, message: "The Assistant did not answer. Try again." };
-  if (!response.ok || response.headers.get("content-type")?.includes("json")) {
-    const body = await response.json().catch(() => null);
     return {
       ok: false,
       message:
-        (body as { error?: { message?: string } } | null)?.error?.message ??
-        "The Assistant did not answer. Try again.",
+        "Could not reach the Assistant. Check your connection and try again.",
     };
+  if (!response.ok || response.headers.get("content-type")?.includes("json")) {
+    const body = (await response.json().catch(() => null)) as {
+      error?: { message?: string } & Record<string, unknown>;
+    } | null;
+    return { ok: false, message: refusalText(body?.error) };
   }
   if (!response.body)
     return { ok: false, message: "The Assistant did not answer." };
