@@ -20,7 +20,6 @@ Spike (task 1.0, plain Node 24, `agents` 0.37.1, `createAI({ accountId, apiToken
 | Call outside a Worker | works: `@cf/meta/llama-3.1-8b-instruct` answered in about 3 s |
 | Gateway needed for a model id string | no |
 | `@cf/zai-org/glm-4.7-flash` (docs example model) | reasoning model: 400 output tokens, empty text, `finish: length`. Not used as the default |
-| `@cf/meta/llama-3.2-11b-vision-instruct` | 403 until the account owner submits the model licence agreement. Not accepted by us. Vision stays out of scope |
 | Option A `workers-ai-provider@3.3.1` | cannot install: peer `ai@^6`, backend is on `ai@^7`. Option A is not available |
 | Weight of `agents` | about 75 extra packages, about 100 MB unpacked with its dependencies |
 

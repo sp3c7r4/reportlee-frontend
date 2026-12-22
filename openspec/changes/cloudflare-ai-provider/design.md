@@ -10,7 +10,6 @@
 | D4 | Built per call, as the DeepSeek client is today | A changed key needs no restart |
 | D5 | No fallback to another provider | Data would go somewhere the privacy page did not promise |
 | D6 | Spike before wiring | The docs say outside a Worker the call goes through AI Gateway, mention both `gateway` and `id` options, and say nothing on image input to a text model |
-| D7 | Vision is out of scope until the spike proves a model that takes an image | Reading a delivery note from a photo is a separate change |
 | D8 | Tests use the `ai/test` mock model, never the network | Tests must be fast and free, and must not need credentials |
 | D9 | Model id comes from `AI_CF_MODEL`, with a default from the docs example | The model list changes. Picking one is a config change, not a code change. Q1 |
 
@@ -46,7 +45,6 @@ A throwaway script in the scratchpad, run locally with the dev credentials, that
 1. Calls `generateText` with `createAI({ accountId, apiToken })` and a small model, two short prompts.
 2. Records: which gateway or option names were required, the exact token permissions needed, the install size of `agents`, and
    whether the call works under plain Node 20 with no Worker globals.
-3. Tries one image input against a listed vision-capable model and records whether the SDK accepts it.
 
 Fail the same way twice means stop and ask. The result is pasted into the Validation section.
 

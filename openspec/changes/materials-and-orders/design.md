@@ -14,7 +14,6 @@
 | D8 | Negative stock is allowed with a flag | Paper records arrive late. Blocking would make staff stop recording |
 | D9 | Delivery photos reuse the signed-upload path with a `delivery-notes` folder | Same pattern as attachments and attendance |
 | D10 | Audit entries go to the Workspace `audit_logs` | Workspace actions, so the Workspace log is right |
-| D11 | Reading a delivery note from a photo is a separate later change | It needs a vision model that `cloudflare-ai-provider` has not verified |
 
 ## Backend
 
