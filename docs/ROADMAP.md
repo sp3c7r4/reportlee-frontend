@@ -72,7 +72,8 @@ Nothing. Every UI task from UI-1 to UI-17 and the ai-drafting change is built; `
 
 ## Specified, not started (client demo batch)
 
-- 2026-12-21, from the client email and notes. All validate strictly; none started. Each needs your approval for its migration and a fresh-context review:
+- 2026-12-22: all four BUILT on branches `feat/attendance`, `feat/cloudflare-ai`, `feat/client-batch` (local only, nothing pushed). Still open for each: fresh-context review, browser pass for the batch screens, staging migrations `0009` to `0011`. `0011` not yet applied to the local dev DB, full backend `npm test` not yet run (Docker was down). Not built: delivery by email of summaries and the `summary` switch, a Home card for summaries and check-in, reading a delivery note from a photo (needs the vision licence), late and missing check-in flags.
+- 2026-12-21, from the client email and notes. Each needs your approval for its migration and a fresh-context review:
   - `attendance-checkin`: check in and out with a photo and GPS, review list for Heads and Admins, CSV export. Migration `0009`.
   - `field-reports-and-summaries`: video attachments, photo time and place read on the server, period and month summaries with quoted blockers. Migration `0010`. Adds `exifr`. Needs `cloudflare-ai-provider` for the prose.
   - `materials-and-orders`: materials, suppliers, stock, delivery notes, purchase orders (quantities only, no prices), email and print. Migration `0011`.
