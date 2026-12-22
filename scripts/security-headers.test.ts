@@ -37,6 +37,7 @@ test("geolocation stays allowed for the app itself", () => {
     (h) => h.key === "Permissions-Policy",
   )?.value;
   assert.match(value ?? "", /geolocation=\(self\)/);
+  assert.match(value ?? "", /camera=\(self\)/);
 });
 
 test("connect-src allows the API origin only, without the path", () => {

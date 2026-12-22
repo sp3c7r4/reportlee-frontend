@@ -55,7 +55,7 @@ export function securityHeaders(
     // The Report form can ask for the person's location, so the app itself keeps geolocation.
     {
       key: "Permissions-Policy",
-      value: "camera=(), microphone=(), geolocation=(self)",
+      value: "camera=(self), microphone=(), geolocation=(self)",
     },
     {
       key: options.enforceCsp
