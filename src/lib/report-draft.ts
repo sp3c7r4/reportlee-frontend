@@ -15,6 +15,7 @@ export const SECTION_MAX = 5000;
 /** Assumption: no document fixes the colleague cap. One constant changes it. */
 export const COLLEAGUE_CAP = 5;
 export const ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024;
+export const VIDEO_MAX_BYTES = 100 * 1024 * 1024;
 export const ATTACHMENT_MAX_FILES = 10;
 
 export type FieldId =
@@ -196,6 +197,7 @@ export function sectionTone(length: number): "quiet" | "warning" {
 /* @info - Mirrors the server list (report.attachments.ts). A type the server refuses must be refused here first. */
 const OFFICE = /\.(docx?|xlsx?|csv|txt)$/i;
 const IMAGE = /\.(png|jpe?g|gif|webp)$/i;
+const VIDEO = /\.(mp4|webm|mov)$/i;
 
 /**
  * Runs before the upload starts, on name, size and type, and never reads the bytes.
@@ -205,11 +207,16 @@ export function attachmentsRefusal(file: {
   size: number;
   type: string;
 }): string | null {
+  const isVideo =
+    VIDEO.test(file.name) ||
+    ["video/mp4", "video/webm", "video/quicktime"].includes(file.type);
   const named =
     IMAGE.test(file.name) ||
+    VIDEO.test(file.name) ||
     /\.pdf$/i.test(file.name) ||
     OFFICE.test(file.name);
   const typed =
+    isVideo ||
     file.type.startsWith("image/") ||
     file.type === "application/pdf" ||
     file.type.includes("officedocument") ||
@@ -219,10 +226,42 @@ export function attachmentsRefusal(file: {
     file.type === "text/plain";
 
   if (!named && !typed) {
-    return "Attach an image, a PDF, an Office document, a CSV or a text file.";
+    return "Attach an image, a video, a PDF, an Office document, a CSV or a text file.";
   }
-  if (file.size > ATTACHMENT_MAX_BYTES) {
-    return "Each file must be 10 MB or smaller.";
+  if (isVideo && file.size > VIDEO_MAX_BYTES) {
+    return "A video must be 100 MB or smaller.";
+  }
+  if (!isVideo && file.size > ATTACHMENT_MAX_BYTES) {
+    return "Each file must be 10 MB or smaller, and a video 100 MB.";
   }
   return null;
+}
+
+const FLAG_TEXT: Record<string, string> = {
+  photo_older_than_report: "Taken more than 2 days before the report",
+  photo_far_from_report: "Taken far from where the report was written",
+};
+
+/**
+ * What the photo's own metadata says, as plain lines. It is a hint written by the phone and can be
+ * edited, so it is labelled "From the photo" and only ever annotates (field-reports D4).
+ */
+export function photoNotes(
+  meta: { capturedAt?: string; flags: string[] } | undefined,
+  zone: string,
+): string[] {
+  if (!meta) return [];
+  const out: string[] = [];
+  if (meta.capturedAt) {
+    const when = new Intl.DateTimeFormat("en-GB", {
+      timeZone: zone,
+      hour: "2-digit",
+      minute: "2-digit",
+      day: "numeric",
+      month: "short",
+    }).format(new Date(meta.capturedAt));
+    out.push(`From the photo: taken ${when}`);
+  }
+  for (const f of meta.flags) out.push(FLAG_TEXT[f] ?? "Check this photo");
+  return out;
 }

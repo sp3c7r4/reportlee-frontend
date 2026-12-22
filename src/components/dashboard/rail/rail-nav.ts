@@ -82,6 +82,10 @@ const RAIL_NAV: Record<Role, RailNavGroup[]> = {
           href: "/dashboard/attendance",
           icon: AttendanceIcon,
         },
+        { label: "Materials", href: "/dashboard/materials", icon: SpacesIcon },
+        { label: "Deliveries", href: "/dashboard/deliveries", icon: TasksIcon },
+        { label: "Orders", href: "/dashboard/orders", icon: ReportsIcon },
+        { label: "Summaries", href: "/dashboard/summaries", icon: ReviewIcon },
       ],
     },
     {
@@ -107,6 +111,10 @@ const RAIL_NAV: Record<Role, RailNavGroup[]> = {
           href: "/dashboard/attendance",
           icon: AttendanceIcon,
         },
+        { label: "Materials", href: "/dashboard/materials", icon: SpacesIcon },
+        { label: "Deliveries", href: "/dashboard/deliveries", icon: TasksIcon },
+        { label: "Orders", href: "/dashboard/orders", icon: ReportsIcon },
+        { label: "Summaries", href: "/dashboard/summaries", icon: ReviewIcon },
       ],
     },
     {
@@ -139,6 +147,9 @@ const RAIL_NAV: Record<Role, RailNavGroup[]> = {
           href: "/dashboard/attendance",
           icon: AttendanceIcon,
         },
+        { label: "Materials", href: "/dashboard/materials", icon: SpacesIcon },
+        { label: "Deliveries", href: "/dashboard/deliveries", icon: TasksIcon },
+        { label: "Orders", href: "/dashboard/orders", icon: ReportsIcon },
       ],
     },
     {

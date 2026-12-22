@@ -41,6 +41,14 @@ export type Attachment = {
   uploaded: boolean;
   /** Bucket key. Never shown, only used to ask for a download link. */
   key?: string;
+  /** Set by the server from the file type. */
+  kind?: "image" | "video" | "document";
+  /** Read by the server from the photo itself. A hint, never proof. Never sent back. */
+  meta?: {
+    capturedAt?: string;
+    gps?: { latitude: number; longitude: number };
+    flags: string[];
+  };
   /** 0 to 100 while the file is uploading, absent otherwise. Never saved. */
   progress?: number;
   /** Set when the upload failed. Never saved. */

@@ -1030,8 +1030,8 @@ export function SubmitReport() {
 
         <Card title="Attachments">
           <p className="text-[12px] text-ink/60">
-            Images, PDFs, Office documents, CSV and text files, up to{" "}
-            {ATTACHMENT_MAX_FILES} files of 10 MB each.
+            Images, videos, PDFs, Office documents, CSV and text files, up to{" "}
+            {ATTACHMENT_MAX_FILES} files. Files are 10 MB each, videos 100 MB.
           </p>
           <label className="mt-3 flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-hairline border-dashed px-3 py-3 text-[13px] text-ink/70 hover:bg-surface-muted">
             <HugeiconsIcon icon={File01Icon} className="size-4" />
@@ -1039,7 +1039,7 @@ export function SubmitReport() {
             <input
               type="file"
               multiple
-              accept=".png,.jpg,.jpeg,.webp,.gif,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt"
+              accept=".png,.jpg,.jpeg,.webp,.gif,.mp4,.webm,.mov,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt"
               aria-label="Attach files"
               className="sr-only"
               onChange={(event) => {

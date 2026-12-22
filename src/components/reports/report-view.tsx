@@ -35,7 +35,7 @@ import {
 } from "@/data/reports";
 import { recordAudit } from "@/lib/audit";
 import { commentsApi } from "@/lib/comments";
-import { htmlToLines } from "@/lib/report-draft";
+import { htmlToLines, photoNotes } from "@/lib/report-draft";
 import {
   actorLabel,
   lastDecision,
@@ -484,7 +484,16 @@ export function ReportView({ reportId }: { reportId: string }) {
                         className="size-4 shrink-0 opacity-60"
                       />
                       <span className="min-w-0 truncate text-[14px]">
+                        {file.kind === "video" ? "Video: " : ""}
                         {file.name}
+                        {photoNotes(file.meta, workspace.timeZone).map((n) => (
+                          <span
+                            key={n}
+                            className="block text-[12px] opacity-70"
+                          >
+                            {n}
+                          </span>
+                        ))}
                       </span>
                       {file.key ? (
                         <button

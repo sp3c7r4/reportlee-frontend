@@ -198,3 +198,48 @@ test("attachments: server-refused types are refused first", () => {
     null,
   );
 });
+
+test("a 40 MB video is accepted, a 101 MB one and an exe are refused", async () => {
+  const { attachmentsRefusal, photoNotes } = await import(
+    "../src/lib/report-draft.ts"
+  );
+  assert.equal(
+    attachmentsRefusal({
+      name: "site.mp4",
+      size: 40 * 1024 * 1024,
+      type: "video/mp4",
+    }),
+    null,
+  );
+  assert.match(
+    attachmentsRefusal({
+      name: "site.mp4",
+      size: 101 * 1024 * 1024,
+      type: "video/mp4",
+    }) ?? "",
+    /100 MB/,
+  );
+  assert.match(
+    attachmentsRefusal({
+      name: "a.pdf",
+      size: 11 * 1024 * 1024,
+      type: "application/pdf",
+    }) ?? "",
+    /10 MB/,
+  );
+  assert.notEqual(
+    attachmentsRefusal({
+      name: "a.exe",
+      size: 10,
+      type: "application/x-msdownload",
+    }),
+    null,
+  );
+  assert.deepEqual(photoNotes(undefined, "UTC"), []);
+  const notes = photoNotes(
+    { capturedAt: "2026-10-20T10:00:00Z", flags: ["photo_far_from_report"] },
+    "UTC",
+  );
+  assert.match(notes[0] ?? "", /^From the photo: taken/);
+  assert.equal(notes[1], "Taken far from where the report was written");
+});
