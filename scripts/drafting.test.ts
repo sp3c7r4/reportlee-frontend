@@ -5,20 +5,14 @@ import { gate, mergeDraft, sanitizeSuggestion } from "../src/lib/drafting.ts";
 /* @info - Drafting never submits, never overwrites typed text without a yes, and treats
    model output as untrusted text. */
 
-test("a Starter Workspace cannot draft, and is told why", () => {
-  const blocked = gate({ plan: "starter", aiEnabled: true });
-  assert.equal(blocked.allowed, false);
-  assert.match(blocked.reason ?? "", /not on this plan/i);
-});
-
 test("the switch off also blocks drafting", () => {
-  const blocked = gate({ plan: "team", aiEnabled: false });
+  const blocked = gate({ aiEnabled: false });
   assert.equal(blocked.allowed, false);
   assert.match(blocked.reason ?? "", /switched off/i);
 });
 
-test("Team with the switch on may draft", () => {
-  assert.equal(gate({ plan: "team", aiEnabled: true }).allowed, true);
+test("any Workspace with the switch on may draft", () => {
+  assert.equal(gate({ aiEnabled: true }).allowed, true);
 });
 
 test("a suggestion replaces an empty section without asking", () => {

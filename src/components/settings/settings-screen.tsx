@@ -1,8 +1,6 @@
 "use client";
 
-import {
-  CheckmarkCircle02Icon,
-} from "@hugeicons/core-free-icons";
+import { CheckmarkCircle02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useEffect, useMemo, useState } from "react";
 import { useShell } from "@/components/dashboard/shell-context";
@@ -15,7 +13,6 @@ import { ROLE_LABEL } from "@/data/viewer";
 import { type AuditRow, auditApi, recordAudit } from "@/lib/audit";
 import {
   activeBanner,
-  aiSwitch,
   CADENCE_LABEL,
   type Cadence,
   type Schedule,
@@ -91,9 +88,24 @@ export function SettingsScreen({
     };
   }, [isAdmin, scheduleTick, workspace.id]);
 
-  const [aiEnabled, setAiEnabled] = useState(false);
+  const [aiEnabled, setAiEnabled] = useState(workspace.aiFeatures);
   const [confirmAi, setConfirmAi] = useState(false);
-  const ai = aiSwitch({ plan: workspace.plan, aiEnabled: true });
+  const [aiBusy, setAiBusy] = useState(false);
+
+  /* @info - The server stores the switch. The frame reads it with the Memberships, so a reload is what makes every screen (nav, Assistant, drafting) agree with it. */
+  const saveAi = async (on: boolean) => {
+    setAiBusy(true);
+    const result = await settingsApi.setAi(workspace.id, on);
+    setAiBusy(false);
+    setConfirmAi(false);
+    if (!result.ok) {
+      setNotice(result.message);
+      return;
+    }
+    setAiEnabled(on);
+    write("ai.toggle", on ? "AI switched on" : "AI switched off");
+    window.location.reload();
+  };
 
   const banner = useMemo(
     () =>
@@ -436,8 +448,10 @@ export function SettingsScreen({
 
           {active === "ai" ? (
             <div className="max-w-[720px]">
-              {ai.allowed ? null : (
-                <p className="mb-3 text-[13px] text-ink/55">{ai.reason}</p>
+              {isAdmin ? null : (
+                <p className="mb-3 text-[13px] text-ink/55">
+                  Only an Admin can change this.
+                </p>
               )}
 
               <div className="flex items-center gap-3">
@@ -446,24 +460,20 @@ export function SettingsScreen({
                   role="switch"
                   aria-checked={aiEnabled}
                   aria-label="AI features"
-                  disabled={!ai.allowed}
+                  disabled={!isAdmin || aiBusy}
                   onClick={() => {
                     if (!aiEnabled) {
                       setConfirmAi(true);
                       return;
                     }
-                    setAiEnabled(false);
-                    write("ai.toggle", "AI switched off");
-                    setNotice(
-                      "AI features are off. The Assistant is greyed out for everyone.",
-                    );
+                    void saveAi(false);
                   }}
                   className={cn(
                     "relative h-6 w-11 shrink-0 rounded-full transition-colors",
                     aiEnabled
                       ? "bg-[#5558f0]"
                       : "bg-[#c9ccd3] dark:bg-[#4a4c53]",
-                    !ai.allowed && "opacity-40",
+                    !isAdmin && "opacity-40",
                   )}
                 >
                   <span
@@ -475,7 +485,6 @@ export function SettingsScreen({
                 </button>
                 <p className="text-[13.5px] text-ink/70">
                   {aiEnabled ? "On" : "Off"}
-                  {ai.allowed ? "" : " · not available on this plan"}
                 </p>
               </div>
 
@@ -495,12 +504,8 @@ export function SettingsScreen({
                     </button>
                     <Button
                       variant="blue"
-                      onClick={() => {
-                        setAiEnabled(true);
-                        setConfirmAi(false);
-                        write("ai.toggle", "AI switched on");
-                        setNotice("AI features are on.");
-                      }}
+                      disabled={aiBusy}
+                      onClick={() => void saveAi(true)}
                       className="h-9 px-3.5 text-[13px]"
                     >
                       Turn on

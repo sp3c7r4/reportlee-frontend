@@ -66,7 +66,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
     id: "ai-features",
     title: "AI features",
     paragraphs: [
-      "Where your plan includes them and an Admin has switched them on, AI features can suggest report text and answer questions about reports. Turning them on sends the relevant report text to our AI provider, as described in the Privacy Policy.",
+      "Where an Admin has switched them on, AI features can suggest report text and answer questions about reports. Turning them on sends the relevant report text to our AI provider, as described in the Privacy Policy.",
       "AI output is a suggestion. It can be incomplete or wrong. You are responsible for reading it, correcting it, and deciding what is submitted. The assistant does not submit reports for you.",
     ],
   },

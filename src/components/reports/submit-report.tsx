@@ -270,10 +270,7 @@ export function SubmitReport() {
     null,
   );
 
-  const draftGate = gate({
-    plan: workspace.plan,
-    aiEnabled: workspace.aiFeatures,
-  });
+  const draftGate = gate({ aiEnabled: workspace.aiFeatures });
 
   /** Sections arrive as text; the editor stores markup, so a paragraph is the safe shape. */
   const applySuggestion = (suggestion: Suggestion) => {

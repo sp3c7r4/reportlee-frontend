@@ -126,18 +126,8 @@ export function activeBanner(
 
 export type AiSwitchState = { allowed: boolean; reason: string | null };
 
-/** Instant apply, gated on the plan first and the switch second. */
-export function aiSwitch(input: {
-  plan: Plan;
-  aiEnabled: boolean;
-}): AiSwitchState {
-  const entitled = input.plan === "team" || input.plan === "enterprise";
-  if (!entitled) {
-    return {
-      allowed: false,
-      reason: "Not on this plan.",
-    };
-  }
+/** @info - The Admin's AI switch is the only gate: no plan check, every plan can use AI once it is on. */
+export function aiSwitch(input: { aiEnabled: boolean }): AiSwitchState {
   if (!input.aiEnabled) {
     return {
       allowed: false,
@@ -208,6 +198,12 @@ export const createSettings = (client: typeof api) => ({
       `/workspaces/${workspaceId}/schedule`,
       scheduleBody(schedule),
     ),
+
+  /** `PATCH /workspaces/:id`, Admin only. The server owns the rule; the answer is the stored Workspace. */
+  setAi: (workspaceId: string, on: boolean) =>
+    client.patch<{ aiFeatures: boolean }>(`/workspaces/${workspaceId}`, {
+      aiFeatures: on,
+    }),
 
   categories: async (): Promise<ApiResult<CategorySwitches>> => {
     const result = await client.get<ProfileAnswer>("/user/profile");

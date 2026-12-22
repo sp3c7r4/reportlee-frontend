@@ -24,8 +24,8 @@ test("an invitation is expired when the server says so, not when a guess about s
   assert.equal(toInvitation({ ...base, expired: true }).expired, true);
 });
 
-test("the assistant switch says plainly that the plan does not include it", () => {
-  const off = aiSwitch({ plan: "starter", aiEnabled: true });
+test("the AI switch says plainly that it is switched off", () => {
+  const off = aiSwitch({ aiEnabled: false });
   assert.equal(off.allowed, false);
-  assert.equal(off.reason, "Not on this plan.");
+  assert.match(off.reason ?? "", /switched off/i);
 });

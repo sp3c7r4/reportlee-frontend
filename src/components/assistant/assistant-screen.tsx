@@ -69,9 +69,8 @@ export function AssistantScreen() {
   const abortRef = useRef<AbortController | null>(null);
 
   const gate = useMemo(
-    () =>
-      assistantGate({ plan: workspace.plan, aiEnabled: workspace.aiFeatures }),
-    [workspace.plan, workspace.aiFeatures],
+    () => assistantGate({ aiEnabled: workspace.aiFeatures }),
+    [workspace.aiFeatures],
   );
   const topics = topicsFor(membership.role);
   const topic = topics.find((t) => t.name === topicName) ?? topics[0];

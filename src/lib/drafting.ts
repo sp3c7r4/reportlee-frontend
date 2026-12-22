@@ -1,5 +1,3 @@
-import type { Plan } from "../data/viewer";
-
 /**
  * AI drafting, simulated. The rules are the point: the plan gate and the switch come
  * first, a suggestion never submits, and text somebody typed is never replaced without a
@@ -10,14 +8,7 @@ import type { Plan } from "../data/viewer";
 
 export type DraftingGate = { allowed: boolean; reason: string | null };
 
-export function gate(input: { plan: Plan; aiEnabled: boolean }): DraftingGate {
-  const entitled = input.plan === "team" || input.plan === "enterprise";
-  if (!entitled) {
-    return {
-      allowed: false,
-      reason: "Not on this plan.",
-    };
-  }
+export function gate(input: { aiEnabled: boolean }): DraftingGate {
   if (!input.aiEnabled) {
     return {
       allowed: false,

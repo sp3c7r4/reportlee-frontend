@@ -26,16 +26,9 @@ const base = {
   period: SAMPLE_PERIOD,
 };
 
-test("the gate needs the switch and the plan", () => {
-  assert.equal(
-    assistantGate({ plan: "starter", aiEnabled: true }).allowed,
-    false,
-  );
-  assert.equal(
-    assistantGate({ plan: "team", aiEnabled: false }).allowed,
-    false,
-  );
-  assert.equal(assistantGate({ plan: "team", aiEnabled: true }).allowed, true);
+test("the gate is the Admin's switch alone", () => {
+  assert.equal(assistantGate({ aiEnabled: false }).allowed, false);
+  assert.equal(assistantGate({ aiEnabled: true }).allowed, true);
 });
 
 test("an on-time question reads the same figure analytics shows", () => {

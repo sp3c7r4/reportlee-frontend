@@ -1,6 +1,5 @@
 import type { RosterMember } from "../data/members";
 import type { Report, ReportingPeriod } from "../data/reports";
-import type { Plan } from "../data/viewer";
 import { type AnalyticsViewer, analyticsFor } from "./analytics.ts";
 import { aiSwitch } from "./settings.ts";
 
@@ -14,10 +13,7 @@ import { aiSwitch } from "./settings.ts";
 
 export type AssistantState = { allowed: boolean; reason: string | null };
 
-export function assistantGate(input: {
-  plan: Plan;
-  aiEnabled: boolean;
-}): AssistantState {
+export function assistantGate(input: { aiEnabled: boolean }): AssistantState {
   return aiSwitch(input);
 }
 

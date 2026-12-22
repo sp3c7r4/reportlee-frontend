@@ -144,17 +144,8 @@ test("a banner never computes money", () => {
   assert.equal(/[$₦£€\d]+\s*(per|\/)\s*month/i.test(banner?.body ?? ""), false);
 });
 
-test("the AI switch applies at once and is gated by the plan and the switch", () => {
-  assert.equal(aiSwitch({ plan: "starter", aiEnabled: true }).allowed, false);
-  assert.match(
-    aiSwitch({ plan: "starter", aiEnabled: true }).reason ?? "",
-    /not on this plan/i,
-  );
-  assert.equal(aiSwitch({ plan: "team", aiEnabled: false }).allowed, false);
-  assert.match(
-    aiSwitch({ plan: "team", aiEnabled: false }).reason ?? "",
-    /switched off/i,
-  );
-  assert.equal(aiSwitch({ plan: "team", aiEnabled: true }).allowed, true);
-  assert.equal(aiSwitch({ plan: "enterprise", aiEnabled: true }).allowed, true);
+test("the AI switch is the only gate, whatever the plan", () => {
+  assert.equal(aiSwitch({ aiEnabled: false }).allowed, false);
+  assert.match(aiSwitch({ aiEnabled: false }).reason ?? "", /switched off/i);
+  assert.equal(aiSwitch({ aiEnabled: true }).allowed, true);
 });
