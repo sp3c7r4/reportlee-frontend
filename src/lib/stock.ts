@@ -178,8 +178,10 @@ export const createStockApi = (client: typeof api) => {
         body,
       ),
 
-    deliveries: (ws: string) =>
-      client.get<Page<Delivery>>(`${b(ws)}/deliveries`),
+    deliveries: (ws: string, cursor?: string) =>
+      client.get<Page<Delivery>>(
+        `${b(ws)}/deliveries${cursor ? `?cursor=${cursor}` : ""}`,
+      ),
     delivery: (ws: string, id: string) =>
       client.get<Delivery>(`${b(ws)}/deliveries/${id}`),
     addDelivery: (
@@ -209,7 +211,10 @@ export const createStockApi = (client: typeof api) => {
     emailDelivery: (ws: string, id: string, to: string) =>
       client.post<{ queued: true }>(`${b(ws)}/deliveries/${id}/email`, { to }),
 
-    orders: (ws: string) => client.get<Page<Order>>(`${b(ws)}/orders`),
+    orders: (ws: string, cursor?: string) =>
+      client.get<Page<Order>>(
+        `${b(ws)}/orders${cursor ? `?cursor=${cursor}` : ""}`,
+      ),
     order: (ws: string, id: string) =>
       client.get<Order>(`${b(ws)}/orders/${id}`),
     addOrder: (
@@ -222,7 +227,7 @@ export const createStockApi = (client: typeof api) => {
       },
     ) => client.post<Order>(`${b(ws)}/orders`, body),
     act: (ws: string, id: string, key: string, reason?: string) =>
-      client.post<Order>(
+      client.post<Order & { emailQueued?: boolean }>(
         `${b(ws)}/orders/${id}/${key}`,
         reason === undefined ? {} : { reason },
       ),

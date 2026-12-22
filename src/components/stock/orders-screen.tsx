@@ -118,6 +118,8 @@ function OrderCard({ o, onChanged }: { o: Order; onChanged: () => void }) {
 
   const act = async (key: string) => {
     if (needsReason(key) && pending !== key) return setPending(key);
+    if (needsReason(key) && reason.trim().length < 2)
+      return setProblem("Give a reason of 2 to 500 characters.");
     setBusy(true);
     setProblem(null);
     const r = await stockApi.act(
@@ -133,6 +135,10 @@ function OrderCard({ o, onChanged }: { o: Order; onChanged: () => void }) {
       );
     setPending(null);
     setReason("");
+    if (key === "send" && r.data.emailQueued === false)
+      window.alert(
+        "The order is marked as sent, but the email to the supplier was not queued. Use Email to send it again.",
+      );
     onChanged();
   };
 
@@ -277,14 +283,21 @@ function OrderCard({ o, onChanged }: { o: Order; onChanged: () => void }) {
 export function OrdersScreen() {
   const { workspace } = useShell();
   const [items, setItems] = useState<Order[] | null>(null);
+  const [more, setMore] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
 
-  const load = useCallback(async () => {
-    const r = await stockApi.orders(workspace.id);
-    if (r.ok) setItems(r.data.items);
-    else setProblem(r.message);
-  }, [workspace.id]);
+  const load = useCallback(
+    async (cursor?: string) => {
+      const r = await stockApi.orders(workspace.id, cursor);
+      if (!r.ok) return setProblem(r.message);
+      setItems((cur) =>
+        cursor && cur ? [...cur, ...r.data.items] : r.data.items,
+      );
+      setMore(r.data.nextCursor);
+    },
+    [workspace.id],
+  );
   useEffect(() => {
     void load();
   }, [load]);
@@ -321,6 +334,17 @@ export function OrdersScreen() {
       {items?.map((o) => (
         <OrderCard key={o.id} o={o} onChanged={() => void load()} />
       ))}
+      {more && (
+        <div>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => void load(more)}
+          >
+            Show older orders
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

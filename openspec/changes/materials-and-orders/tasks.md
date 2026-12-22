@@ -32,3 +32,18 @@ Built on branch `feat/client-batch` (backend `1b2498f`; frontend `12220af`).
   - The print page is `/print/orders/:id?ws=` and `/print/deliveries/:id?ws=`, outside the dashboard shell, so it has no navigation.
   - Sidebar icons are reused from existing ones.
 - Not done: 3.1 fresh-context review, 4.1 browser pass, 5.1 staging migration. `0011` is NOT yet applied to the local dev database (Docker was down).
+
+## Review round 1 (fresh context, 2026-12-22)
+
+Three reviewers (permissions and schema; personal data, uploads and AI; test honesty and frontend) returned CHANGES REQUESTED. Fixed in backend `5dd2c3a` and the frontend commit after `de630d5`: lines-only edits, duplicate material lines refused, empty edits, a Head with no Space refused on attendance review, summary prompt fence escape, signed upload length on report attachments, stream error logging, Staff asking for another Space's stock gets 403, orders cannot be emailed while draft or cancelled, `emailQueued` on send, control characters refused in `ref`, summaries re-queued when a row never got its job, a failed rewrite keeps the old text, invalid photo dates skipped, open attendance shift found over 3 days, "Show older" on orders, deliveries and summaries, honest tests for signed link expiry, audit actor and target, the 50 and 51st email, and API paths.
+
+Known gaps left open (not bugs, recorded so nothing is silent):
+- Attendance review list has no "Show older" (50 rows) and no Space filter or Admin Export button on the page (the Admin export is in Settings).
+- Summaries list has no Space filter.
+- Delivery form cannot link an order or email a delivery, and there is no archive button for materials, so the part-delivery flow (AC6) is API only.
+- The report page has no "Checking photo details" state.
+- Attendance photo input uses the rear camera.
+- The Space of a delivery photo upload for an Admin is checked at save, not at presign.
+- Home cards for summaries and check-in, summary emails and the `summary` switch are not built.
+- Spec drift to fix in the docs: `attendance-checkin/design.md` still names a `spaceId` in check-in and `/upload/presigned`; the code derives the Space from the Membership and uses `/photo/presign`.
+- Browser pass NOT done: the Chrome DevTools tool would not connect.

@@ -29,11 +29,11 @@ function StockTab() {
   const [notice, setNotice] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    if (membership.role === "admin" && !spaceId) return;
+    /* @info - An Admin with no Spaces still sees the Workspace-wide stock, which is empty. */
     const r = await stockApi.stock(workspace.id, spaceId);
     if (r.ok) setRows(r.data);
     else setProblem(r.message);
-  }, [workspace.id, spaceId, membership.role]);
+  }, [workspace.id, spaceId]);
   useEffect(() => {
     void load();
   }, [load]);

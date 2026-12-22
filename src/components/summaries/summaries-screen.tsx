@@ -49,13 +49,20 @@ function Detail({ id, onChanged }: { id: string; onChanged: () => void }) {
     setBusy(false);
   };
 
-  if (!s) return <Problem message={problem} />;
+  if (!s)
+    return problem ? <Problem message={problem} /> : <output>Loading</output>;
   return (
     <div className="mt-4 flex flex-col gap-4 border-t border-black/10 pt-4 dark:border-white/10">
       <Problem message={problem} />
       {s.status === "pending" && <output>Writing the summary</output>}
       {s.text ? (
-        <p className="text-sm leading-relaxed">{s.text}</p>
+        <>
+          <p className="text-sm leading-relaxed">{s.text}</p>
+          <p className="text-xs text-muted-foreground">
+            Written by an AI assistant from the reports. Read it before you rely
+            on it.
+          </p>
+        </>
       ) : (
         <p className="text-sm text-muted-foreground">
           {s.status === "failed"
@@ -111,15 +118,22 @@ export function SummariesScreen() {
   const { workspace, membership } = useShell();
   const [kind, setKind] = useState<"period" | "month">("period");
   const [items, setItems] = useState<SummaryCard[] | null>(null);
+  const [more, setMore] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    setProblem(null);
-    const r = await summariesApi.list(workspace.id, kind);
-    if (r.ok) setItems(r.data.items);
-    else setProblem(r.message);
-  }, [workspace.id, kind]);
+  const load = useCallback(
+    async (cursor?: string) => {
+      setProblem(null);
+      const r = await summariesApi.list(workspace.id, kind, cursor);
+      if (!r.ok) return setProblem(r.message);
+      setItems((cur) =>
+        cursor && cur ? [...cur, ...r.data.items] : r.data.items,
+      );
+      setMore(r.data.nextCursor);
+    },
+    [workspace.id, kind],
+  );
   useEffect(() => {
     if (canSeeSummaries(membership.role)) void load();
   }, [load, membership.role]);
@@ -174,23 +188,34 @@ export function SummariesScreen() {
             aria-expanded={open === s.id}
             onClick={() => setOpen(open === s.id ? null : s.id)}
           >
-            <p className="text-lg font-light">
+            <span className="block text-lg font-light">
               {s.periodLabel}, {scopeLabel(s)}
-            </p>
-            <p className="mt-1 text-sm text-muted-foreground">
+            </span>
+            <span className="mt-1 block text-sm text-muted-foreground">
               {countsLine(s.counts)}
               {s.blockerCount > 0 &&
                 `, ${s.blockerCount} blocker${s.blockerCount === 1 ? "" : "s"}`}
-            </p>
+            </span>
             {s.status !== "ready" && (
-              <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">
+              <span className="mt-1 block text-xs text-amber-700 dark:text-amber-300">
                 {statusLabel(s.status)}
-              </p>
+              </span>
             )}
           </button>
           {open === s.id && <Detail id={s.id} onChanged={() => void load()} />}
         </div>
       ))}
+      {more && (
+        <div>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => void load(more)}
+          >
+            Show older summaries
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

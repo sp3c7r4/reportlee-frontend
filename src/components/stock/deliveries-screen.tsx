@@ -184,6 +184,7 @@ function Row({ d, onChanged }: { d: Delivery; onChanged: () => void }) {
     const r = await fn();
     setBusy(false);
     if (!r.ok) return setProblem(r.fieldErrors?.reason ?? r.message);
+    setDisputing(false);
     onChanged();
   };
 
@@ -273,14 +274,21 @@ function Row({ d, onChanged }: { d: Delivery; onChanged: () => void }) {
 export function DeliveriesScreen() {
   const { workspace } = useShell();
   const [items, setItems] = useState<Delivery[] | null>(null);
+  const [more, setMore] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
 
-  const load = useCallback(async () => {
-    const r = await stockApi.deliveries(workspace.id);
-    if (r.ok) setItems(r.data.items);
-    else setProblem(r.message);
-  }, [workspace.id]);
+  const load = useCallback(
+    async (cursor?: string) => {
+      const r = await stockApi.deliveries(workspace.id, cursor);
+      if (!r.ok) return setProblem(r.message);
+      setItems((cur) =>
+        cursor && cur ? [...cur, ...r.data.items] : r.data.items,
+      );
+      setMore(r.data.nextCursor);
+    },
+    [workspace.id],
+  );
   useEffect(() => {
     void load();
   }, [load]);
@@ -317,6 +325,17 @@ export function DeliveriesScreen() {
       {items?.map((d) => (
         <Row key={d.id} d={d} onChanged={() => void load()} />
       ))}
+      {more && (
+        <div>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => void load(more)}
+          >
+            Show older delivery notes
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

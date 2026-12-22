@@ -33,7 +33,7 @@ export function PrintRecord({
   if (!record) return <output className="block p-8">Loading</output>;
   const isOrder = "number" in record;
   return (
-    <main className="mx-auto max-w-2xl p-8 text-sm text-black">
+    <main className="mx-auto min-h-screen max-w-2xl bg-white p-8 text-sm text-black">
       <h1 className="text-2xl font-light">
         {isOrder
           ? `Purchase order ${record.number}`

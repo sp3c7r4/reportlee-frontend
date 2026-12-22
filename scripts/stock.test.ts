@@ -43,3 +43,37 @@ test("roles and labels", () => {
   assert.equal(canManage("head"), true);
   assert.equal(orderStatusLabel("submitted"), "Waiting for approval");
 });
+
+test("the API calls hit the paths and bodies the backend routes take", async () => {
+  const { createStockApi } = await import("../src/lib/stock.ts");
+  const seen: { m: string; p: string; b?: unknown }[] = [];
+  const fake = {
+    get: async (p: string) => {
+      seen.push({ m: "GET", p });
+      return { ok: true, data: [] };
+    },
+    post: async (p: string, b?: unknown) => {
+      seen.push({ m: "POST", p, b });
+      return { ok: true, data: {} };
+    },
+  } as never;
+  const a = createStockApi(fake);
+  await a.stock("2", "5");
+  await a.use("2", { materialId: "9", quantity: "1" });
+  await a.act("2", "7", "return", "Wrong");
+  await a.act("2", "7", "approve");
+  await a.orders("2", "30");
+  await a.emailOrder("2", "7", "supplier");
+  assert.deepEqual(seen, [
+    { m: "GET", p: "/workspaces/2/stock?spaceId=5" },
+    {
+      m: "POST",
+      p: "/workspaces/2/stock/use",
+      b: { materialId: "9", quantity: "1" },
+    },
+    { m: "POST", p: "/workspaces/2/orders/7/return", b: { reason: "Wrong" } },
+    { m: "POST", p: "/workspaces/2/orders/7/approve", b: {} },
+    { m: "GET", p: "/workspaces/2/orders?cursor=30" },
+    { m: "POST", p: "/workspaces/2/orders/7/email", b: { to: "supplier" } },
+  ]);
+});

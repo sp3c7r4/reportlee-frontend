@@ -80,6 +80,8 @@ export function AttendanceScreen() {
   const role = membership.role;
   const [day, setDay] = useState(() => today(new Date(), zone));
   const [mine, setMine] = useState<AttendanceRecord[] | null>(null);
+  /* @info - A shift can run past midnight, so "am I checked in" is asked over the last 3 days, whatever day is shown. */
+  const [openShift, setOpenShift] = useState<AttendanceRecord | null>(null);
   const [rows, setRows] = useState<AttendanceRow[] | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [step, setStep] = useState<Step>({ kind: "idle" });
@@ -92,6 +94,14 @@ export function AttendanceScreen() {
     setProblem(null);
     const jobs: Promise<void>[] = [];
     if (canRecord(role)) {
+      const now = today(new Date(), zone);
+      const from = today(new Date(Date.now() - 3 * 86_400_000), zone);
+      jobs.push(
+        attendanceApi.mine(workspace.id, from, now).then((r) => {
+          if (r.ok) setOpenShift(r.data.items.find((x) => x.open) ?? null);
+          else setProblem(r.message);
+        }),
+      );
       jobs.push(
         attendanceApi.mine(workspace.id, day, day).then((r) => {
           if (r.ok) setMine(r.data.items);
@@ -108,13 +118,13 @@ export function AttendanceScreen() {
       );
     }
     await Promise.all(jobs);
-  }, [role, workspace.id, day]);
+  }, [role, workspace.id, day, zone]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
-  const open = mine?.find((r) => r.open) ?? null;
+  const open = openShift;
 
   const send = async (file: File, place: Place | null) => {
     setStep({ kind: "uploading", percent: 0 });
@@ -373,7 +383,17 @@ export function AttendanceScreen() {
                               target="_blank"
                               rel="noreferrer"
                             >
-                              Map
+                              Open check in place in Google Maps
+                            </a>
+                          )}
+                          {r.outLocation && (
+                            <a
+                              className="underline"
+                              href={mapUrl(r.outLocation)}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              Open check out place in Google Maps
                             </a>
                           )}
                         </span>
