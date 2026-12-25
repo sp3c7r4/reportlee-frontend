@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { DataPage } from "@/components/dashboard/page-wrappers";
 import { useShell } from "@/components/dashboard/shell-context";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -18,6 +18,7 @@ import {
   attendanceApi,
   canRecord,
   canReview,
+  dayLabel,
   durationLabel,
   flagLabel,
   mapUrl,
@@ -28,6 +29,7 @@ import {
   toPlace,
 } from "@/lib/attendance";
 import { CameraCapture } from "./camera-capture";
+import { CorrectDialog, CorrectedNote } from "./correction";
 
 /* @info - One screen for the three roles: Staff and Heads get the check-in card and their own
    day, Heads and Admins also get the review table. The server decides who may see what; the
@@ -87,6 +89,7 @@ export function AttendanceScreen() {
   const [openShift, setOpenShift] = useState<AttendanceRecord | null>(null);
   const [rows, setRows] = useState<AttendanceRow[] | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [fixing, setFixing] = useState<AttendanceRow | null>(null);
   const [step, setStep] = useState<Step>({ kind: "idle" });
   const [photo, setPhoto] = useState<{ url: string; label: string } | null>(
     null,
@@ -94,6 +97,8 @@ export function AttendanceScreen() {
 
   const load = useCallback(async () => {
     setProblem(null);
+    /* @info - Staff have no picker, so a screen left open past midnight moves to the new day. */
+    const shown = canReview(role) ? day : today(new Date(), zone);
     const jobs: Promise<void>[] = [];
     if (canRecord(role)) {
       const now = today(new Date(), zone);
@@ -105,7 +110,7 @@ export function AttendanceScreen() {
         }),
       );
       jobs.push(
-        attendanceApi.mine(workspace.id, day, day).then((r) => {
+        attendanceApi.mine(workspace.id, shown, shown).then((r) => {
           if (r.ok) setMine(r.data.items);
           else setProblem(r.message);
         }),
@@ -113,7 +118,7 @@ export function AttendanceScreen() {
     }
     if (canReview(role)) {
       jobs.push(
-        attendanceApi.review(workspace.id, day, day).then((r) => {
+        attendanceApi.review(workspace.id, shown, shown).then((r) => {
           if (r.ok) setRows(r.data.items);
           else setProblem(r.message);
         }),
@@ -177,19 +182,26 @@ export function AttendanceScreen() {
             ? "Check in and out with a photo and your location. The time is set by the server."
             : "See who is on site, with photo and place."}
         </p>
-        <div className="mt-4 flex items-center gap-3">
-          <label htmlFor="attendance-day" className="text-sm">
-            Day
-          </label>
-          <input
-            id="attendance-day"
-            type="date"
-            value={day}
-            max={today(new Date(), zone)}
-            onChange={(e) => e.target.value && setDay(e.target.value)}
-            className="h-10 rounded-xl border border-black/10 bg-transparent px-3 text-sm dark:border-white/15"
-          />
-        </div>
+        {canReview(role) ? (
+          <div className="mt-4 flex items-center gap-3">
+            <label htmlFor="attendance-day" className="text-sm">
+              Day
+            </label>
+            <input
+              id="attendance-day"
+              type="date"
+              value={day}
+              max={today(new Date(), zone)}
+              onChange={(e) => e.target.value && setDay(e.target.value)}
+              className="h-10 rounded-xl border border-black/10 bg-transparent px-3 text-sm dark:border-white/15"
+            />
+          </div>
+        ) : (
+          /* @info - Staff only ever see today, so the date is text, not a field. */
+          <p className="mt-4 text-sm">
+            Today, {dayLabel(today(new Date(), zone))}
+          </p>
+        )}
       </div>
 
       {problem && (
@@ -288,6 +300,7 @@ export function AttendanceScreen() {
                     {durationLabel(r.durationMinutes)}
                   </span>
                   <FlagChips flags={r.flags} />
+                  <CorrectedNote record={r} zone={zone} />
                 </li>
               ))}
             </ul>
@@ -341,58 +354,72 @@ export function AttendanceScreen() {
                       </td>
                       <td className="py-2 pr-4">
                         <FlagChips flags={r.flags} />
+                        <CorrectedNote record={r} zone={zone} />
                       </td>
                       <td className="py-2">
-                        <span className="flex flex-wrap gap-3">
-                          <button
-                            type="button"
-                            className="underline"
-                            onClick={() =>
-                              void showPhoto(
-                                r.id,
-                                "in",
-                                `${r.personName}, check in`,
-                              )
-                            }
-                          >
-                            In photo
-                          </button>
-                          {r.checkOutAt && (
-                            <button
-                              type="button"
-                              className="underline"
-                              onClick={() =>
-                                void showPhoto(
-                                  r.id,
-                                  "out",
-                                  `${r.personName}, check out`,
-                                )
-                              }
-                            >
-                              Out photo
-                            </button>
+                        <div className="flex flex-col gap-2">
+                          {(["in", "out"] as const).map((side) => {
+                            const label =
+                              side === "in" ? "Check in" : "Check out";
+                            const hasPhoto = side === "in" || r.outPhoto;
+                            const place =
+                              side === "in" ? r.inLocation : r.outLocation;
+                            if (!hasPhoto && !place) return null;
+                            return (
+                              <div
+                                key={side}
+                                className="flex flex-wrap items-center gap-2"
+                              >
+                                <span className="w-20 text-muted-foreground">
+                                  {label}
+                                </span>
+                                {hasPhoto && (
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    aria-label={`View ${label.toLowerCase()} photo of ${r.personName}`}
+                                    onClick={() =>
+                                      void showPhoto(
+                                        r.id,
+                                        side,
+                                        `${r.personName}, ${label.toLowerCase()}`,
+                                      )
+                                    }
+                                  >
+                                    View photo
+                                  </Button>
+                                )}
+                                {place && (
+                                  <a
+                                    className={buttonVariants({
+                                      variant: "outline",
+                                      size: "sm",
+                                    })}
+                                    href={mapUrl(place)}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    aria-label={`Open ${label.toLowerCase()} place of ${r.personName} in Google Maps`}
+                                  >
+                                    Open in Google Maps
+                                  </a>
+                                )}
+                              </div>
+                            );
+                          })}
+                          {role === "admin" && !workspace.readOnly && (
+                            <div>
+                              <Button
+                                type="button"
+                                variant="secondary"
+                                size="sm"
+                                onClick={() => setFixing(r)}
+                              >
+                                Correct times
+                              </Button>
+                            </div>
                           )}
-                          {r.inLocation && (
-                            <a
-                              className="underline"
-                              href={mapUrl(r.inLocation)}
-                              target="_blank"
-                              rel="noreferrer"
-                            >
-                              Open check in place in Google Maps
-                            </a>
-                          )}
-                          {r.outLocation && (
-                            <a
-                              className="underline"
-                              href={mapUrl(r.outLocation)}
-                              target="_blank"
-                              rel="noreferrer"
-                            >
-                              Open check out place in Google Maps
-                            </a>
-                          )}
-                        </span>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -401,6 +428,19 @@ export function AttendanceScreen() {
             </div>
           )}
         </div>
+      )}
+
+      {fixing && (
+        <CorrectDialog
+          workspaceId={workspace.id}
+          record={fixing}
+          zone={zone}
+          onClose={() => setFixing(null)}
+          onSaved={() => {
+            setFixing(null);
+            void load();
+          }}
+        />
       )}
 
       <Dialog open={photo !== null} onOpenChange={(o) => !o && setPhoto(null)}>

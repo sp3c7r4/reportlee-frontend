@@ -19,6 +19,7 @@ import {
   scheduleProblem,
   scheduleSummary,
   settingsApi,
+  WEEKDAYS,
 } from "@/lib/settings";
 import { cn } from "@/lib/utils";
 
@@ -327,7 +328,7 @@ export function SettingsScreen({
                   schedule.cadence === "fortnightly") && (
                   <label className="block text-[13px] text-ink/60">
                     Day of the week
-                    <input
+                    <select
                       value={schedule.weekday}
                       onChange={(event) =>
                         setSchedule((current) => ({
@@ -336,7 +337,16 @@ export function SettingsScreen({
                         }))
                       }
                       className="mt-1.5 min-h-11 w-full rounded-xl border border-transparent bg-[#f6f7f9] px-3.5 text-[14px] text-ink outline-none focus-visible:border-ink/30 dark:bg-[#2a2b30]"
-                    />
+                    >
+                      {!schedule.weekday && (
+                        <option value="">Choose a day</option>
+                      )}
+                      {WEEKDAYS.map((day) => (
+                        <option key={day} value={day}>
+                          {day}
+                        </option>
+                      ))}
+                    </select>
                   </label>
                 )}
 

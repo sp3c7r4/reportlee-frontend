@@ -1,4 +1,3 @@
-import type { Plan } from "../data/viewer";
 import { type ApiResult, api } from "./api.ts";
 
 /**
@@ -223,3 +222,14 @@ export const createSettings = (client: typeof api) => ({
 });
 
 export const settingsApi = createSettings(api);
+
+/** The names the server accepts for a weekly or fortnightly schedule. */
+export const WEEKDAYS = [
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+  "Sunday",
+] as const;

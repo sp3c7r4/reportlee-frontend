@@ -21,6 +21,23 @@ export type AttendanceRecord = {
   flags: string[];
   inLocation: Place | null;
   outLocation: Place | null;
+  outPhoto: boolean;
+  corrections: Correction[];
+};
+
+export type ShiftTimes = { checkInAt: string; checkOutAt: string | null };
+
+export type Correction = {
+  byName: string;
+  reason: string;
+  at: string;
+  before: ShiftTimes;
+};
+
+export type CorrectionBody = {
+  checkInAt?: string;
+  checkOutAt?: string;
+  reason: string;
 };
 
 export type AttendanceRow = AttendanceRecord & {
@@ -92,12 +109,59 @@ export function today(now: Date, timeZone: string): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone }).format(now);
 }
 
+/** `YYYY-MM-DD` as people read it. */
+export function dayLabel(day: string): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: "UTC",
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  }).format(new Date(`${day}T00:00:00Z`));
+}
+
 export function timeLabel(iso: string, timeZone: string): string {
   return new Intl.DateTimeFormat("en-GB", {
     timeZone,
     hour: "2-digit",
     minute: "2-digit",
   }).format(new Date(iso));
+}
+
+/** An instant as the value of a `datetime-local` field, read in the given zone. */
+export function toLocalInput(iso: string, timeZone: string): string {
+  const parts = new Intl.DateTimeFormat("sv-SE", {
+    timeZone,
+    dateStyle: "short",
+    timeStyle: "short",
+  }).format(new Date(iso));
+  return parts.replace(" ", "T");
+}
+
+/** A `datetime-local` value typed in the given zone, as the instant the server takes. */
+export function zonedToIso(value: string, timeZone: string): string {
+  const wall = Date.parse(`${value}:00Z`);
+  const offset = (at: number) =>
+    Date.parse(`${toLocalInput(new Date(at).toISOString(), timeZone)}:00Z`) -
+    at;
+  /* @info - Twice, so a time just after a clock change takes the offset that applies to it. */
+  return new Date(wall - offset(wall - offset(wall))).toISOString();
+}
+
+/** Only the times that were changed, or null when none was. */
+export function correctionBody(
+  before: ShiftTimes,
+  typed: { checkIn: string; checkOut: string },
+  timeZone: string,
+  reason: string,
+): CorrectionBody | null {
+  const changed = (value: string, was: string | null) =>
+    value !== "" && value !== (was ? toLocalInput(was, timeZone) : "");
+  const body: CorrectionBody = { reason: reason.trim() };
+  if (changed(typed.checkIn, before.checkInAt))
+    body.checkInAt = zonedToIso(typed.checkIn, timeZone);
+  if (changed(typed.checkOut, before.checkOutAt))
+    body.checkOutAt = zonedToIso(typed.checkOut, timeZone);
+  return body.checkInAt || body.checkOutAt ? body : null;
 }
 
 export const createAttendanceApi = (client: typeof api) => {
@@ -129,6 +193,8 @@ export const createAttendanceApi = (client: typeof api) => {
       client.get<Page<AttendanceRow>>(
         `${base(workspaceId)}/?from=${from}&to=${to}${cursor ? `&cursor=${cursor}` : ""}`,
       ),
+    correct: (workspaceId: string, id: string, body: CorrectionBody) =>
+      client.patch<AttendanceRow>(`${base(workspaceId)}/${id}`, body),
     photo: (workspaceId: string, id: string, side: "in" | "out") =>
       client.get<{ url: string; expiresInSeconds: number }>(
         `${base(workspaceId)}/${id}/photo?side=${side}`,

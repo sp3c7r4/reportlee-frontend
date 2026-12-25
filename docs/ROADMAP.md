@@ -7,6 +7,7 @@ OpenSpec changes under `openspec/changes/`; there is no other spec location.
 
 | Date | Feature | Verified by |
 |---|---|---|
+| 2026-12-25 | Weekday dropdown, read-only attendance date for staff, record action buttons, Admin time corrections (`schedule-and-attendance-fixes`) | tsc + unit + API tests + Chrome, fresh-context review |
 | 2026-10-26 | UI-3a: signed-in frame at `/dashboard`. Role navigation from one nav module, three sample Memberships for one User, in-memory Workspace switching, sidebar with search and person row, top bar with a page-owned action slot, usage card, greyed Assistant, themed portals, drawer | `tsc` + `npm test` 21/21 + build + browser |
 | 2026-10-26 | UI-3b: phone tab bar, floating card style. Five destinations per role from the nav module, Menu opening the drawer, one navigation control at every width, 56px targets, Assistant greyed on a plan with AI off | `tsc` + `npm test` 22/22 + build + browser 390/900/1024 |
 | 2026-10-26 | UI-6: submit report at `/dashboard/reports/new`. Autosaving draft with a truthful save state, Tiptap sections with lists, KPI rows where a blank is "Not provided", colleagues found by a search action, browser-captured location, attachment limits and a styled picker, the blocked states, one primary action at the end of the page on a phone | `tsc` + `npm test` 38/38 + build + browser 1440/390 as three roles |
@@ -94,6 +95,8 @@ Nothing. Every UI task from UI-1 to UI-17 and the ai-drafting change is built; `
 
 ## Backlog (known, not started)
 
+- Attendance corrections: nothing refuses a time that overlaps the person's other shifts, so time can be counted twice. Moving an open shift's check-in more than 3 days back hides its "Check out" button.
+- Attendance export: a corrected time carries no mark.
 - `PATCH /user/:id/role` can create a platform admin with no email code, audit line or verified-account check, and replaces the target's other roles. Decide: guard it with the operator session (and update `tests/user-role-grant.test.ts`), or at minimum audit it.
 - Blog: trailing empty paragraphs are saved; publishing an archived post is allowed; `PATCH` slug conflict has no field-level error from the API.
 - Operator console: CSP enforcement for `/admin` and `/blog`, `connect-src` for the storage bucket, and a real cover upload test against a non-production bucket.

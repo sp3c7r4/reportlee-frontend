@@ -3,13 +3,16 @@ import test from "node:test";
 import {
   canRecord,
   canReview,
+  correctionBody,
   createAttendanceApi,
   durationLabel,
   flagLabel,
   mapUrl,
   photoProblem,
   today,
+  toLocalInput,
   toPlace,
+  zonedToIso,
 } from "../src/lib/attendance.ts";
 
 test("only Staff and Heads record, only Heads and Admins review", () => {
@@ -111,4 +114,41 @@ test("the calls hit the right paths and bodies", async () => {
     ],
     ["GET", "/workspaces/7/attendance/3/photo?side=in", null],
   ]);
+});
+
+test("a typed time is read in the Workspace zone, and reads back the same", () => {
+  assert.equal(
+    zonedToIso("2026-10-28T09:30", "Africa/Lagos"),
+    "2026-10-28T08:30:00.000Z",
+  );
+  assert.equal(
+    zonedToIso("2026-07-01T09:30", "America/New_York"),
+    "2026-07-01T13:30:00.000Z",
+  );
+  assert.equal(
+    toLocalInput("2026-10-28T08:30:00.000Z", "Africa/Lagos"),
+    "2026-10-28T09:30",
+  );
+});
+
+test("a correction sends only what changed, and nothing when nothing did", () => {
+  const before = { checkInAt: "2026-10-28T08:30:45.000Z", checkOutAt: null };
+  const same = { checkIn: "2026-10-28T09:30", checkOut: "" };
+  assert.equal(correctionBody(before, same, "Africa/Lagos", "Reason"), null);
+  assert.deepEqual(
+    correctionBody(
+      before,
+      { checkIn: "2026-10-28T09:30", checkOut: "2026-10-28T17:00" },
+      "Africa/Lagos",
+      " Forgot ",
+    ),
+    { checkOutAt: "2026-10-28T16:00:00.000Z", reason: "Forgot" },
+  );
+});
+
+test("a time just after a clock change takes the new offset", () => {
+  assert.equal(
+    zonedToIso("2026-03-08T03:30", "America/New_York"),
+    "2026-03-08T07:30:00.000Z",
+  );
 });
