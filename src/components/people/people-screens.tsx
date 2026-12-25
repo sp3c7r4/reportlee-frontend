@@ -24,6 +24,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Pager } from "@/components/ui/pager";
 import {
   Table,
   TableBody,
@@ -586,32 +587,16 @@ export function MembersScreen() {
           aria-label="Members pages"
           className="flex shrink-0 items-center justify-between gap-3 border-ink/[0.06] border-t px-[18px] py-3 text-[13px]"
         >
-          <p className="font-light text-[#5b5d63] dark:text-[#a6a8ae]">
+          <p className="whitespace-nowrap font-light text-[#5b5d63] dark:text-[#a6a8ae]">
             {total === 0
               ? "No results"
               : `${from + 1} to ${Math.min(from + pageSize, total)} of ${total}`}
           </p>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setPage(current - 1)}
-              disabled={current === 0}
-              className="h-9 rounded-xl bg-white px-3.5 hover:bg-[#eef0f3] disabled:opacity-40 dark:bg-[#212226] dark:hover:bg-[#34363c]"
-            >
-              Previous
-            </button>
-            <span className="min-w-[84px] text-center tabular-nums">
-              Page {current + 1} of {pageCount}
-            </span>
-            <button
-              type="button"
-              onClick={() => setPage(current + 1)}
-              disabled={current >= pageCount - 1}
-              className="h-9 rounded-xl bg-white px-3.5 hover:bg-[#eef0f3] disabled:opacity-40 dark:bg-[#212226] dark:hover:bg-[#34363c]"
-            >
-              Next
-            </button>
-          </div>
+          <Pager
+            page={current + 1}
+            pages={pageCount}
+            onPage={(next) => setPage(next - 1)}
+          />
         </nav>
       </div>
 

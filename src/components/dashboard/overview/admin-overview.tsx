@@ -154,7 +154,7 @@ export function AdminOverview({
                 { value: "day", label: "Day" },
               ]}
             />
-            <span className="flex h-7 items-center rounded-lg bg-white px-[11px] text-[#5b5d63] text-[12px] dark:bg-[#212226] dark:text-[#a6a8ae]">
+            <span className="flex h-7 items-center whitespace-nowrap rounded-lg bg-white px-[11px] text-[#5b5d63] text-[12px] dark:bg-[#212226] dark:text-[#a6a8ae]">
               Last {bars.length} {range === "week" ? "cycles" : "days"}
             </span>
           </CardHead>
@@ -245,7 +245,7 @@ function CardHead({
   children?: ReactNode;
 }) {
   return (
-    <div className="flex items-start justify-between gap-3">
+    <div className="flex flex-wrap items-start justify-between gap-3">
       <div>
         <h2 className="text-[15px]">{title}</h2>
         <p className="mt-1 font-light text-[#5b5d63] text-[12.5px] dark:text-[#a6a8ae]">

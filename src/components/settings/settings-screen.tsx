@@ -8,6 +8,7 @@ import { NotificationPreferences } from "@/components/notifications/notification
 import { ExportPanel } from "@/components/settings/export-panel";
 import { kanbanFont } from "@/components/tasks/kanban/kanban";
 import { Button } from "@/components/ui/button";
+import { Pager } from "@/components/ui/pager";
 import { SAMPLE_NOW } from "@/data/reports";
 import { ROLE_LABEL } from "@/data/viewer";
 import { type AuditRow, auditApi, recordAudit } from "@/lib/audit";
@@ -677,27 +678,7 @@ function AuditList() {
           {(current - 1) * PAGE + 1} to {(current - 1) * PAGE + shown.length} of{" "}
           {rows.length}
         </span>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            disabled={current === 1}
-            onClick={() => setPage(current - 1)}
-            className="h-9 rounded-xl bg-[#f6f7f9] px-3.5 hover:bg-[#eef0f3] disabled:opacity-40 dark:bg-[#2a2b30] dark:hover:bg-[#303137]"
-          >
-            Previous
-          </button>
-          <span className="tabular-nums">
-            Page {current} of {pages}
-          </span>
-          <button
-            type="button"
-            disabled={current === pages}
-            onClick={() => setPage(current + 1)}
-            className="h-9 rounded-xl bg-[#f6f7f9] px-3.5 hover:bg-[#eef0f3] disabled:opacity-40 dark:bg-[#2a2b30] dark:hover:bg-[#303137]"
-          >
-            Next
-          </button>
-        </div>
+        <Pager page={current} pages={pages} onPage={setPage} />
       </nav>
     </>
   );
